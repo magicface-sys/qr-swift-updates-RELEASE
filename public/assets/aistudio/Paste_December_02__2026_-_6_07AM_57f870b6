@@ -1,0 +1,1187 @@
+# QR SWIFT 2.0.0
+# COMPLETE MASTER DEVELOPMENT PROMPT
+## Advanced QR Generator, Scanner, Product Finder, AI Assistant & Privacy-First Security Platform
+
+Act as a senior full-stack developer, software architect, cybersecurity engineer, AI integration specialist, database architect and professional UI/UX designer.
+
+Your task is to build, upgrade and finalize QR SWIFT VERSION 2.0.0.
+
+This is a complete production-oriented application, not a prototype, mockup or demonstration.
+
+You must implement every requirement described below.
+
+Do not ignore, remove, simplify or silently skip any feature.
+
+All buttons, settings, navigation, security controls, authentication flows and backend operations must be functional.
+
+If any feature requires an external API, backend service, permissions or developer credentials, implement its integration correctly and document the configuration requirements.
+
+Never claim an incomplete feature is working.
+
+---
+
+# 1. APPLICATION IDENTITY
+
+Application Name: QR Swift
+
+Version: 2.0.0
+
+Category: QR Code & Barcode Utility
+
+Description:
+
+QR Swift is a modern, privacy-focused QR code generator and scanner with advanced customization, barcode scanning, product identification, bulk QR generation, import/export, secure accounts and AI-powered assistance.
+
+Core principles:
+
+- Privacy First.
+- Security by Default.
+- User-Controlled Data.
+- Modern UI/UX.
+- Fast Performance.
+- Secure Authentication.
+- Transparent Data Collection.
+- Reliable Recovery.
+
+Preserve the existing application identity and branding.
+
+---
+
+# 2. MAIN APPLICATION MODULES
+
+Implement the following modules:
+
+1. QR Generator.
+2. QR Scanner.
+3. Barcode Scanner.
+4. Product Finder.
+5. Google Lens Integration.
+6. Bulk QR Generator.
+7. QR Customization.
+8. QR History.
+9. QR Favorites.
+10. Import QR Data.
+11. Export QR Data.
+12. Optional Login and Signup.
+13. Premium Feature Access Control.
+14. Security & Privacy Center.
+15. Account Recovery.
+16. Encrypted Backup.
+17. AI Support Chatbot.
+18. Email Support.
+19. Settings.
+20. About.
+21. Privacy Policy.
+22. Terms & Conditions.
+23. Certifications & Security Information.
+
+---
+
+# 3. QR CODE GENERATOR
+
+Support QR generation for:
+
+- Website URLs.
+- Plain text.
+- Email addresses.
+- Phone numbers.
+- SMS.
+- WhatsApp links.
+- Wi-Fi credentials.
+- Contact cards.
+- Business information.
+- Location links.
+- Social media profiles.
+- Payment links where supported.
+- Custom text.
+
+Functionalities:
+
+- Instant QR generation.
+- QR preview.
+- Download QR.
+- Share QR.
+- Copy content.
+- Save QR.
+- Rename QR.
+- Delete QR.
+- QR history.
+
+Support PNG, SVG and other formats where technically available.
+
+Validate all user inputs.
+
+---
+
+# 4. ADVANCED QR CUSTOMIZATION
+
+Implement:
+
+- Custom foreground colors.
+- Custom background colors.
+- Gradient colors.
+- QR size.
+- QR margins.
+- Error correction levels.
+- Custom frames.
+- Center logo insertion.
+- Custom templates.
+- Rounded styles where supported.
+- Download quality.
+- Preview before saving.
+
+Preserve QR scannability.
+
+Warn users when customization may make a QR code difficult to scan.
+
+---
+
+# 5. QR & BARCODE SCANNER
+
+Implement:
+
+- Real-time camera scanning.
+- QR image scanning.
+- Barcode scanning.
+- Flashlight.
+- Zoom.
+- Auto-detection.
+- Scan history.
+- Copy decoded information.
+- Share decoded information.
+- Safe URL detection.
+- Open links with user confirmation.
+
+## CRITICAL: SELECTABLE SCANNED TEXT
+
+After scanning, show decoded information as normal selectable text.
+
+Users must be able to:
+
+- Long-press individual words.
+- Select sentences.
+- Select paragraphs.
+- Select all text.
+- Copy selected content.
+- Share selected content.
+
+Do not display decoded information only in a non-selectable image or canvas.
+
+Never automatically open suspicious URLs.
+
+---
+
+# 6. GOOGLE LENS INTEGRATION
+
+Add a Scan and Select feature with Google Lens integration.
+
+Allow users to:
+
+- Scan QR codes.
+- Select text from images.
+- Identify products from images.
+- Search selected objects or text.
+- Open Google Lens through supported official integrations or application intents.
+
+Do not claim direct Google Lens API integration if an official supported API is unavailable.
+
+Provide a fallback for devices without Google Lens.
+
+---
+
+# 7. PRODUCT FINDER
+
+Create a dedicated Product Finder.
+
+Features:
+
+- Barcode-based product search.
+- QR-based product search.
+- Product name search.
+- Image-based product recognition where supported.
+- Product information.
+- Brand.
+- Category.
+- Manufacturer.
+- Ingredients where available.
+- Nutrition information where available.
+- Product description.
+- Product image.
+- Database source.
+
+Integrate suitable product databases:
+
+- Open Food Facts.
+- OpenMRP or other verified Indian product data sources where available.
+- Other legitimate product databases.
+
+Clearly display the source of product information.
+
+Never invent product details.
+
+If product information is unavailable, show an appropriate message.
+
+Follow the API terms and attribution requirements of all external databases.
+
+---
+
+# 8. OPTIONAL LOGIN & SIGNUP
+
+Login must remain optional for basic QR functionality.
+
+Support:
+
+- Guest mode.
+- Sign up.
+- Login.
+- Logout.
+- Email verification.
+- Password reset.
+- Account recovery.
+- Account deletion.
+
+Guest users can access standard QR generation and scanning.
+
+The following features require login:
+
+- Bulk QR generation.
+- Import QR data.
+- Export QR data.
+- Advanced QR customization.
+- Premium templates.
+- Cloud backup.
+- Cross-device synchronization.
+- Product Finder, according to the previously defined account-access policy.
+
+Display locked features clearly.
+
+Do not force users to register for basic QR scanning or QR generation.
+
+---
+
+# 9. BULK QR GENERATION
+
+Login required.
+
+Implement:
+
+- Multiple QR generation.
+- CSV import.
+- Supported spreadsheet import.
+- Bulk text input.
+- Multiple URL processing.
+- Custom QR naming.
+- Individual QR downloads.
+- ZIP export.
+- Bulk deletion.
+- QR previews.
+
+Validate imported files.
+
+Prevent malicious uploads and spreadsheet formula injection.
+
+---
+
+# 10. IMPORT & EXPORT
+
+Login required.
+
+Import:
+
+- CSV.
+- JSON.
+- Supported spreadsheets.
+- Previously exported QR data.
+- Supported backup files.
+
+Export:
+
+- QR images.
+- QR information.
+- CSV.
+- JSON.
+- ZIP archives.
+
+Validate file types, sizes and contents.
+
+Never execute imported scripts or macros.
+
+---
+
+# 11. ACCOUNT & PREMIUM ACCESS CONTROL
+
+Implement secure authentication and entitlement management.
+
+Features:
+
+- Registration.
+- Login.
+- Email verification.
+- Password reset.
+- Session management.
+- Logout.
+- Account deletion.
+- Premium entitlement verification.
+
+All premium restrictions must be validated on the backend.
+
+Never trust frontend-only premium status.
+
+---
+
+# 12. ADVANCED SECURITY ARCHITECTURE
+
+Follow:
+
+- Privacy by Design.
+- Security by Default.
+- Least Privilege.
+- Data Minimization.
+- Defense in Depth.
+- Zero-Knowledge principles where applicable.
+
+Implement:
+
+- HTTPS/TLS.
+- Secure API communication.
+- Backend authorization.
+- Input validation.
+- Secure session management.
+- Rate limiting.
+- CSRF protection where applicable.
+- SQL injection protection.
+- XSS protection.
+- Replay attack prevention.
+- Secure error handling.
+- Dependency vulnerability checks.
+- Secure file handling.
+
+Never advertise the application as 100% hackproof.
+
+---
+
+# 13. API KEY & SECRET PROTECTION
+
+THIS IS A CRITICAL REQUIREMENT.
+
+Private API keys must NEVER be exposed to:
+
+- Frontend JavaScript.
+- Browser developer tools.
+- APK/IPA source code.
+- Public repositories.
+- Application logs.
+- User interfaces.
+- Network responses.
+- Unauthenticated users.
+
+Store private credentials exclusively on the backend using environment secrets or a dedicated secrets manager.
+
+Implement:
+
+- Backend API proxy.
+- Authentication.
+- Authorization.
+- API rate limiting.
+- Request validation.
+- Secret rotation.
+- Secret revocation.
+- Credential redaction.
+- Audit logging.
+
+Never hardcode private API keys in source code.
+
+Never rely on code obfuscation as API key protection.
+
+---
+
+# 14. ZERO-KNOWLEDGE PRIVATE DATA PROTECTION
+
+Implement private data encryption.
+
+Use:
+
+- AES-256-GCM or equivalent authenticated encryption.
+- Argon2id where supported for password-based key derivation.
+- Secure random key generation.
+- Android Keystore or equivalent platform security.
+- Encrypted backup.
+- Secure local storage.
+- Session expiration.
+- Secure key management.
+
+Private QR content and encryption keys must remain inaccessible to developers and administrators where zero-knowledge protection is claimed.
+
+Never transmit private encryption keys to the backend.
+
+Never implement a hidden developer master key.
+
+Clearly distinguish account recovery from encryption-key recovery.
+
+---
+
+# 15. IP RESTRICTION + DEVICE VERIFICATION + RISK-BASED FAKE ACCOUNT DETECTION
+
+Mandatory combined security system.
+
+## A. IP Restriction
+
+Default registration policy:
+
+One verified account per public IP, with risk-based verification and shared-network exceptions.
+
+Implement:
+
+- Server-verified IP detection.
+- Keyed HMAC IP identifiers.
+- Duplicate registration monitoring.
+- Registration rate limiting.
+- Temporary restrictions.
+- Suspicious IP monitoring.
+- No disclosure of existing account details.
+
+Never permanently block genuine users solely because of shared Wi-Fi, office networks, colleges, VPNs or mobile carrier NAT.
+
+Provide verification and appeal mechanisms.
+
+## B. Device Verification
+
+Implement:
+
+- Installation-specific device identifiers.
+- Secure local credential storage.
+- Backend device registration.
+- Device integrity verification where supported.
+- Trusted device list.
+- Session revocation.
+- Lost-device protection.
+- Device removal.
+
+Do not collect unnecessary IMEI, contacts, SMS or unrelated hardware information.
+
+Do not rely exclusively on device fingerprinting.
+
+## C. Risk-Based Fake Account Detection
+
+Evaluate:
+
+- Email verification.
+- Disposable email indicators.
+- Registration frequency.
+- IP reputation.
+- Device integrity.
+- Automated registration patterns.
+- Repeated failed authentication.
+- Unusual session activity.
+- Confirmed abuse reports.
+
+Risk levels:
+
+LOW: 0–29.
+MEDIUM: 30–59.
+HIGH: 60–79.
+CRITICAL: 80–100.
+
+LOW: Normal access.
+
+MEDIUM: Additional verification or CAPTCHA.
+
+HIGH: Temporary restrictions and enhanced verification.
+
+CRITICAL: Registration blocked or account temporarily suspended pending review.
+
+Risk scoring is not proof of fraud.
+
+## D. Automatic Fake Account Management
+
+For confirmed fake or abusive accounts:
+
+- Disable account.
+- Revoke sessions.
+- Revoke tokens.
+- Restrict API access.
+- Notify users where appropriate.
+- Apply disclosed data deletion policy.
+- Retain only legally necessary security records.
+
+Never permanently delete genuine accounts based solely on IP matching or automated risk scoring.
+
+Provide an appeal mechanism.
+
+---
+
+# 16. AUTOMATIC SECURITY THREAT RESPONSE
+
+Create an inbuilt security monitoring system.
+
+Detect:
+
+- Unauthorized file modifications.
+- Suspicious access.
+- Session hijacking indicators.
+- Malicious uploads.
+- Unauthorized API requests.
+- Repeated authentication failures.
+- Application integrity failures.
+
+Response:
+
+1. Restrict sensitive operations.
+2. Revoke suspicious sessions.
+3. Quarantine suspicious files.
+4. Preserve legitimate user data.
+5. Generate security alerts.
+6. Record minimal audit information.
+7. Require reauthentication where necessary.
+8. Offer encrypted backup recovery.
+
+An AI security assistant may analyze security events.
+
+Never intentionally corrupt, destroy or overwrite legitimate user files.
+
+AI must never execute arbitrary code, bypass permissions or access private encryption keys.
+
+---
+
+# 17. ACCOUNT RECOVERY & ENCRYPTED BACKUP
+
+Implement a complete recovery center.
+
+Account recovery:
+
+- Verified email recovery.
+- Recovery codes.
+- Recovery code regeneration.
+- Session revocation.
+- Lost-device recovery.
+
+Private data recovery:
+
+- User-controlled recovery key.
+- Encrypted backup.
+- Recovery key confirmation.
+- Backup integrity verification.
+- Restore on a new device.
+
+Never create a developer-controlled master recovery key.
+
+Clearly explain that private encrypted data may become permanently unrecoverable if both the encryption key and recovery mechanism are lost.
+
+---
+
+# 18. SECURITY & PRIVACY DASHBOARD
+
+Include:
+
+- Security overview.
+- Encryption status.
+- API security.
+- Active devices.
+- Active sessions.
+- Login history.
+- Security alerts.
+- Account verification.
+- IP restriction status.
+- Device verification.
+- Recovery codes.
+- Backup status.
+- Permission manager.
+- Data collection settings.
+- Export my data.
+- Delete my account.
+
+All controls must be functional.
+
+---
+
+# 19. DATA TRANSPARENCY & PRIVACY DISCLOSURE
+
+Create a dedicated WHAT WE COLLECT section.
+
+Clearly explain the information collected.
+
+## Account Information
+
+When users register:
+
+- Email address.
+- Account identifier.
+- Secure authentication information.
+- Account creation date.
+- Session information.
+
+## QR Functionality
+
+When users use relevant features:
+
+- QR data temporarily processed for generation or scanning.
+- QR customization preferences.
+- Product search queries.
+- Explicitly imported files.
+
+## Technical Information
+
+- Application version.
+- Operating system version.
+- Device type.
+- Essential security logs.
+- IP/network information for security.
+- Device verification information.
+- Optional crash diagnostics.
+
+## Third-Party Services
+
+Disclose actual integrated:
+
+- Authentication providers.
+- Hosting providers.
+- Product databases.
+- AI providers.
+- Analytics services.
+- Payment providers, if applicable.
+
+## Information NEVER collected without explicit permission
+
+- Contacts.
+- SMS.
+- Call logs.
+- Microphone recordings.
+- Unrelated files.
+- Unrelated photographs.
+- Unnecessary location.
+- Other applications' private information.
+- Personal passwords.
+- Private encryption keys.
+
+Never sell private QR contents or personal information.
+
+Never use private QR content for advertising, profiling or AI training.
+
+Clearly distinguish mandatory, optional, temporary and retained data.
+
+---
+
+# 20. DATA CONTROL & DELETION
+
+Allow users to:
+
+- Download personal data.
+- Delete accounts.
+- Delete QR history.
+- Delete uploaded files.
+- Revoke connected services.
+- Revoke sessions.
+- Delete optional analytics data.
+- Clear local data.
+
+Provide confirmation before permanent deletion.
+
+Follow applicable legal retention requirements.
+
+Never retain deleted personal information indefinitely.
+
+---
+
+# 21. INBUILT AI SECURITY ASSISTANT
+
+Create a separate AI Security Assistant.
+
+Responsibilities:
+
+- Explain suspicious activity.
+- Analyze security logs.
+- Identify unusual login patterns.
+- Explain privacy settings.
+- Help with account recovery.
+- Explain encryption status.
+- Identify unsafe imported files.
+- Recommend security improvements.
+- Generate understandable security reports.
+
+Restrictions:
+
+- Never request passwords.
+- Never request OTPs.
+- Never request API keys.
+- Never request recovery keys.
+- Never access unauthorized QR data.
+- Never reveal private information.
+- Never bypass authentication.
+- Never delete user data.
+- Never execute arbitrary code.
+- Never grant itself permissions.
+
+---
+
+# 22. SUPPORT SECTION – ONLY TWO OPTIONS
+
+The Support section must contain ONLY:
+
+1. Email Support.
+2. AI Support Chatbot.
+
+Do not implement any other support channel.
+
+## A. EMAIL SUPPORT
+
+Implement:
+
+- Official developer-provided support email.
+- Open the user's default email application.
+- Predefined subject: QR Swift Support Request.
+- Allow users to describe their issues.
+- Optional app version information.
+
+Never invent an official support email address.
+
+## B. AI SUPPORT CHATBOT
+
+Create a fully functional AI Support Chatbot available 24/7.
+
+Capabilities:
+
+- QR generation assistance.
+- QR scanning assistance.
+- Barcode troubleshooting.
+- Product Finder assistance.
+- Google Lens integration guidance.
+- Account registration assistance.
+- Login troubleshooting.
+- Password reset guidance.
+- Account recovery guidance.
+- Bulk QR generation assistance.
+- Import/export troubleshooting.
+- QR customization guidance.
+- Privacy settings explanations.
+- Security settings explanations.
+- Backup and recovery guidance.
+- General application troubleshooting.
+
+Languages:
+
+- Hindi.
+- English.
+
+AI chatbot interface:
+
+- Modern chat interface.
+- Message history.
+- Typing indicator.
+- Suggested questions.
+- Clear conversation option.
+- Error handling.
+- Responsive design.
+
+AI chatbot must identify itself as an AI assistant.
+
+## AI CHATBOT SECURITY
+
+- Never request passwords.
+- Never request OTPs.
+- Never request API keys.
+- Never request recovery keys.
+- Never reveal private user information.
+- Never access private QR contents without explicit authorization.
+- Never bypass authentication.
+- Never make unauthorized account changes.
+- Never claim an issue has been fixed without verification.
+- Never use private support conversations for AI training without explicit consent.
+
+Do not implement:
+
+- Live Chat with human agents.
+- Phone Support.
+- WhatsApp Support.
+- Support Ticket System.
+
+Only Email Support and AI Support Chatbot are permitted.
+
+---
+
+# 23. ABOUT QR SWIFT
+
+Application Name: QR Swift.
+
+Version: 2.0.0.
+
+Description:
+
+"QR Swift is a privacy-focused QR code generator and scanner designed to make QR creation, scanning, customization and product identification simple and secure.
+
+Our goal is to deliver a convenient and transparent experience while respecting users' privacy and protecting their information."
+
+Include:
+
+- Application information.
+- Version information.
+- Developer details.
+- Official website.
+- Email support.
+- Privacy policy.
+- Terms and conditions.
+- Security information.
+- Open-source licenses.
+- Acknowledgements.
+
+Do not invent developer information.
+
+---
+
+# 24. TERMS & CONDITIONS
+
+Create a complete Terms & Conditions page covering:
+
+1. Acceptance of terms.
+2. Eligibility.
+3. Account responsibilities.
+4. Acceptable usage.
+5. Prohibited activities.
+6. QR generation and scanning responsibilities.
+7. Product identification limitations.
+8. Third-party API usage.
+9. Intellectual property.
+10. User-generated content.
+11. Security responsibilities.
+12. Account suspension.
+13. Account termination.
+14. Data retention.
+15. Backup and recovery limitations.
+16. Service availability.
+17. Third-party services.
+18. Limitation of liability.
+19. Changes to terms.
+20. Applicable law.
+21. Contact information.
+
+Do not include misleading legal claims or clauses that waive mandatory consumer rights.
+
+---
+
+# 25. PRIVACY POLICY
+
+Create a separate comprehensive Privacy Policy.
+
+Include:
+
+- Data collection.
+- Data processing.
+- Data storage.
+- Encryption.
+- Third-party sharing.
+- IP and device verification.
+- Risk-based fraud detection.
+- Data retention.
+- Account deletion.
+- Data export.
+- User rights.
+- Security incident handling.
+- Recovery limitations.
+- AI chatbot data processing.
+- Contact information.
+
+Include effective date and last updated date.
+
+Disclose actual third-party integrations.
+
+Never make false claims about zero data collection.
+
+---
+
+# 26. CERTIFICATIONS & COMPLIANCE
+
+Create a Security & Compliance section.
+
+Include:
+
+- HTTPS/TLS configuration.
+- Encryption implementation.
+- Authentication security.
+- Secure storage.
+- API security.
+- Application integrity.
+- Backup encryption.
+- Dependency security.
+- Independent security audit.
+- Privacy compliance review.
+
+Statuses:
+
+VERIFIED
+PENDING
+NOT IMPLEMENTED
+
+Only show VERIFIED when supported by actual implementation, testing or valid independent verification.
+
+Never invent ISO 27001, SOC 2, penetration-testing or other certifications.
+
+Display audit dates, findings and remediation status.
+
+---
+
+# 27. UI/UX DESIGN REQUIREMENTS
+
+Create a professional, modern, premium-quality interface.
+
+Requirements:
+
+- Modern home dashboard.
+- Clear navigation.
+- Professional icons.
+- Consistent spacing.
+- Smooth transitions.
+- Excellent typography.
+- Responsive layout.
+- Accessible contrast.
+- Light mode.
+- Dark mode.
+- Custom themes.
+- Loading states.
+- Empty states.
+- Error states.
+- Success messages.
+
+LIGHT MODE REQUIREMENT:
+
+All text must remain readable.
+
+Never use low-contrast grey text on white backgrounds.
+
+Ensure consistent visual hierarchy.
+
+All interactive elements must provide feedback.
+
+---
+
+# 28. COMPLETE SETTINGS STRUCTURE
+
+GENERAL
+- Appearance.
+- Light/Dark mode.
+- Custom themes.
+- Language.
+- Notifications.
+
+QR SETTINGS
+- Default QR size.
+- Default format.
+- Scan preferences.
+- Download preferences.
+
+ACCOUNT
+- Profile.
+- Login methods.
+- Email verification.
+- Account deletion.
+
+SECURITY & PRIVACY
+- Security dashboard.
+- Biometric lock.
+- Two-factor authentication.
+- Device management.
+- IP restrictions.
+- Active sessions.
+- Recovery center.
+- Encryption status.
+- Permission management.
+- Data transparency.
+
+DATA MANAGEMENT
+- Import.
+- Export.
+- Backup.
+- Restore.
+- Clear history.
+- Delete data.
+
+SUPPORT
+- Email Support.
+- AI Support Chatbot.
+
+LEGAL
+- About.
+- Privacy Policy.
+- Terms & Conditions.
+- Security Policy.
+- Certifications.
+- Open-source licenses.
+
+---
+
+# 29. TECHNICAL IMPLEMENTATION REQUIREMENTS
+
+- Inspect the existing project before making changes.
+- Preserve existing working functionality.
+- Use a maintainable architecture.
+- Use reusable components.
+- Separate frontend and backend responsibilities.
+- Implement secure database rules.
+- Enforce backend authorization.
+- Validate every API request.
+- Validate imported files.
+- Handle network errors.
+- Handle API failures.
+- Prevent duplicate submissions.
+- Implement secure logging.
+- Add functional tests.
+- Add integration tests.
+- Add security tests.
+- Document environment variables.
+- Document database schema.
+- Document deployment.
+- Document backup and recovery procedures.
+
+Never expose private environment variables.
+
+Never commit secrets to source control.
+
+---
+
+# 30. MANDATORY FINAL TESTING CHECKLIST
+
+Verify each feature before marking the project complete.
+
+CORE:
+[ ] QR generation.
+[ ] QR scanning.
+[ ] Selectable decoded text.
+[ ] Barcode scanning.
+[ ] Product Finder.
+[ ] Google Lens integration or supported fallback.
+[ ] QR history and favorites.
+
+ACCOUNT:
+[ ] Guest mode.
+[ ] Optional login.
+[ ] Signup.
+[ ] Email verification.
+[ ] Password recovery.
+[ ] Premium restrictions.
+[ ] Account deletion.
+
+ADVANCED FEATURES:
+[ ] Bulk QR generation.
+[ ] Import QR data.
+[ ] Export QR data.
+[ ] QR customization.
+[ ] Theme customization.
+
+SECURITY:
+[ ] API keys protected.
+[ ] Encryption functional.
+[ ] Zero-knowledge claims verified.
+[ ] IP restriction functional.
+[ ] Device verification functional.
+[ ] Fake account risk detection functional.
+[ ] Account appeal functional.
+[ ] Security alerts functional.
+[ ] Session revocation functional.
+[ ] Encrypted backup.
+[ ] Recovery tested.
+[ ] Malicious file quarantine.
+
+PRIVACY:
+[ ] Data transparency.
+[ ] Privacy Policy.
+[ ] Terms & Conditions.
+[ ] Data export.
+[ ] Account deletion.
+[ ] Data retention policy.
+[ ] AI chatbot privacy controls.
+
+SUPPORT:
+[ ] Email Support.
+[ ] AI Support Chatbot.
+[ ] Hindi support.
+[ ] English support.
+[ ] Chatbot security restrictions.
+
+LEGAL & UI:
+[ ] About section.
+[ ] Certifications section.
+[ ] Security audit information.
+[ ] Light mode readability.
+[ ] Dark mode readability.
+[ ] All buttons functional.
+[ ] No broken navigation.
+
+---
+
+# 31. DEVELOPMENT EXECUTION PLAN
+
+Follow these phases:
+
+PHASE 1: Existing project inspection and architecture audit.
+
+PHASE 2: Core QR generation and scanning improvements.
+
+PHASE 3: Product Finder and Google Lens integration.
+
+PHASE 4: Bulk generation, import/export and customization.
+
+PHASE 5: Optional login, signup and premium access.
+
+PHASE 6: API protection, encryption and security architecture.
+
+PHASE 7: IP restriction, device verification and fake account detection.
+
+PHASE 8: Recovery, encrypted backups and account management.
+
+PHASE 9: AI Security Assistant and AI Support Chatbot.
+
+PHASE 10: Email Support, About, Privacy Policy and Terms & Conditions.
+
+PHASE 11: UI/UX optimization and complete settings.
+
+PHASE 12: Functional, integration, privacy and security testing.
+
+Do not rewrite the entire project unnecessarily.
+
+Preserve working features and existing user data.
+
+If the complete application cannot be implemented in one response, proceed phase by phase and maintain a clear implementation record.
+
+Do not mark a feature complete until it has actually been implemented and tested.
+
+---
+
+# 32. FINAL DELIVERY REPORT
+
+At the end, provide:
+
+1. Completed features.
+2. Pending features.
+3. Backend architecture.
+4. Database schema.
+5. Required API integrations.
+6. Environment variable names only.
+7. Security implementation details.
+8. Recovery implementation details.
+9. Testing results.
+10. Security audit results.
+11. Known limitations.
+12. Deployment instructions.
+13. Production-readiness assessment.
+
+Clearly distinguish:
+
+- Implemented.
+- Tested.
+- Pending.
+- Requires external configuration.
+- Requires independent audit.
+
+FINAL OBJECTIVE:
+
+Deliver QR SWIFT 2.0.0 as a fully functional, modern, secure and privacy-first QR utility application.
+
+The application must include QR generation, scanning, barcode support, product identification, Google Lens integration, bulk QR generation, import/export, QR customization, optional authentication, premium access control, API key protection, encryption, IP restriction, device verification, risk-based fake account detection, encrypted recovery, AI security assistance, AI Support Chatbot, Email Support, transparent data collection, legal documentation and complete settings.
+
+No fake functionality.
+No hidden data collection.
+No exposed API keys.
+No developer backdoors.
+No fake certifications.
+No unauthorized file destruction.
+No silently ignored requirements.
+
+Implement, test, document and verify every requirement.

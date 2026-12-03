@@ -1,0 +1,161 @@
+{
+  "entities": {
+    "UserAccountProfile": {
+      "title": "UserAccountProfile",
+      "description": "Authenticated QR Swift user profile and cloud-synced theme customization preferences. Never stores personal plaintext QR history.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner (immutable after creation)"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name from Google Sign-In or profile edit (1..80 chars)"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Optional user email address from Google Sign-In (<=160 chars, strictly owner-only)"
+        },
+        "photoUrl": {
+          "type": "string",
+          "format": "uri",
+          "description": "Optional Google profile avatar URL (<=500 chars)"
+        },
+        "themeMode": {
+          "type": "string",
+          "enum": ["SYSTEM", "LIGHT", "DARK"],
+          "description": "Selected light/dark/system mode preference"
+        },
+        "accentScheme": {
+          "type": "string",
+          "enum": [
+            "ELECTRIC_INDIGO",
+            "OCEAN_BLUE",
+            "EMERALD_CYAN",
+            "SUNSET_CORAL",
+            "ROYAL_AMETHYST"
+          ],
+          "description": "Selected premium accent color scheme"
+        },
+        "interfaceStyle": {
+          "type": "string",
+          "enum": ["BALANCED_3D", "MINIMAL_FLAT", "HIGH_CONTRAST"],
+          "description": "Selected interface depth and contrast style"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Account profile creation timestamp (immutable)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last profile or theme update timestamp"
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "themeMode",
+        "accentScheme",
+        "interfaceStyle",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TrustedDevice": {
+      "title": "TrustedDevice",
+      "description": "Installation-specific trusted device record for session management and revocation. Never collects IMEI or hardware serials.",
+      "type": "object",
+      "properties": {
+        "deviceId": { "type": "string" },
+        "userId": { "type": "string" },
+        "deviceLabel": { "type": "string" },
+        "osVersion": { "type": "string" },
+        "appVersion": { "type": "string" },
+        "trusted": { "type": "boolean" },
+        "revoked": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "lastActiveAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["deviceId", "userId", "deviceLabel", "osVersion", "appVersion", "trusted", "revoked", "createdAt", "lastActiveAt"]
+    },
+    "SecurityAuditEvent": {
+      "title": "SecurityAuditEvent",
+      "description": "Minimal owner-only security & login audit event for threat monitoring.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "category": {
+          "type": "string",
+          "enum": ["LOGIN", "DEVICE", "THREAT", "BACKUP", "RECOVERY", "IMPORT_GUARD"]
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL"]
+        },
+        "summary": { "type": "string" },
+        "deviceId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "category", "severity", "summary", "deviceId", "createdAt"]
+    },
+    "EncryptedCloudBackup": {
+      "title": "EncryptedCloudBackup",
+      "description": "Zero-knowledge AES-256-GCM encrypted backup blob. Ciphertext only; encryption keys are never transmitted or stored.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "algorithm": { "type": "string", "enum": ["AES-256-GCM"] },
+        "kdf": { "type": "string", "enum": ["PBKDF2-HMAC-SHA256"] },
+        "kdfIterations": { "type": "integer" },
+        "saltB64": { "type": "string" },
+        "ivB64": { "type": "string" },
+        "ciphertextB64": { "type": "string" },
+        "integritySha256": { "type": "string" },
+        "recordCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "algorithm", "kdf", "kdfIterations", "saltB64", "ivB64", "ciphertextB64", "integritySha256", "recordCount", "createdAt"]
+    },
+    "AccountRecoveryMetadata": {
+      "title": "AccountRecoveryMetadata",
+      "description": "Stores salted SHA-256 hashes of one-time recovery codes and risk assessment metadata. Plaintext codes are never stored.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "recoveryCodeSaltB64": { "type": "string" },
+        "recoveryCodeHashes": { "type": "array", "items": { "type": "string" } },
+        "riskScore": { "type": "integer" },
+        "riskLevel": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "sharedNetworkAppealSubmitted": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "recoveryCodeSaltB64", "recoveryCodeHashes", "riskScore", "riskLevel", "sharedNetworkAppealSubmitted", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccountProfile" },
+      "description": "Owner-isolated user account profile and synced theme customization preferences"
+    },
+    "/users/{userId}/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/TrustedDevice" },
+      "description": "Owner-isolated active & trusted device registry for session revocation"
+    },
+    "/users/{userId}/securityEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/SecurityAuditEvent" },
+      "description": "Owner-isolated minimal login history and security threat alerts"
+    },
+    "/users/{userId}/backups/{backupId}": {
+      "schema": { "$ref": "#/entities/EncryptedCloudBackup" },
+      "description": "Owner-isolated zero-knowledge AES-256-GCM ciphertext backups"
+    },
+    "/users/{userId}/securityState/{docId}": {
+      "schema": { "$ref": "#/entities/AccountRecoveryMetadata" },
+      "description": "Owner-isolated hashed recovery codes and security posture metadata"
+    }
+  }
+}

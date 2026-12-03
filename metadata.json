@@ -1,0 +1,6 @@
+{
+  "name": "QR Swift",
+  "description": "Fast, private, 100% offline QR code generator, real-time scanner, bulk ZIP/PDF exporter, and local history manager. Developed by MUNESH.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

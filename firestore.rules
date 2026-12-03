@@ -1,0 +1,221 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened global helper primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserAccountProfile(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             isValidId(data.userId) &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 &&
+             data.displayName.size() <= 80 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.themeMode is string &&
+             data.themeMode in ['SYSTEM', 'LIGHT', 'DARK'] &&
+             data.accentScheme is string &&
+             data.accentScheme in ['ELECTRIC_INDIGO', 'OCEAN_BLUE', 'EMERALD_CYAN', 'SUNSET_CORAL', 'ROYAL_AMETHYST'] &&
+             data.interfaceStyle is string &&
+             data.interfaceStyle in ['BALANCED_3D', 'MINIMAL_FLAT', 'HIGH_CONTRAST'] &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidTrustedDevice(data, userId, deviceId) {
+      return data.keys().hasAll([
+               'deviceId', 'userId', 'deviceLabel', 'osVersion',
+               'appVersion', 'trusted', 'revoked', 'createdAt', 'lastActiveAt'
+             ]) &&
+             data.keys().hasOnly([
+               'deviceId', 'userId', 'deviceLabel', 'osVersion',
+               'appVersion', 'trusted', 'revoked', 'createdAt', 'lastActiveAt'
+             ]) &&
+             data.userId == userId &&
+             data.deviceId == deviceId &&
+             data.deviceLabel is string && data.deviceLabel.size() >= 1 && data.deviceLabel.size() <= 80 &&
+             data.osVersion is string && data.osVersion.size() >= 1 && data.osVersion.size() <= 40 &&
+             data.appVersion is string && data.appVersion.size() >= 1 && data.appVersion.size() <= 32 &&
+             data.trusted is bool &&
+             data.revoked is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.lastActiveAt is timestamp && data.lastActiveAt <= request.time;
+    }
+
+    function isValidSecurityEvent(data, userId) {
+      return data.keys().hasAll(['userId', 'category', 'severity', 'summary', 'deviceId', 'createdAt']) &&
+             data.keys().hasOnly(['userId', 'category', 'severity', 'summary', 'deviceId', 'createdAt']) &&
+             data.userId == userId &&
+             data.category in ['LOGIN', 'DEVICE', 'THREAT', 'BACKUP', 'RECOVERY', 'IMPORT_GUARD'] &&
+             data.severity in ['INFO', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 240 &&
+             data.deviceId is string && data.deviceId.size() >= 1 && data.deviceId.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidEncryptedBackup(data, userId) {
+      return data.keys().hasAll([
+               'userId', 'algorithm', 'kdf', 'kdfIterations', 'saltB64',
+               'ivB64', 'ciphertextB64', 'integritySha256', 'recordCount', 'createdAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'algorithm', 'kdf', 'kdfIterations', 'saltB64',
+               'ivB64', 'ciphertextB64', 'integritySha256', 'recordCount', 'createdAt'
+             ]) &&
+             data.userId == userId &&
+             data.algorithm == 'AES-256-GCM' &&
+             data.kdf == 'PBKDF2-HMAC-SHA256' &&
+             data.kdfIterations is int && data.kdfIterations >= 100000 && data.kdfIterations <= 1000000 &&
+             data.saltB64 is string && data.saltB64.size() >= 16 && data.saltB64.size() <= 128 &&
+             data.ivB64 is string && data.ivB64.size() >= 12 && data.ivB64.size() <= 64 &&
+             data.ciphertextB64 is string && data.ciphertextB64.size() >= 16 && data.ciphertextB64.size() <= 750000 &&
+             data.integritySha256 is string && data.integritySha256.size() == 64 &&
+             data.recordCount is int && data.recordCount >= 0 && data.recordCount <= 2000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidRecoveryMetadata(data, userId) {
+      return data.keys().hasAll([
+               'userId', 'recoveryCodeSaltB64', 'recoveryCodeHashes',
+               'riskScore', 'riskLevel', 'sharedNetworkAppealSubmitted', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'recoveryCodeSaltB64', 'recoveryCodeHashes',
+               'riskScore', 'riskLevel', 'sharedNetworkAppealSubmitted', 'updatedAt'
+             ]) &&
+             data.userId == userId &&
+             data.recoveryCodeSaltB64 is string && data.recoveryCodeSaltB64.size() >= 16 && data.recoveryCodeSaltB64.size() <= 128 &&
+             data.recoveryCodeHashes is list && data.recoveryCodeHashes.size() <= 12 &&
+             data.riskScore is int && data.riskScore >= 0 && data.riskScore <= 100 &&
+             data.riskLevel in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] &&
+             data.sharedNetworkAppealSubmitted is bool &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // Strictly owner-isolated user account profile & cloud theme preferences
+    // No collection list access (prevents user enumeration / PII scraping)
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       incoming().keys().hasAll([
+                         'userId',
+                         'displayName',
+                         'themeMode',
+                         'accentScheme',
+                         'interfaceStyle',
+                         'createdAt',
+                         'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId',
+                         'displayName',
+                         'email',
+                         'photoUrl',
+                         'themeMode',
+                         'accentScheme',
+                         'interfaceStyle',
+                         'createdAt',
+                         'updatedAt'
+                       ]) &&
+                       isValidUserAccountProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidUserAccountProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'themeMode',
+                           'accentScheme',
+                           'interfaceStyle',
+                           'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName',
+                           'email',
+                           'photoUrl',
+                           'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName',
+                           'email',
+                           'photoUrl',
+                           'themeMode',
+                           'accentScheme',
+                           'interfaceStyle',
+                           'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId);
+
+      // Trusted Devices & Session Revocation
+      match /devices/{deviceId} {
+        allow get, list: if isOwner(userId) && isValidId(deviceId);
+        allow create: if isOwner(userId) && isValidId(deviceId) &&
+                         isValidTrustedDevice(incoming(), userId, deviceId);
+        allow update: if isOwner(userId) && isValidId(deviceId) &&
+                         isValidTrustedDevice(incoming(), userId, deviceId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().deviceId == existing().deviceId &&
+                         incoming().createdAt == existing().createdAt;
+        allow delete: if isOwner(userId) && isValidId(deviceId);
+      }
+
+      // Minimal Security & Login Audit Events (append-only or owner-delete)
+      match /securityEvents/{eventId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(eventId) &&
+                         isValidSecurityEvent(incoming(), userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(eventId);
+      }
+
+      // Zero-Knowledge AES-256-GCM Encrypted Backups
+      match /backups/{backupId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(backupId) &&
+                         isValidEncryptedBackup(incoming(), userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(backupId);
+      }
+
+      // Hashed Recovery Codes & Risk Posture Metadata
+      match /securityState/{docId} {
+        allow get: if isOwner(userId) && docId == 'recovery';
+        allow create, update: if isOwner(userId) && docId == 'recovery' &&
+                                 isValidRecoveryMetadata(incoming(), userId);
+        allow delete: if isOwner(userId) && docId == 'recovery';
+      }
+    }
+  }
+}

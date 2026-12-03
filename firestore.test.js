@@ -1,0 +1,198 @@
+const {
+  initializeTestEnvironment,
+  assertFails,
+  assertSucceeds,
+} = require("@firebase/rules-unit-testing");
+const { test, before, after, beforeEach } = require("node:test");
+const fs = require("node:fs");
+
+let testEnv;
+const PROJECT_ID = process.env.GCP_PROJECT || "demo-no-project";
+const ALICE_UID = "alice_123";
+const BOB_UID = "bob_456";
+const [emulatorHost, emulatorPortStr] = (process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8085").split(":");
+const emulatorPort = parseInt(emulatorPortStr, 10);
+
+before(async () => {
+  const rules = fs.readFileSync("./firestore.rules", "utf8");
+  testEnv = await initializeTestEnvironment({
+    projectId: PROJECT_ID,
+    firestore: {
+      rules,
+      host: emulatorHost,
+      port: emulatorPort,
+    },
+  });
+});
+
+after(async () => {
+  if (testEnv) await testEnv.cleanup();
+});
+
+beforeEach(async () => {
+  if (testEnv) await testEnv.clearFirestore();
+});
+
+test("Guest (unauthenticated) access is strictly denied across all paths", async () => {
+  const guestDb = testEnv.unauthenticatedContext().firestore();
+  await assertFails(guestDb.collection("users").doc(ALICE_UID).get());
+  await assertFails(guestDb.collection("users").doc(ALICE_UID).collection("devices").get());
+  await assertFails(guestDb.collection("users").doc(ALICE_UID).collection("backups").get());
+  await assertFails(
+    guestDb.collection("users").doc(ALICE_UID).collection("backups").doc("b1").set({
+      userId: ALICE_UID,
+    })
+  );
+});
+
+test("Owner can create, read, update, and delete UserAccountProfile with strict schema", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const profileRef = aliceDb.collection("users").doc(ALICE_UID);
+  const now = new Date(Date.now() - 2000);
+
+  await assertSucceeds(
+    profileRef.set({
+      userId: ALICE_UID,
+      displayName: "Alice Munesh",
+      email: "alice@example.com",
+      themeMode: "LIGHT",
+      accentScheme: "ELECTRIC_INDIGO",
+      interfaceStyle: "BALANCED_3D",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  await assertSucceeds(profileRef.get());
+  await assertSucceeds(
+    profileRef.update({
+      accentScheme: "EMERALD_CYAN",
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+  await assertSucceeds(profileRef.delete());
+});
+
+test("Owner-isolated trusted devices, append-only security events, encrypted backups, and recovery metadata enforce strict validation", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const now = new Date(Date.now() - 2000);
+
+  // Trusted Device CRUD
+  const devRef = aliceDb.collection("users").doc(ALICE_UID).collection("devices").doc("dev_01");
+  await assertSucceeds(
+    devRef.set({
+      deviceId: "dev_01",
+      userId: ALICE_UID,
+      deviceLabel: "Pixel 9 Pro",
+      osVersion: "Android 15",
+      appVersion: "2.0.0",
+      trusted: true,
+      revoked: false,
+      createdAt: now,
+      lastActiveAt: now,
+    })
+  );
+  await assertSucceeds(devRef.update({ revoked: true, lastActiveAt: new Date(Date.now() - 1000) }));
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("devices").doc("dev_01").get());
+
+  // Append-only security event
+  const evtRef = aliceDb.collection("users").doc(ALICE_UID).collection("securityEvents").doc("evt_01");
+  await assertSucceeds(
+    evtRef.set({
+      userId: ALICE_UID,
+      category: "LOGIN",
+      severity: "INFO",
+      summary: "Google Sign-In verified on Pixel 9 Pro",
+      deviceId: "dev_01",
+      createdAt: now,
+    })
+  );
+  await assertFails(evtRef.update({ summary: "tampered" }));
+
+  // Zero-knowledge AES-256-GCM backup (rejects weak KDF iterations or cross-user read)
+  const bkpRef = aliceDb.collection("users").doc(ALICE_UID).collection("backups").doc("bkp_01");
+  await assertFails(
+    bkpRef.set({
+      userId: ALICE_UID,
+      algorithm: "AES-256-GCM",
+      kdf: "PBKDF2-HMAC-SHA256",
+      kdfIterations: 1000,
+      saltB64: "AAAAAAAAAAAAAAAAAAAAAA==",
+      ivB64: "AAAAAAAAAAAAAAAA",
+      ciphertextB64: "AAAAAAAAAAAAAAAAAAAAAA==",
+      integritySha256: "a".repeat(64),
+      recordCount: 5,
+      createdAt: now,
+    })
+  );
+  await assertSucceeds(
+    bkpRef.set({
+      userId: ALICE_UID,
+      algorithm: "AES-256-GCM",
+      kdf: "PBKDF2-HMAC-SHA256",
+      kdfIterations: 210000,
+      saltB64: "AAAAAAAAAAAAAAAAAAAAAA==",
+      ivB64: "AAAAAAAAAAAAAAAA",
+      ciphertextB64: "AAAAAAAAAAAAAAAAAAAAAA==",
+      integritySha256: "a".repeat(64),
+      recordCount: 5,
+      createdAt: now,
+    })
+  );
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("backups").doc("bkp_01").get());
+
+  // Recovery metadata (strictly docId == 'recovery')
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("securityState").doc("recovery").set({
+      userId: ALICE_UID,
+      recoveryCodeSaltB64: "AAAAAAAAAAAAAAAAAAAAAA==",
+      recoveryCodeHashes: ["b".repeat(64)],
+      riskScore: 12,
+      riskLevel: "LOW",
+      sharedNetworkAppealSubmitted: false,
+      updatedAt: now,
+    })
+  );
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("securityState").doc("other").set({
+      userId: ALICE_UID,
+      recoveryCodeSaltB64: "AAAAAAAAAAAAAAAAAAAAAA==",
+      recoveryCodeHashes: [],
+      riskScore: 10,
+      riskLevel: "LOW",
+      sharedNetworkAppealSubmitted: false,
+      updatedAt: now,
+    })
+  );
+});
+
+test("Rejects cross-user access, shadow fields, and future timestamps", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const now = new Date(Date.now() - 2000);
+  const futureDate = new Date(Date.now() + 86400000);
+
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      displayName: "Alice",
+      themeMode: "DARK",
+      accentScheme: "ELECTRIC_INDIGO",
+      interfaceStyle: "BALANCED_3D",
+      createdAt: futureDate,
+      updatedAt: now,
+    })
+  );
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      displayName: "Alice",
+      themeMode: "DARK",
+      accentScheme: "ELECTRIC_INDIGO",
+      interfaceStyle: "BALANCED_3D",
+      admin: true,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+});

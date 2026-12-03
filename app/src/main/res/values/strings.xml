@@ -1,0 +1,188 @@
+<resources>
+    <string name="app_name">QR Swift</string>
+    <string name="app_tagline">Offline QR Studio</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_generate">Create</string>
+    <string name="nav_scan">Scan</string>
+    <string name="nav_bulk">Bulk</string>
+    <string name="nav_history">History</string>
+
+    <!-- Home Dashboard -->
+    <string name="home_welcome">QR Swift</string>
+    <string name="home_subtitle">Fast, private, 100% offline QR studio</string>
+    <string name="home_create_title">Create QR Code</string>
+    <string name="home_create_subtitle">Turn text and links into QR codes</string>
+    <string name="home_url_shortcut">URL QR</string>
+    <string name="home_text_shortcut">Text QR</string>
+    <string name="home_scan_title">Scan QR Code</string>
+    <string name="home_scan_subtitle">Scan QR codes using your camera or gallery</string>
+    <string name="home_bulk_title">Bulk QR Generator</string>
+    <string name="home_bulk_subtitle">Generate multiple QR codes together</string>
+    <string name="home_recent_title">Recent Activity</string>
+    <string name="home_quick_access_title">Quick Access</string>
+    <string name="home_view_all">View All</string>
+
+    <!-- Common Actions -->
+    <string name="action_copy">Copy</string>
+    <string name="action_share">Share</string>
+    <string name="action_save_png">Save PNG</string>
+    <string name="action_select_all">Select All</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_paste">Paste</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="action_close">Close</string>
+    <string name="action_settings">Settings</string>
+    <string name="action_open_link">Open Link</string>
+    <string name="action_generate_qr">Create QR</string>
+    <string name="action_enlarge">Full Preview</string>
+
+    <!-- Generator -->
+    <string name="generator_title">Create QR</string>
+    <string name="generator_subtitle">Text, URLs, Hindi, Urdu &amp; Emojis</string>
+    <string name="generator_mode_text">Text to QR</string>
+    <string name="generator_mode_url">URL to QR</string>
+    <string name="generator_input_label">Text Content</string>
+    <string name="generator_url_label">Website URL</string>
+    <string name="generator_input_placeholder">Write or paste text, multiline notes, Hindi, Urdu, or emojis…</string>
+    <string name="generator_url_placeholder">https://example.com</string>
+    <string name="generator_empty_preview">Enter text or a URL below to see a live QR preview</string>
+    <string name="generator_ec_label">Error Correction</string>
+    <string name="generator_saved_gallery">Saved QR image to Gallery</string>
+    <string name="generator_copied">Content copied to clipboard</string>
+    <string name="generator_saved_history">Saved to History</string>
+
+    <!-- Scanner -->
+    <string name="scanner_title">Scan QR</string>
+    <string name="scanner_subtitle">Real-time camera &amp; gallery decoding</string>
+    <string name="scanner_gallery">Gallery</string>
+    <string name="scanner_flash_on">Flash On</string>
+    <string name="scanner_flash_off">Flash Off</string>
+    <string name="scanner_permission_title">Camera Access Needed</string>
+    <string name="scanner_permission_body">Grant camera permission to scan QR codes in real time, or scan any saved image from your gallery without camera permission.</string>
+    <string name="scanner_permission_grant">Allow Camera</string>
+    <string name="scanner_permission_settings">Open Settings</string>
+    <string name="scanner_hint">Align a QR code within the frame</string>
+    <string name="scanner_decoding_gallery">Decoding image…</string>
+    <string name="scanner_no_qr_found">No QR code detected in the selected image.</string>
+    <string name="scanner_duplicate_notice">Same QR recently scanned — tap to view result</string>
+
+    <!-- Result Sheet -->
+    <string name="result_title">QR Content</string>
+    <string name="result_selection_hint">Long-press and drag handles to select text, or tap Select All.</string>
+    <string name="result_unsafe_scheme_warning">Potentially unsafe link scheme detected. Automatic opening is disabled for your security.</string>
+    <string name="result_open_link_confirm_title">Open External Link?</string>
+    <string name="result_open_link_confirm_body">QR Swift never opens links automatically. Verify this destination before continuing:</string>
+
+    <!-- Bulk -->
+    <string name="bulk_title">Bulk Studio</string>
+    <string name="bulk_subtitle">Generate 500+ QR codes, ZIP &amp; PDF</string>
+    <string name="bulk_tab_input">Input</string>
+    <string name="bulk_tab_results">Results</string>
+    <string name="bulk_input_placeholder">One entry per line (text, URLs, multilingual content)…\nhttps://example.com/item-1\nनमस्ते दुनिया\nخوش آمدید</string>
+    <string name="bulk_import_txt">Import TXT</string>
+    <string name="bulk_import_csv">Import CSV</string>
+    <string name="bulk_generate_action">Generate Batch</string>
+    <string name="bulk_export_zip">Export ZIP</string>
+    <string name="bulk_export_pdf">Export PDF</string>
+    <string name="bulk_skip_duplicates">Skip duplicate entries</string>
+    <string name="bulk_empty_results">No batch generated yet. Enter lines or import a TXT/CSV file to begin.</string>
+
+    <!-- History -->
+    <string name="history_title">History</string>
+    <string name="history_subtitle">Stored privately on your device</string>
+    <string name="history_search_placeholder">Search saved QR content…</string>
+    <string name="history_clear_all">Clear All</string>
+    <string name="history_clear_confirm_title">Clear All History?</string>
+    <string name="history_clear_confirm_body">This permanently removes all saved scan and generation records from this device.</string>
+    <string name="history_empty_title">No History Yet</string>
+    <string name="history_empty_body">Scanned QR codes and saved creations appear here automatically for quick offline access.</string>
+
+    <!-- Settings, About & Privacy -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_tab_appearance">Appearance</string>
+    <string name="settings_tab_privacy">Privacy</string>
+    <string name="settings_tab_about">About</string>
+    <string name="settings_theme">App Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_offline_badge">Offline QR Studio • Opt-in Product Search</string>
+    <string name="settings_privacy_summary">Core QR creation, QR scanning, bulk export, and history run 100% locally on your device. Product Finder only connects online or uploads a photo after your explicit consent.</string>
+    <string name="settings_about_developer_title">Developer</string>
+    <string name="settings_about_developer_name">MUNESH</string>
+    <string name="settings_about_developer_credit">Developed by MUNESH</string>
+    <string name="settings_about_support_title">Support Email</string>
+    <string name="settings_about_support_email">muviz@hotmail.com</string>
+
+    <!-- Product Finder & Scan to Select -->
+    <string name="product_finder_title">Product Finder</string>
+    <string name="product_finder_subtitle">Barcode, name &amp; visual product search</string>
+    <string name="product_scan_to_select">Scan to Select</string>
+    <string name="product_scan_to_select_subtitle">Point camera or pick a photo to identify any product</string>
+    <string name="product_camera_scan">Camera Scan</string>
+    <string name="product_gallery_search">Gallery Photo</string>
+    <string name="product_open_google_lens">Open in Google Lens</string>
+    <string name="product_mode_visual">Scan to Select</string>
+    <string name="product_mode_barcode">Barcode / SKU</string>
+    <string name="product_mode_name">Product Name</string>
+    <string name="product_barcode_placeholder">Enter EAN-13, UPC-A, GTIN, or SKU (e.g. 3017620422003)</string>
+    <string name="product_name_placeholder">Search brand, product name, or model (e.g. Sony WH-1000XM5)</string>
+    <string name="product_search_action">Search Products</string>
+    <string name="product_capture_action">Capture</string>
+    <string name="product_retake_action">Retake</string>
+    <string name="product_consent_title">Allow Visual Product Search?</string>
+    <string name="product_consent_body">On-device ML Kit text and barcode detection already ran locally. To identify packaging and find visually similar products online, QR Swift sends a temporary compressed preview of this photo to Google\'s Gemini visual search service. Photos are never stored on your device or kept unnecessarily.</string>
+    <string name="product_consent_allow">Allow Visual Search</string>
+    <string name="product_consent_local_only">Use Detected Text Only</string>
+    <string name="product_lens_unavailable_note">Google Lens app is not installed on this device. Built-in Visual Search (ML Kit + Google AI) is ready and active.</string>
+    <string name="product_lens_available_note">Google Lens is installed for optional external handoff. Built-in in-app Visual Search returns structured matches directly here.</string>
+    <string name="product_permission_body">Grant camera permission to capture products directly with Scan to Select, or choose an existing photo from your gallery with zero storage permissions.</string>
+
+    <!-- Version 2.0.0: Authentication, Profile, Theme Customization & Import/Export -->
+    <string name="release_label_major">Major Update</string>
+    <string name="auth_account_required_badge">Login Required</string>
+    <string name="auth_welcome_title">Sign in to QR Swift</string>
+    <string name="auth_welcome_subtitle">Sign in with Google to unlock Bulk QR Generation, Import &amp; Export, Theme Customization, and Product Finder.</string>
+    <string name="auth_sign_in_google">Continue with Google</string>
+    <string name="auth_signing_in">Signing in with Google…</string>
+    <string name="auth_continue_guest">Continue as Guest</string>
+    <string name="auth_unlocks_heading">Features Unlocked with Account</string>
+    <string name="auth_guest_privacy_title">Guest Mode &amp; Privacy</string>
+    <string name="auth_guest_privacy_body">Individual QR creation, QR scanning, basic settings, and offline local history are always available without login. Personal QR history is never uploaded without your consent.</string>
+    <string name="profile_title">Account Profile</string>
+    <string name="profile_sign_out">Sign Out</string>
+    <string name="profile_delete_account">Delete Account</string>
+    <string name="profile_delete_confirm_title">Delete Your Account?</string>
+    <string name="profile_delete_confirm_body">This permanently deletes your cloud profile and saved theme preferences. Local QR history on this device is unaffected.</string>
+    <string name="theme_studio_title">Customize Themes</string>
+    <string name="transfer_title">Import &amp; Export</string>
+    <string name="feature_locked_badge">Sign In</string>
+
+    <!-- Google Sheets Opt-In Export -->
+    <string name="sheets_sync_title">Send to Google Sheets</string>
+    <string name="sheets_sync_subtitle">Send your selected account summary and/or saved QR records directly to Google Sheets. Data is only uploaded when you tap Send and grant Google Sheets permission.</string>
+    <string name="sheets_opt_in_badge">Opt-In Sync</string>
+    <string name="sheets_select_data_heading">Choose Data to Send</string>
+    <string name="sheets_category_account_title">Account &amp; Theme Summary</string>
+    <string name="sheets_category_account_subtitle">Display name, email, user ID, theme settings &amp; saved QR count</string>
+    <string name="sheets_category_qr_title">Saved QR Records (%1$d)</string>
+    <string name="sheets_category_qr_subtitle">Title, content, type, source, format, favorite &amp; UTC timestamp</string>
+    <string name="sheets_destination_heading">Destination Spreadsheet</string>
+    <string name="sheets_target_label">Existing Sheet URL or ID (optional)</string>
+    <string name="sheets_target_placeholder">Leave blank to create a new Google Sheet</string>
+    <string name="sheets_use_last_chip">Use last sheet (%1$s…)</string>
+    <string name="sheets_new_title_label">New Spreadsheet Title (optional)</string>
+    <string name="sheets_new_title_placeholder">QR Swift Export</string>
+    <string name="sheets_send_action">Send to Google Sheets</string>
+    <string name="sheets_sending_action">Sending to Google Sheets…</string>
+    <string name="sheets_result_created">New Google Sheet Created</string>
+    <string name="sheets_result_updated">Google Sheet Updated</string>
+    <string name="sheets_sanitized_note">Protected %1$d cell(s) from spreadsheet formula injection.</string>
+    <string name="sheets_open_action">Open in Google Sheets</string>
+    <string name="profile_shortcut_sheets_title">Send Data to Google Sheets</string>
+    <string name="profile_shortcut_sheets_subtitle">Export account summary &amp; QR records to Sheets</string>
+</resources>
