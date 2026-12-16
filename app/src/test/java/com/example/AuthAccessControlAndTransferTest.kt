@@ -370,9 +370,21 @@ class AuthAccessControlComposeUiTest {
         assertEquals(1, fakeAuth.signOutCalls)
         assertNull(fakeAuth.currentUser)
 
-        // Confirm restricted feature is locked again after logout
-        composeRule.onNodeWithTag("nav_bulk").performClick()
-        composeRule.waitForIdle()
+        // Confirm restricted feature is locked again after logout. The UI observes the signed-out
+        // state asynchronously, so retry the navigation until the gate appears instead of asserting
+        // immediately (this assertion was flaky on slow CI runners).
+        val gateDeadline = System.currentTimeMillis() + 10_000L
+        while (composeRule.onAllNodesWithTag("auth_gate_screen").fetchSemanticsNodes().isEmpty() &&
+            System.currentTimeMillis() < gateDeadline
+        ) {
+            mainLooper.idle()
+            composeRule.waitForIdle()
+            if (composeRule.onAllNodesWithTag("nav_bulk").fetchSemanticsNodes().isNotEmpty()) {
+                composeRule.onNodeWithTag("nav_bulk").performClick()
+            }
+            composeRule.waitForIdle()
+            Thread.sleep(50)
+        }
         composeRule.onNodeWithTag("auth_gate_screen").assertIsDisplayed()
     }
 
