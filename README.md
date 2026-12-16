@@ -8,15 +8,18 @@ Android QR studio built with Kotlin and Jetpack Compose: generate, scan, bulk-ex
 - **Link safety:** offline checks for shorteners, plain HTTP, IP hosts, look-alike (punycode) domains, credentials-in-URL, brand impersonation and odd ports.
 - **Bulk studio:** import `.txt`/`.csv`, export ZIP or A4 PDF.
 - **History:** local Room database.
-- **Optional online features:** Google sign-in, zero-knowledge encrypted backup (AES-256-GCM, PBKDF2), Product Finder (Firebase AI Logic), Google Sheets import/export.
+- **Optional online features:** Google sign-in with cloud theme profile, Product Finder (Firebase AI Logic), Google Sheets import/export.
 
 ## Build
 Requires JDK 17+ and the Android SDK.
 
 ```
 ./gradlew testDebugUnitTest      # unit tests
-./gradlew assembleDebug          # debug APK
+./gradlew assembleDebug          # debug APK (needs debug.keystore, see below)
 ```
+
+`app/build.gradle.kts` signs debug builds with `debug.keystore` in the repo root, which is gitignored. Create one with:
+`keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"`
 
 Release builds need `KEYSTORE_PATH`, `STORE_PASSWORD`, `KEY_PASSWORD` and `app/google-services.json` (see `.github/workflows/main.yml`, which restores them from repository secrets). Never commit keystores or `google-services.json`.
 
@@ -27,6 +30,7 @@ Security rules are in `firestore.rules` (default deny, owner-only, validated sch
 `release_assets/` holds the Play Store listing kit and a privacy policy draft. Review both against the final build before publishing.
 
 ## Known follow-ups
+- `ZeroKnowledgeCryptoManager` (encrypted backup, recovery codes) and the Firestore rules for `devices`, `securityEvents`, `backups` and `securityState` are not used by any screen yet. Either wire them up (and update the privacy policy) or remove them. If recovery codes ship, replace the single salted SHA-256 with a slow KDF; 8-character codes are only ~40 bits.
 - `firebase-appcheck-debug` is an `implementation` dependency because `AppCheckHelper.kt` references it from main sources; moving it to `debugImplementation` requires a debug/release source split.
 - Several screens exceed 800 lines (`ProductFinderScreen`, `BulkScreen`, `HomeScreen`, `MainActivity`) and are candidates for splitting.
 - Dependency versions (Compose BOM, OkHttp, Room) are behind current releases.
