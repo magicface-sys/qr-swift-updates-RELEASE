@@ -160,6 +160,21 @@ class QrDataTransferAccuracyTest {
     }
 
     @Test
+    fun `csv export neutralizes formula injection and re-imports original text`() {
+        val payload = "=HYPERLINK(\"http://evil.example\",\"click\")"
+        val csv = QrDataTransferManager.encodeCsvBytes(
+            listOf(TransferQrRecord(payload, "TEXT", "SCANNED_CAMERA", 1730000003000L))
+        ).toString(Charsets.UTF_8)
+
+        // The raw cell must not start with a formula character once opened in a spreadsheet.
+        val dataLine = csv.removePrefix("\uFEFF").split("\r\n")[1]
+        assertTrue(dataLine.startsWith("\"'=") || dataLine.startsWith("'="))
+
+        val decoded = QrDataTransferManager.decodeCsv(csv)
+        assertEquals(payload, decoded.records.single().content)
+    }
+
+    @Test
     fun `excel xlsx encode and decode round trip preserves unicode and special xml characters`() {
         val original = listOf(
             TransferQrRecord(

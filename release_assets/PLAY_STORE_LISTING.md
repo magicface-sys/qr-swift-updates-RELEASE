@@ -36,7 +36,7 @@ QR Swift, developed by MUNESH, is a fast, privacy-first QR code studio designed 
 - QR generation, scanning, bulk export and history run locally on your device.
 - No ads and no tracking SDKs.
 - Scanned links never open automatically; you always inspect and confirm URLs first, and an offline link-safety check warns about shortened, look-alike or insecure links.
-- Optional sign-in with Google enables encrypted cloud backup. Backups are encrypted on your device with a key only you hold (AES-256-GCM), so they cannot be read by the developer.
+- Some features use an optional Google sign-in; only your basic profile and theme settings are stored in the cloud, and your scan history stays on your device.
 - Optional Product Finder and Google Sheets import/export send data to Google services only after you tap them.
 
 **QR Code Generator**
@@ -81,17 +81,16 @@ QR Swift declares the `INTERNET` permission and uses Firebase (Authentication, F
 
 | Data | Collected? | Purpose | Notes |
 | --- | --- | --- | --- |
-| Name, email, profile photo (Google account) | Yes, only if the user signs in | Account management | Optional feature |
-| User ID, device label/OS/app version | Yes, only if signed in | Account, security (trusted devices) | Stored in Firestore |
-| Security events (login, device, import guard) | Yes, only if signed in | Fraud prevention / security | Stored in Firestore |
-| Encrypted backup of history | Yes, only if user creates a backup | App functionality | Ciphertext only; developer cannot decrypt |
+| Name, email, profile photo (Google account) | Yes, only if the user signs in | Account management | Stored in Firestore profile |
+| User ID | Yes, only if signed in | Account management | |
+| Theme / appearance preferences | Yes, only if signed in | App functionality / personalization | |
 | Photos sent for Product Finder | Yes, only on explicit user action | App functionality | Processed by Google AI via Firebase AI Logic |
-| Barcode/SKU entered in Product Finder | Yes, only on explicit user action | App functionality | Sent to public barcode catalogs and Google AI |
+| Barcode/SKU/product text entered in Product Finder | Yes, only on explicit user action | App functionality | Sent to public barcode catalogs and Google AI |
 | Spreadsheet data | Only on explicit user action | App functionality | User's own Google account via Sheets API |
 
 - **Encrypted in transit:** Yes (HTTPS/TLS for all network calls).
-- **Users can request deletion:** Yes, in-app account deletion. Confirm this works end to end before declaring it.
-- **Local-only data:** Scan/generation history stays in the app's private Room database unless the user creates a backup.
+- **Users can request deletion:** Yes, in-app account deletion (deletes the profile document and sign-in account). Confirm this works end to end before declaring it.
+- **Local-only data:** Scan/generation history stays in the app's private Room database.
 
 ---
 
@@ -100,7 +99,7 @@ QR Swift declares the `INTERNET` permission and uses Firebase (Authentication, F
 | Permission | Declared? | Justification |
 | --- | --- | --- |
 | `android.permission.CAMERA` | Yes (Runtime) | Required only when the user opens the live QR camera scanner (`android.hardware.camera` marked `required="false"`). Users who deny camera permission can still generate QRs, use Bulk Studio, and scan gallery images via Photo Picker. |
-| `android.permission.INTERNET` | Yes | Sign-in, cloud backup, Product Finder and Google Sheets features. Core QR features do not need it. |
+| `android.permission.INTERNET` | Yes | Sign-in, theme sync, Product Finder and Google Sheets features. Core QR features do not need it. |
 | `android.permission.ACCESS_NETWORK_STATE` | Yes | Detect connectivity before online features run. |
 | `READ_EXTERNAL_STORAGE` / `READ_MEDIA_IMAGES` | **No** | Uses Android zero-permission Photo Picker (`PickVisualMedia`), Storage Access Framework (`OpenDocument` / `CreateDocument`), and scoped `MediaStore` writes. |
 

@@ -6,6 +6,7 @@ import android.util.Xml
 import androidx.core.content.FileProvider
 import com.example.data.local.HistoryEntity
 import com.example.data.local.HistorySource
+import com.example.security.SecurityMonitorEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.xmlpull.v1.XmlPullParser
@@ -73,11 +74,12 @@ class QrDataTransferManager(
             sb.append('\uFEFF')
             sb.append("content,type,source,timestamp\r\n")
             records.forEach { rec ->
-                sb.append(csvEscape(rec.content))
+                // Neutralize spreadsheet formula injection (=, +, -, @) in text a scanned QR could control.
+                sb.append(csvEscape(neutralizeFormula(rec.content)))
                 sb.append(',')
-                sb.append(csvEscape(rec.contentType))
+                sb.append(csvEscape(neutralizeFormula(rec.contentType)))
                 sb.append(',')
-                sb.append(csvEscape(rec.source))
+                sb.append(csvEscape(neutralizeFormula(rec.source)))
                 sb.append(',')
                 sb.append(rec.timestamp)
                 sb.append("\r\n")
@@ -222,7 +224,7 @@ class QrDataTransferManager(
             var invalid = 0
 
             for (row in rows.drop(startIdx)) {
-                val content = row.getOrNull(0)?.trim().orEmpty()
+                val content = restoreNeutralized(row.getOrNull(0)?.trim().orEmpty())
                 if (content.isEmpty()) continue
 
                 if (content.contains('\u0000') ||
@@ -463,6 +465,13 @@ class QrDataTransferManager(
             }
             return sb.toString()
         }
+
+        private fun neutralizeFormula(value: String): String =
+            SecurityMonitorEngine.sanitizeSpreadsheetCell(value).first
+
+        /** Reverses [neutralizeFormula] so exported files re-import with their original text. */
+        private fun restoreNeutralized(value: String): String =
+            if (value.length >= 2 && value[0] == '\'' && value[1] in "=+-@\t\r") value.substring(1) else value
 
         private fun csvEscape(value: String): String {
             val needsQuotes = value.any { it == ',' || it == '"' || it == '\n' || it == '\r' }

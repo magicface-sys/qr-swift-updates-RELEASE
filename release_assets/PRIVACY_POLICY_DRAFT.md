@@ -23,10 +23,9 @@ QR Swift is a QR code generator, scanner and bulk-export tool for Android. Its c
 ## 3. Optional features that use the internet
 
 ### Sign-in with Google (Firebase Authentication)
-If you sign in, we receive your name, email address, profile photo and a unique user ID from your Google account. We also store your theme preferences, a label/OS version/app version for each trusted device, and security events (such as sign-ins and import checks) in Google Firebase (Firestore) to protect your account.
+Some features (Product Finder, Import/Export, theme customization) require signing in with Google. If you sign in, we receive your name, email address, profile photo and a unique user ID from your Google account. Your name, email, photo link and theme preferences are stored in Google Firebase (Firestore) so your profile and appearance settings follow you across devices. Your scan history is **not** uploaded; it stays on your device.
 
-### Encrypted cloud backup
-If you create a backup, your history is encrypted **on your device** with AES-256-GCM using a key derived from your passphrase or recovery key. Only the encrypted data, salt and settings are uploaded. We cannot read your backup. **If you lose both your passphrase and your recovery key, the backup cannot be recovered.** Recovery codes are stored only as salted hashes.
+You can delete your account in the app. This deletes your profile document and your Firebase sign-in account. `[DEVELOPER: confirm no other cloud data exists before publishing]`
 
 ### Product Finder
 If you use Product Finder, the barcode or product text you enter, or a reduced-size image you choose to analyse, is sent to Google's AI service (via Firebase AI Logic) and to public product-catalog websites to identify the product. Images are sent only after you give explicit consent in the app.
@@ -48,7 +47,7 @@ QR Swift never opens a link automatically. If you tap "Open Link" and confirm, y
 
 ## 7. Retention and deletion
 
-Local data is kept until you delete it or uninstall the app. Account, device, security-event and backup data are kept until you delete your account or the individual items in the app. `[DEVELOPER: describe the exact in-app deletion flow once confirmed]`
+Local data is kept until you delete it or uninstall the app. Your cloud profile is kept until you delete your account in the app.
 
 ## 8. Children's privacy
 
