@@ -27,18 +27,21 @@
 `QR Swift`
 
 ### Short Description (78 / 80 characters)
-`Fast, 100% offline QR generator, live camera scanner, bulk ZIP/PDF & history.`
+`Fast QR generator, scanner & bulk studio with link-safety checks. Works offline.`
 
 ### Full Description
-QR Swift, developed by MUNESH, is a fast, privacy-first, completely offline QR code studio designed for everyday speed and professional bulk workflows.
+QR Swift, developed by MUNESH, is a fast, privacy-first QR code studio designed for everyday speed and professional bulk workflows. The core features work fully offline; optional online features are clearly labelled and only run when you choose them.
 
-**Private & Offline by Design**
-- Runs 100% locally on your device — zero internet permission required.
-- No analytics, no tracking SDKs, no cloud uploads, and no accounts.
-- Scanned links never open automatically; you always inspect and confirm URLs before opening them.
+**Private by Design**
+- QR generation, scanning, bulk export and history run locally on your device.
+- No ads and no tracking SDKs.
+- Scanned links never open automatically; you always inspect and confirm URLs first, and an offline link-safety check warns about shortened, look-alike or insecure links.
+- Optional sign-in with Google enables encrypted cloud backup. Backups are encrypted on your device with a key only you hold (AES-256-GCM), so they cannot be read by the developer.
+- Optional Product Finder and Google Sheets import/export send data to Google services only after you tap them.
 
 **QR Code Generator**
 - Create crisp QR codes from plain text, URLs, multiline notes, Hindi, Urdu, Unicode, and emojis.
+- One-tap templates for Wi-Fi, UPI payments, contact cards (vCard), SMS, location and email.
 - Live instant preview as you type with UTF-8 byte counter and selectable error correction (L, M, Q, H).
 - Save high-resolution PNG images directly to your gallery, share via Android share sheet, or copy content with one tap.
 
@@ -58,7 +61,7 @@ QR Swift, developed by MUNESH, is a fast, privacy-first, completely offline QR c
 
 ### Recommended Category & Tags
 - **App Category:** Tools (Productivity secondary)
-- **Tags:** QR Code, Scanner, Generator, Utility, Offline
+- **Tags:** QR Code, Scanner, Generator, Utility, Link Safety
 
 ---
 
@@ -74,10 +77,21 @@ QR Swift, developed by MUNESH, is a fast, privacy-first, completely offline QR c
 
 ## 4. Data Safety Declaration Guidance
 
-Because QR Swift declares **no `INTERNET` permission** and contains **no analytics, ads, or network SDKs**:
-- **Does your app collect or share any of the required user data types?** → **No**
-- **Is all of the user data collected by your app encrypted in transit?** → Not applicable (no data collected or transmitted)
-- **Data stored on device only:** Scan/generation history stays exclusively inside the app's private SQLite (Room) database and can be cleared at any time in the History tab or by uninstalling the app.
+QR Swift declares the `INTERNET` permission and uses Firebase (Authentication, Firestore, App Check, AI Logic), Google Sign-In and the Google Sheets API. **Do not answer "No data collected".** Review each item against the final build and your Firebase configuration before submitting:
+
+| Data | Collected? | Purpose | Notes |
+| --- | --- | --- | --- |
+| Name, email, profile photo (Google account) | Yes, only if the user signs in | Account management | Optional feature |
+| User ID, device label/OS/app version | Yes, only if signed in | Account, security (trusted devices) | Stored in Firestore |
+| Security events (login, device, import guard) | Yes, only if signed in | Fraud prevention / security | Stored in Firestore |
+| Encrypted backup of history | Yes, only if user creates a backup | App functionality | Ciphertext only; developer cannot decrypt |
+| Photos sent for Product Finder | Yes, only on explicit user action | App functionality | Processed by Google AI via Firebase AI Logic |
+| Barcode/SKU entered in Product Finder | Yes, only on explicit user action | App functionality | Sent to public barcode catalogs and Google AI |
+| Spreadsheet data | Only on explicit user action | App functionality | User's own Google account via Sheets API |
+
+- **Encrypted in transit:** Yes (HTTPS/TLS for all network calls).
+- **Users can request deletion:** Yes, in-app account deletion. Confirm this works end to end before declaring it.
+- **Local-only data:** Scan/generation history stays in the app's private Room database unless the user creates a backup.
 
 ---
 
@@ -86,7 +100,8 @@ Because QR Swift declares **no `INTERNET` permission** and contains **no analyti
 | Permission | Declared? | Justification |
 | --- | --- | --- |
 | `android.permission.CAMERA` | Yes (Runtime) | Required only when the user opens the live QR camera scanner (`android.hardware.camera` marked `required="false"`). Users who deny camera permission can still generate QRs, use Bulk Studio, and scan gallery images via Photo Picker. |
-| `android.permission.INTERNET` | **No (Explicitly removed)** | Core app operates 100% offline. |
+| `android.permission.INTERNET` | Yes | Sign-in, cloud backup, Product Finder and Google Sheets features. Core QR features do not need it. |
+| `android.permission.ACCESS_NETWORK_STATE` | Yes | Detect connectivity before online features run. |
 | `READ_EXTERNAL_STORAGE` / `READ_MEDIA_IMAGES` | **No** | Uses Android zero-permission Photo Picker (`PickVisualMedia`), Storage Access Framework (`OpenDocument` / `CreateDocument`), and scoped `MediaStore` writes. |
 
 ---

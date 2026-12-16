@@ -61,6 +61,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import com.example.domain.qr.QrTemplates
 import com.example.domain.qr.QrErrorCorrection
 import com.example.ui.components.AndroidIntentHelper
 import com.example.ui.components.IosSegmentedControl
@@ -240,6 +241,41 @@ fun GeneratorScreen(
                     testTag = "generator_text_input",
                     modifier = Modifier.heightIn(min = if (uiState.mode == GeneratorMode.URL) 74.dp else 136.dp)
                 )
+
+                if (uiState.mode == GeneratorMode.TEXT) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = stringResource(R.string.generator_templates_label),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.textSecondary
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        QrTemplates.Kind.entries.forEach { kind ->
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = colors.secondarySurface,
+                                border = BorderStroke(1.dp, colors.border),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable { viewModel.onInputChanged(kind.skeleton) }
+                                    .testTag("template_chip_${kind.name}")
+                            ) {
+                                Text(
+                                    text = kind.label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = colors.textPrimary,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                )
+                            }
+                        }
+                    }
+                }
 
                 if (uiState.mode == GeneratorMode.URL) {
                     Spacer(modifier = Modifier.height(10.dp))
