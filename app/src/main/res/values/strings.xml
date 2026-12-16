@@ -74,6 +74,9 @@
     <string name="result_title">QR Content</string>
     <string name="result_selection_hint">Long-press and drag handles to select text, or tap Select All.</string>
     <string name="result_unsafe_scheme_warning">Potentially unsafe link scheme detected. Automatic opening is disabled for your security.</string>
+    <string name="generator_templates_label">Quick templates (edit the sample values)</string>
+    <string name="link_safety_title_high">Risky link: be careful</string>
+    <string name="link_safety_title_medium">Check this link before opening</string>
     <string name="result_open_link_confirm_title">Open External Link?</string>
     <string name="result_open_link_confirm_body">QR Swift never opens links automatically. Verify this destination before continuing:</string>
 

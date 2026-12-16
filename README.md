@@ -1,0 +1,32 @@
+# QR Swift
+
+Android QR studio built with Kotlin and Jetpack Compose: generate, scan, bulk-export and check QR codes.
+
+## Features
+- **Generator:** text, URL, Unicode; error-correction levels; PNG save/share; one-tap templates (Wi-Fi, UPI, vCard, SMS, location, email).
+- **Scanner:** live CameraX scanning and gallery images; result sheet with copy/share/select.
+- **Link safety:** offline checks for shorteners, plain HTTP, IP hosts, look-alike (punycode) domains, credentials-in-URL, brand impersonation and odd ports.
+- **Bulk studio:** import `.txt`/`.csv`, export ZIP or A4 PDF.
+- **History:** local Room database.
+- **Optional online features:** Google sign-in, zero-knowledge encrypted backup (AES-256-GCM, PBKDF2), Product Finder (Firebase AI Logic), Google Sheets import/export.
+
+## Build
+Requires JDK 17+ and the Android SDK.
+
+```
+./gradlew testDebugUnitTest      # unit tests
+./gradlew assembleDebug          # debug APK
+```
+
+Release builds need `KEYSTORE_PATH`, `STORE_PASSWORD`, `KEY_PASSWORD` and `app/google-services.json` (see `.github/workflows/main.yml`, which restores them from repository secrets). Never commit keystores or `google-services.json`.
+
+## Firebase
+Security rules are in `firestore.rules` (default deny, owner-only, validated schemas). Rules tests: `firestore.test.js` (run with the Firebase emulator). Enforce App Check for Firestore and AI Logic in the Firebase console and set a production `recaptcha_site_key`.
+
+## Release docs
+`release_assets/` holds the Play Store listing kit and a privacy policy draft. Review both against the final build before publishing.
+
+## Known follow-ups
+- `firebase-appcheck-debug` is an `implementation` dependency because `AppCheckHelper.kt` references it from main sources; moving it to `debugImplementation` requires a debug/release source split.
+- Several screens exceed 800 lines (`ProductFinderScreen`, `BulkScreen`, `HomeScreen`, `MainActivity`) and are candidates for splitting.
+- Dependency versions (Compose BOM, OkHttp, Room) are behind current releases.

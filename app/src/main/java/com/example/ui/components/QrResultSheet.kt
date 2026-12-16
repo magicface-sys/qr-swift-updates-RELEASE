@@ -43,7 +43,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -51,6 +53,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.domain.qr.LinkRiskLevel
+import com.example.domain.qr.LinkSafetyAnalyzer
 import com.example.domain.qr.QrContentClassifier
 import com.example.ui.theme.QrSwiftMono
 import com.example.ui.theme.QrSwiftTokens
@@ -69,9 +73,13 @@ fun QrResultSheet(
 ) {
     val colors = QrSwiftTokens.colors
     val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val classification = remember(content) { QrContentClassifier.classify(content) }
     val utf8Bytes = remember(content) { QrContentClassifier.utf8ByteLength(content) }
+    val linkSafety = remember(content, classification.normalizedUrl) {
+        classification.normalizedUrl?.let { LinkSafetyAnalyzer.analyze(it) }
+    }
 
     var isAllHighlighted by remember(content) { mutableStateOf(false) }
     var showOpenLinkConfirmation by remember(content) { mutableStateOf(false) }
@@ -163,6 +171,51 @@ fun QrResultSheet(
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.destructiveOnSoft
                         )
+                    }
+                }
+            }
+
+            // Offline link-safety check (no network): warns about shorteners, look-alike hosts, etc.
+            if (linkSafety != null && !linkSafety.isClean) {
+                val isHigh = linkSafety.level == LinkRiskLevel.HIGH
+                Spacer(modifier = Modifier.height(12.dp))
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (isHigh) colors.destructiveSoft else colors.accentSoft,
+                    border = BorderStroke(
+                        1.dp,
+                        (if (isHigh) colors.destructive else colors.accent).copy(alpha = 0.4f)
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("link_safety_banner")
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Outlined.WarningAmber,
+                                contentDescription = null,
+                                tint = if (isHigh) colors.destructive else colors.accent,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = stringResource(
+                                    if (isHigh) R.string.link_safety_title_high
+                                    else R.string.link_safety_title_medium
+                                ),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (isHigh) colors.destructiveOnSoft else colors.accentOnSoft
+                            )
+                        }
+                        linkSafety.reasons.forEach { reason ->
+                            Text(
+                                text = "•  ${reason.message}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (isHigh) colors.destructiveOnSoft else colors.accentOnSoft,
+                                modifier = Modifier.padding(top = 4.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -269,6 +322,7 @@ fun QrResultSheet(
                     style = Premium3DButtonStyle.PRIMARY,
                     onClick = {
                         if (AndroidIntentHelper.copyTextToClipboard(context, "QR Swift", content)) {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             onFeedbackMessage(context.getString(R.string.generator_copied))
                         }
                     },

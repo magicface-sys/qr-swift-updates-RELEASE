@@ -1,43 +1,63 @@
 # Privacy Policy — QR Swift (Draft)
 
-**Effective Date:** `[DEVELOPER_EFFECTIVE_DATE]`  
-**Developer:** MUNESH  
-**Contact Email:** muviz@hotmail.com  
+> **Draft for the developer to review before publishing.** Replace the bracketed placeholders, host this page at a public URL, and have it checked against the final build and applicable law (for example India's DPDP Act and GDPR if you serve those users). This is not legal advice.
+
+**Effective Date:** `[DEVELOPER_EFFECTIVE_DATE]`
+**Developer:** MUNESH
+**Contact Email:** `[DEVELOPER_CONTACT_EMAIL]`
 
 ---
 
 ## 1. Overview
 
-QR Swift is designed as a 100% offline, privacy-first QR code utility for Android. We do not collect, transmit, sell, or share any personal data or QR code content.
+QR Swift is a QR code generator, scanner and bulk-export tool for Android. Its core features work entirely on your device. A few optional features connect to online services. They run only if you choose to use them, and this policy explains what each one sends.
 
-## 2. Data Collection and Network Usage
+## 2. What stays on your device
 
-- **Zero Network Access:** QR Swift does not request the Android `INTERNET` permission and cannot send data to external servers.
-- **No Analytics or Ads:** QR Swift does not include third-party analytics, crash-reporting trackers, or advertising SDKs.
-- **No Accounts:** You do not need to sign in or provide any personal details to use the application.
+- **Scan and generation history** is stored in a private local database. You can delete single items or clear everything in the app, or remove it by uninstalling.
+- **Exports** (PNG, ZIP, PDF) are created locally and saved or shared only when you choose.
+- **Camera** frames are processed in memory to read QR codes and are never recorded or uploaded.
+- **Photos and files** are accessed only through the Android Photo Picker and file picker, for the specific items you select.
+- **Link safety checks** on scanned URLs run offline on your device.
 
-## 3. Local Device Storage
+## 3. Optional features that use the internet
 
-- **Scan & Generation History:** QR codes you scan or choose to save are stored solely in a private local database on your device. You can delete individual items or clear all history at any time inside the app, or remove all local data by uninstalling the app.
-- **Exported Files:** PNG images, ZIP archives, and PDF documents are created locally on your device only when you explicitly choose to save or share them.
+### Sign-in with Google (Firebase Authentication)
+If you sign in, we receive your name, email address, profile photo and a unique user ID from your Google account. We also store your theme preferences, a label/OS version/app version for each trusted device, and security events (such as sign-ins and import checks) in Google Firebase (Firestore) to protect your account.
 
-## 4. Device Permissions
+### Encrypted cloud backup
+If you create a backup, your history is encrypted **on your device** with AES-256-GCM using a key derived from your passphrase or recovery key. Only the encrypted data, salt and settings are uploaded. We cannot read your backup. **If you lose both your passphrase and your recovery key, the backup cannot be recovered.** Recovery codes are stored only as salted hashes.
 
-- **Camera (`android.permission.CAMERA`):** Used exclusively to scan QR codes in real time while the scanner screen is active. Camera frames are processed in memory on your device and are never recorded or uploaded.
-- **Photo & File Access:** QR Swift uses the Android Photo Picker and Storage Access Framework so the app only accesses the specific images, TXT/CSV files, or export destinations you explicitly choose.
+### Product Finder
+If you use Product Finder, the barcode or product text you enter, or a reduced-size image you choose to analyse, is sent to Google's AI service (via Firebase AI Logic) and to public product-catalog websites to identify the product. Images are sent only after you give explicit consent in the app.
 
-## 5. External Links
+### Google Sheets import / export
+If you connect Google Sheets, QR Swift requests access to your spreadsheets in your own Google account to create or update the sheet you choose. Data goes directly between your device and Google.
 
-QR Swift never automatically opens URLs encoded in QR codes. If you explicitly tap "Open Link" and confirm, your device's web browser opens the URL independently of QR Swift.
+## 4. Services we rely on
 
-## 6. Children's Privacy
+Firebase (Authentication, Firestore, App Check, AI Logic) and Google Play services, provided by Google. They process data under Google's own privacy policy. App Check helps verify that requests come from the genuine app.
 
-QR Swift does not collect personal information from anyone, including children under the age of 13.
+## 5. What we do not do
 
-## 7. Changes to This Policy
+We do not sell your data, show ads, or use third-party advertising or analytics SDKs.
 
-If this policy is updated in future versions of QR Swift, the revised version will be posted at `[DEVELOPER_PRIVACY_POLICY_URL]` with an updated effective date.
+## 6. Links in QR codes
 
-## 8. Contact
+QR Swift never opens a link automatically. If you tap "Open Link" and confirm, your browser opens the URL independently of QR Swift.
 
-For privacy questions regarding QR Swift, contact MUNESH at muviz@hotmail.com.
+## 7. Retention and deletion
+
+Local data is kept until you delete it or uninstall the app. Account, device, security-event and backup data are kept until you delete your account or the individual items in the app. `[DEVELOPER: describe the exact in-app deletion flow once confirmed]`
+
+## 8. Children's privacy
+
+QR Swift is not directed at children under 13, and we do not knowingly collect their personal information.
+
+## 9. Changes to this policy
+
+Updates will be posted at `[DEVELOPER_PRIVACY_POLICY_URL]` with a new effective date.
+
+## 10. Contact
+
+For privacy questions, contact MUNESH at `[DEVELOPER_CONTACT_EMAIL]`.
