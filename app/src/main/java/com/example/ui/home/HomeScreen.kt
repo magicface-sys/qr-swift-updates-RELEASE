@@ -1,5 +1,10 @@
 package com.example.ui.home
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.GridView
@@ -30,6 +36,8 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.QrCode2
@@ -38,6 +46,7 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -79,7 +88,6 @@ import com.example.ui.components.VibrantFeatureTile
 import com.example.ui.components.atmosphericBackdrop
 import com.example.ui.generator.GeneratorMode
 import com.example.ui.history.HistoryViewModel
-import com.example.ui.notifications.NotificationBellButton
 import com.example.ui.theme.FeatureCoralEnd
 import com.example.ui.theme.FeatureCoralStart
 import com.example.ui.theme.FeatureSkyEnd
@@ -104,6 +112,7 @@ fun HomeScreen(
     onOpenBulk: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenProductFinder: (launchCamera: Boolean) -> Unit,
+    onOpenWebsiteStudio: () -> Unit,
     onOpenImportExport: () -> Unit,
     onOpenCustomizeThemes: () -> Unit,
     onOpenProfileOrSignIn: () -> Unit,
@@ -111,9 +120,9 @@ fun HomeScreen(
     onOpenAbout: () -> Unit,
     onLoadInGenerator: (String) -> Unit,
     onShowMessage: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    unreadNotificationCount: Int = 0,
-    onOpenNotifications: () -> Unit = {}
+    unreadNotificationBadge: String? = null,
+    onOpenNotifications: () -> Unit = {},
+    modifier: Modifier = Modifier
 ) {
     val colors = QrSwiftTokens.colors
     val historyState by historyViewModel.uiState.collectAsStateWithLifecycle()
@@ -154,17 +163,70 @@ fun HomeScreen(
                     containerColor = if (isGuest) colors.accentSoft else colors.successSoft,
                     contentColor = if (isGuest) colors.accentOnSoft else colors.successOnSoft,
                     borderColor = if (isGuest) colors.accent.copy(alpha = 0.3f) else colors.success.copy(alpha = 0.35f),
-                    icon = if (isGuest) Icons.Outlined.Shield else Icons.Outlined.VerifiedUser
+                    icon = if (isGuest) Icons.Outlined.Shield else Icons.Outlined.VerifiedUser,
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .padding(horizontal = 6.dp)
                 )
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    NotificationBellButton(
-                        unreadCount = unreadNotificationCount,
-                        onClick = onOpenNotifications
-                    )
+                    Box(contentAlignment = Alignment.TopEnd) {
+                        IconButton(
+                            onClick = onOpenNotifications,
+                            modifier = Modifier.testTag("home_notifications_button")
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = colors.elevatedSurface,
+                                border = BorderStroke(1.dp, colors.borderStrong),
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .shadow(
+                                        elevation = 6.dp,
+                                        shape = CircleShape,
+                                        ambientColor = colors.ambientShadow,
+                                        spotColor = colors.spotShadow,
+                                        clip = false
+                                    )
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = if (unreadNotificationBadge != null) {
+                                            Icons.Outlined.NotificationsActive
+                                        } else {
+                                            Icons.Outlined.Notifications
+                                        },
+                                        contentDescription = stringResource(R.string.notifications_open_center_desc),
+                                        tint = if (unreadNotificationBadge != null) colors.accent else colors.textPrimary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                        }
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = unreadNotificationBadge != null,
+                            enter = scaleIn() + fadeIn(),
+                            exit = scaleOut() + fadeOut()
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = colors.destructive,
+                                border = BorderStroke(1.5.dp, colors.primarySurface),
+                                modifier = Modifier.testTag("home_notifications_badge")
+                            ) {
+                                Text(
+                                    text = unreadNotificationBadge.orEmpty(),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = PureWhite,
+                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                )
+                            }
+                        }
+                    }
+
                     Surface(
                         shape = CircleShape,
                         color = colors.elevatedSurface,
@@ -173,6 +235,7 @@ fun HomeScreen(
                             color = if (isGuest) colors.borderStrong else colors.accent.copy(alpha = 0.75f)
                         ),
                         modifier = Modifier
+                            .minimumInteractiveComponentSize()
                             .size(44.dp)
                             .shadow(
                                 elevation = 8.dp,
@@ -254,6 +317,12 @@ fun HomeScreen(
                 cardTestTag = "home_create_card",
                 primaryButtonTestTag = "home_create_text_button",
                 secondaryButtonTestTag = "home_create_url_button"
+            )
+
+            // B1. AI Website Studio Card (Always available in Guest Mode & Account Mode)
+            WebsiteStudioHomeCard(
+                isGuest = isGuest,
+                onOpenWebsiteStudio = onOpenWebsiteStudio
             )
 
             // B2. Product Finder & Scan to Select Card (Login-Required — Lock badge shown for Guests)
@@ -661,6 +730,66 @@ private fun RecentActivitySpotlightCard(
                         color = colors.textMuted
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WebsiteStudioHomeCard(
+    isGuest: Boolean,
+    onOpenWebsiteStudio: () -> Unit
+) {
+    val colors = QrSwiftTokens.colors
+    Premium3DCard(
+        cornerRadius = 20.dp,
+        elevation = 6.dp,
+        contentPadding = PaddingValues(16.dp),
+        onClick = onOpenWebsiteStudio,
+        testTag = "home_website_studio_card"
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Brush.verticalGradient(listOf(FeatureVioletStart, FeatureSkyEnd)))
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.AutoAwesome,
+                    contentDescription = stringResource(R.string.website_studio_title),
+                    tint = PureWhite,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.website_studio_title),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = colors.textPrimary
+                    )
+                    StatusPillBadge(
+                        text = if (isGuest) "Free + AI" else "Cloud Sync",
+                        containerColor = colors.successSoft,
+                        contentColor = colors.successOnSoft
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.website_studio_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }

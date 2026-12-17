@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.DeleteForever
@@ -87,6 +88,7 @@ fun UserProfileScreen(
     onOpenGoogleSheets: () -> Unit,
     onOpenCustomizeThemes: () -> Unit,
     onOpenProductFinder: () -> Unit,
+    onOpenWebsiteStudio: () -> Unit,
     onSignOut: () -> Unit,
     onDeleteAccount: () -> Unit,
     modifier: Modifier = Modifier
@@ -343,6 +345,14 @@ fun UserProfileScreen(
                     subtitle = "Barcode, name & Scan to Select visual search",
                     onClick = onOpenProductFinder,
                     testTag = "profile_shortcut_product_finder"
+                )
+                HorizontalDivider(color = colors.border, modifier = Modifier.padding(vertical = 6.dp))
+                ProfileFeatureRow(
+                    icon = Icons.Outlined.AutoAwesome,
+                    title = stringResource(R.string.profile_shortcut_website_studio_title),
+                    subtitle = stringResource(R.string.profile_shortcut_website_studio_subtitle),
+                    onClick = onOpenWebsiteStudio,
+                    testTag = "profile_shortcut_website_studio"
                 )
             }
 

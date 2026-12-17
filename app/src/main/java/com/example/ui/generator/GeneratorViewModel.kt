@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.HistoryRepository
 import com.example.data.local.HistorySource
+import com.example.data.notifications.NotificationEventHandler
 import com.example.domain.qr.QrCodeEngine
 import com.example.domain.qr.QrContentClassifier
 import com.example.domain.qr.QrContentType
@@ -46,7 +47,8 @@ data class GeneratorUiState(
 class GeneratorViewModel(
     private val qrEngine: QrCodeEngine,
     private val exportManager: QrExportManager,
-    private val historyRepository: HistoryRepository
+    private val historyRepository: HistoryRepository,
+    private val notificationEventHandler: NotificationEventHandler? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(GeneratorUiState())
@@ -227,6 +229,7 @@ class GeneratorViewModel(
                 runCatching {
                     historyRepository.saveEntry(content = text, source = HistorySource.GENERATED)
                 }
+                notificationEventHandler?.onQrCreatedOrSaved(current.mode.label, savedToGallery = true)
                 _uiState.update {
                     it.copy(
                         isExporting = false,
@@ -295,12 +298,14 @@ class GeneratorViewModel(
     }
 
     fun saveCurrentToHistory() {
-        val text = _uiState.value.inputText
+        val current = _uiState.value
+        val text = current.inputText
         if (text.isEmpty()) return
         viewModelScope.launch {
             runCatching {
                 historyRepository.saveEntry(content = text, source = HistorySource.GENERATED)
             }.onSuccess {
+                notificationEventHandler?.onQrCreatedOrSaved(current.mode.label, savedToGallery = false)
                 _uiState.update { it.copy(snackbarMessage = "Saved to local history") }
             }
         }
@@ -317,11 +322,17 @@ class GeneratorViewModel(
     class Factory(
         private val qrEngine: QrCodeEngine,
         private val exportManager: QrExportManager,
-        private val historyRepository: HistoryRepository
+        private val historyRepository: HistoryRepository,
+        private val notificationEventHandler: NotificationEventHandler? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return GeneratorViewModel(qrEngine, exportManager, historyRepository) as T
+            return GeneratorViewModel(
+                qrEngine = qrEngine,
+                exportManager = exportManager,
+                historyRepository = historyRepository,
+                notificationEventHandler = notificationEventHandler
+            ) as T
         }
     }
 }

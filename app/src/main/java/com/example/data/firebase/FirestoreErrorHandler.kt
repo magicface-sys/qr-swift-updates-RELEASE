@@ -1,6 +1,7 @@
 package com.example.data.firebase
 
 import android.util.Log
+import com.example.BuildConfig
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
@@ -16,6 +17,24 @@ enum class OperationType(val value: String) {
     WRITE("write")
 }
 
+private val SENSITIVE_CREDENTIAL_PATTERN = Regex("(AIza[0-9A-Za-z\\-_]{20,}|Bearer\\s+\\S+|ya29\\.[0-9A-Za-z\\-_]+)")
+
+fun redactSensitiveLogText(raw: String): String =
+    raw.replace(SENSITIVE_CREDENTIAL_PATTERN, "[REDACTED]")
+
+fun maskEmailForLogs(email: String?): String? {
+    val clean = email?.trim()?.takeIf { it.contains("@") } ?: return null
+    val local = clean.substringBefore('@')
+    val domain = clean.substringAfter('@')
+    val visiblePrefix = local.take(1)
+    return "$visiblePrefix***@$domain"
+}
+
+fun maskUserIdForLogs(uid: String?): String? {
+    val clean = uid?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    return if (clean.length <= 6) "***" else "${clean.take(4)}***${clean.takeLast(2)}"
+}
+
 fun handleFirestoreError(
     exception: Throwable,
     operationType: OperationType,
@@ -27,26 +46,34 @@ fun handleFirestoreError(
         ?: exception
 
     val currentUser = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull()
+    val includeRawDiagnostics = BuildConfig.DEBUG
 
     val providerInfoList = currentUser?.providerData?.map { provider ->
         JSONObject().apply {
             put("providerId", provider.providerId)
-            put("email", provider.email)
+            put("email", if (includeRawDiagnostics) provider.email else maskEmailForLogs(provider.email))
         }
     } ?: emptyList()
 
     val authInfoJson = JSONObject().apply {
-        put("userId", currentUser?.uid)
-        put("email", currentUser?.email)
+        put("userId", if (includeRawDiagnostics) currentUser?.uid else maskUserIdForLogs(currentUser?.uid))
+        put("email", if (includeRawDiagnostics) currentUser?.email else maskEmailForLogs(currentUser?.email))
         put("emailVerified", currentUser?.isEmailVerified)
         put("tenantId", currentUser?.tenantId)
         put("providerInfo", JSONArray(providerInfoList))
     }
 
+    val safeErrorMessage = redactSensitiveLogText(rootError.message ?: rootError::class.java.simpleName)
+    val safePath = if (includeRawDiagnostics) {
+        path
+    } else {
+        path?.replace(Regex("/users/[^/]+"), "/users/[UID]")
+    }
+
     val errorInfoJson = JSONObject().apply {
-        put("error", rootError.message ?: rootError.toString())
+        put("error", safeErrorMessage)
         put("operationType", operationType.value)
-        put("path", path)
+        put("path", safePath)
         put("authInfo", authInfoJson)
     }
 

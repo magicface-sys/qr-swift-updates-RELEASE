@@ -1,327 +1,671 @@
 package com.example.ui.notifications
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.DeleteSweep
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.DoneAll
-import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsNone
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.QrCode2
+import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.Sync
-import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.data.notifications.AppNotificationEntity
+import com.example.R
+import com.example.data.notifications.AppNotification
 import com.example.data.notifications.NotificationCategory
-import com.example.ui.components.Premium3DIconButton
+import com.example.data.notifications.NotificationTarget
+import com.example.ui.components.Premium3DCard
+import com.example.ui.components.StatusPillBadge
 import com.example.ui.theme.QrSwiftTokens
-import java.text.DateFormat
+import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationCenterSheet(
-    notifications: List<AppNotificationEntity>,
-    onMarkRead: (Long) -> Unit,
-    onMarkAllRead: () -> Unit,
-    onDelete: (Long) -> Unit,
+    uiState: NotificationUiState,
+    onSelectCategory: (NotificationCategory?) -> Unit,
+    onMarkAsRead: (Long) -> Unit,
+    onMarkAllAsRead: () -> Unit,
+    onDismissItem: (Long) -> Unit,
     onClearAll: () -> Unit,
     onOpenSettings: () -> Unit,
-    onDismiss: () -> Unit
+    onNavigateTarget: (NotificationTarget) -> Unit,
+    onDismissSheet: () -> Unit
 ) {
     val colors = QrSwiftTokens.colors
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val unread = notifications.count { !it.isRead }
-    val uriHandler = LocalUriHandler.current
+    var showClearConfirm by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = onDismissSheet,
         sheetState = sheetState,
-        containerColor = colors.canvasBackground,
-        dragHandle = null
+        containerColor = colors.primarySurface,
+        contentColor = colors.textPrimary,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        modifier = Modifier.testTag("notification_center_sheet")
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 18.dp)
-                .testTag("notification_center_sheet")
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
+            // Top Header
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
                     Text(
-                        text = "Notifications",
-                        style = MaterialTheme.typography.titleLarge,
+                        text = stringResource(R.string.notifications_center_title),
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                         color = colors.textPrimary
                     )
-                    Text(
-                        text = if (unread > 0) "$unread unread" else "You're all caught up",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary
-                    )
+                    if (uiState.unreadCount > 0) {
+                        StatusPillBadge(
+                            text = "${uiState.unreadCount} unread",
+                            containerColor = colors.destructiveSoft,
+                            contentColor = colors.destructiveOnSoft,
+                            borderColor = colors.destructive.copy(alpha = 0.35f)
+                        )
+                    }
                 }
-                Premium3DIconButton(
-                    icon = Icons.Outlined.Settings,
-                    contentDescription = "Notification settings",
-                    onClick = onOpenSettings,
-                    tint = colors.textSecondary,
-                    testTag = "notification_settings_button"
-                )
-                Premium3DIconButton(
-                    icon = Icons.Outlined.Close,
-                    contentDescription = "Close",
-                    onClick = onDismiss,
-                    tint = colors.textSecondary,
-                    testTag = "notification_close_button"
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = {
+                            onDismissSheet()
+                            onOpenSettings()
+                        },
+                        modifier = Modifier.testTag("notification_center_settings_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Settings,
+                            contentDescription = stringResource(R.string.notifications_open_settings_desc),
+                            tint = colors.textSecondary
+                        )
+                    }
+                    IconButton(
+                        onClick = onDismissSheet,
+                        modifier = Modifier.testTag("notification_center_close_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Close,
+                            contentDescription = stringResource(R.string.action_close),
+                            tint = colors.textSecondary
+                        )
+                    }
+                }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
-
-            if (notifications.isNotEmpty()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ActionChip(
-                        icon = Icons.Outlined.DoneAll,
-                        label = "Mark all read",
-                        enabled = unread > 0,
-                        onClick = onMarkAllRead,
-                        testTag = "notification_mark_all_read"
-                    )
-                    ActionChip(
-                        icon = Icons.Outlined.DeleteSweep,
-                        label = "Clear all",
-                        enabled = true,
-                        onClick = onClearAll,
-                        testTag = "notification_clear_all"
+            // Category Filter Chips
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(top = 6.dp, bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                NotificationFilterChip(
+                    label = "All (${uiState.notifications.size})",
+                    selected = uiState.selectedCategory == null,
+                    onClick = { onSelectCategory(null) },
+                    testTag = "notification_filter_all"
+                )
+                NotificationCategory.entries.forEach { category ->
+                    val count = uiState.notifications.count { it.category == category }
+                    NotificationFilterChip(
+                        label = if (count > 0) "${shortCategoryTitle(category)} ($count)" else shortCategoryTitle(category),
+                        selected = uiState.selectedCategory == category,
+                        onClick = { onSelectCategory(category) },
+                        testTag = "notification_filter_${category.name}"
                     )
                 }
-                Spacer(modifier = Modifier.height(12.dp))
             }
 
-            if (notifications.isEmpty()) {
-                EmptyState()
-            } else {
-                LazyColumn(
+            // Bulk Action Row
+            AnimatedVisibility(
+                visible = uiState.notifications.isNotEmpty(),
+                enter = fadeIn(),
+                exit = fadeOut()
+            ) {
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 480.dp)
-                        .testTag("notification_list"),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .padding(bottom = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    items(notifications, key = { it.id }) { item ->
-                        NotificationRow(
-                            item = item,
-                            onClick = {
-                                if (!item.isRead) onMarkRead(item.id)
-                                item.actionUrl
-                                    ?.takeIf { it.startsWith("https://") }
-                                    ?.let { runCatching { uriHandler.openUri(it) } }
-                            },
-                            onDelete = { onDelete(item.id) }
+                    TextButton(
+                        onClick = onMarkAllAsRead,
+                        enabled = uiState.unreadCount > 0,
+                        modifier = Modifier.testTag("notification_mark_all_read_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.DoneAll,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
                         )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(text = stringResource(R.string.notifications_mark_all_read))
+                    }
+
+                    TextButton(
+                        onClick = { showClearConfirm = true },
+                        modifier = Modifier.testTag("notification_clear_all_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.DeleteOutline,
+                            contentDescription = null,
+                            tint = colors.destructive,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.notifications_clear_all),
+                            color = colors.destructive
+                        )
+                    }
+                }
+            }
+
+            if (!uiState.preferences.masterEnabled) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = colors.secondarySurface,
+                    border = BorderStroke(1.dp, colors.border),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "Notifications are currently paused in settings.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(
+                            onClick = {
+                                onDismissSheet()
+                                onOpenSettings()
+                            }
+                        ) {
+                            Text("Enable")
+                        }
+                    }
+                }
+            }
+
+            // Main Body States
+            when {
+                uiState.isLoading -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(220.dp)
+                            .testTag("notification_loading_indicator"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = colors.accent)
+                    }
+                }
+
+                uiState.errorMessage != null -> {
+                    Premium3DCard(
+                        containerColor = colors.destructiveSoft,
+                        borderColor = colors.destructive.copy(alpha = 0.4f),
+                        testTag = "notification_error_banner"
+                    ) {
+                        Text(
+                            text = "Could not load notifications",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = colors.destructiveOnSoft
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = uiState.errorMessage,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.destructiveOnSoft
+                        )
+                    }
+                }
+
+                uiState.filteredNotifications.isEmpty() -> {
+                    NotificationEmptyState(
+                        isFiltered = uiState.selectedCategory != null,
+                        onClearFilter = { onSelectCategory(null) }
+                    )
+                }
+
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 160.dp, max = 430.dp)
+                            .testTag("notification_list"),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        contentPadding = PaddingValues(bottom = 8.dp)
+                    ) {
+                        items(
+                            items = uiState.filteredNotifications,
+                            key = { it.id }
+                        ) { notification ->
+                            NotificationItemCard(
+                                notification = notification,
+                                onClick = {
+                                    if (!notification.isRead) {
+                                        onMarkAsRead(notification.id)
+                                    }
+                                    if (notification.navigationTarget != NotificationTarget.NONE) {
+                                        onDismissSheet()
+                                        onNavigateTarget(notification.navigationTarget)
+                                    }
+                                },
+                                onDismiss = { onDismissItem(notification.id) }
+                            )
+                        }
                     }
                 }
             }
         }
     }
+
+    if (showClearConfirm) {
+        AlertDialog(
+            onDismissRequest = { showClearConfirm = false },
+            containerColor = colors.elevatedSurface,
+            titleContentColor = colors.textPrimary,
+            textContentColor = colors.textSecondary,
+            title = { Text(stringResource(R.string.notifications_clear_confirm_title)) },
+            text = { Text(stringResource(R.string.notifications_clear_confirm_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showClearConfirm = false
+                        onClearAll()
+                    },
+                    modifier = Modifier.testTag("notification_clear_confirm_button")
+                ) {
+                    Text(
+                        text = stringResource(R.string.notifications_clear_all),
+                        color = colors.destructive,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showClearConfirm = false },
+                    modifier = Modifier.testTag("notification_clear_cancel_button")
+                ) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
 }
 
 @Composable
-private fun ActionChip(
-    icon: ImageVector,
+private fun NotificationFilterChip(
     label: String,
-    enabled: Boolean,
+    selected: Boolean,
     onClick: () -> Unit,
     testTag: String
 ) {
     val colors = QrSwiftTokens.colors
-    val contentColor = if (enabled) colors.accentOnSoft else colors.textMuted
-    Surface(
-        shape = RoundedCornerShape(100.dp),
-        color = if (enabled) colors.accentSoft else colors.elevatedSurface,
-        border = BorderStroke(1.dp, colors.border),
-        modifier = Modifier
-            .clickable(enabled = enabled, onClick = onClick)
-            .testTag(testTag)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(16.dp))
-            Spacer(modifier = Modifier.width(6.dp))
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
-                color = contentColor
+                maxLines = 1
             )
+        },
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = colors.accentSoft,
+            selectedLabelColor = colors.accentOnSoft,
+            containerColor = colors.elevatedSurface,
+            labelColor = colors.textSecondary
+        ),
+        border = FilterChipDefaults.filterChipBorder(
+            enabled = true,
+            selected = selected,
+            borderColor = colors.border,
+            selectedBorderColor = colors.accent.copy(alpha = 0.55f)
+        ),
+        modifier = Modifier
+            .minimumInteractiveComponentSize()
+            .testTag(testTag)
+    )
+}
+
+@Composable
+private fun NotificationItemCard(
+    notification: AppNotification,
+    onClick: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = QrSwiftTokens.colors
+    val style = categoryVisualStyle(notification.category)
+    val timestampLabel = remember(notification.timestampMs) {
+        formatNotificationTime(notification.timestampMs)
+    }
+
+    val cardContainer = if (notification.isRead) {
+        colors.secondarySurface
+    } else {
+        colors.elevatedSurface
+    }
+    val cardBorder = if (notification.isRead) {
+        colors.border
+    } else if (notification.category == NotificationCategory.SECURITY) {
+        colors.destructive.copy(alpha = 0.55f)
+    } else {
+        colors.accent.copy(alpha = 0.5f)
+    }
+
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = cardContainer,
+        border = BorderStroke(if (notification.isRead) 1.dp else 1.4.dp, cardBorder),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .testTag("notification_item_${notification.id}")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            // Category Icon Pill
+            Surface(
+                shape = CircleShape,
+                color = style.containerColor,
+                modifier = Modifier
+                    .padding(top = 2.dp)
+                    .size(40.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = style.icon,
+                        contentDescription = notification.category.title,
+                        tint = style.contentColor,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (!notification.isRead) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (notification.category == NotificationCategory.SECURITY) {
+                                        colors.destructive
+                                    } else {
+                                        colors.accent
+                                    }
+                                )
+                        )
+                    }
+                    Text(
+                        text = notification.title,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = if (notification.isRead) FontWeight.Medium else FontWeight.Bold
+                        ),
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                }
+
+                Text(
+                    text = notification.message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (notification.isRead) colors.textMuted else colors.textSecondary,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(top = 2.dp)
+                ) {
+                    Text(
+                        text = shortCategoryTitle(notification.category),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = style.contentColor
+                    )
+                    Text(
+                        text = "•",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textMuted
+                    )
+                    Text(
+                        text = timestampLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textMuted
+                    )
+                }
+            }
+
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("notification_dismiss_${notification.id}")
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Close,
+                    contentDescription = stringResource(R.string.notifications_dismiss_item_desc),
+                    tint = colors.textMuted,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun EmptyState() {
+private fun NotificationEmptyState(
+    isFiltered: Boolean,
+    onClearFilter: () -> Unit
+) {
     val colors = QrSwiftTokens.colors
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 36.dp)
+            .padding(vertical = 28.dp, horizontal = 16.dp)
             .testTag("notification_empty_state"),
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Icon(
-            imageVector = Icons.Outlined.NotificationsNone,
-            contentDescription = null,
-            tint = colors.textMuted,
-            modifier = Modifier.size(44.dp)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            text = "No notifications yet",
-            style = MaterialTheme.typography.titleSmall,
-            color = colors.textPrimary
-        )
-        Text(
-            text = "Scan alerts, exports and account updates will show up here.",
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.textSecondary
-        )
-    }
-}
-
-@Composable
-private fun NotificationRow(
-    item: AppNotificationEntity,
-    onClick: () -> Unit,
-    onDelete: () -> Unit
-) {
-    val colors = QrSwiftTokens.colors
-    val category = NotificationCategory.fromNameOrDefault(item.category)
-    val (icon, tint, soft) = categoryStyle(category)
-
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = if (item.isRead) colors.elevatedSurface else colors.accentSoft.copy(alpha = 0.55f),
-        border = BorderStroke(1.dp, if (item.isRead) colors.border else colors.accent.copy(alpha = 0.3f)),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .testTag("notification_item_${item.id}")
-    ) {
-        Row(
-            modifier = Modifier.padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
-            verticalAlignment = Alignment.Top
+        Box(
+            modifier = Modifier.size(96.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Surface(shape = CircleShape, color = soft, modifier = Modifier.size(38.dp)) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
-                }
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = item.title,
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontWeight = if (item.isRead) FontWeight.Medium else FontWeight.Bold
-                        ),
-                        color = colors.textPrimary,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                    if (!item.isRead) {
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .background(colors.accent, CircleShape)
-                        )
-                    }
-                }
-                if (item.message.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = item.message,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary
-                    )
-                }
-                if (item.actionUrl != null) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Tap to view release notes",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = colors.accent
-                    )
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "${category.label} • ${formatTime(item.createdAt)}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.textMuted
+            val haloColor = colors.accentSoft
+            val ringColor = colors.accent.copy(alpha = 0.22f)
+            Canvas(modifier = Modifier.matchParentSize()) {
+                val center = Offset(size.width / 2f, size.height / 2f)
+                drawCircle(color = haloColor, radius = size.minDimension * 0.44f, center = center)
+                drawCircle(
+                    color = ringColor,
+                    radius = size.minDimension * 0.34f,
+                    center = center
                 )
             }
-            Premium3DIconButton(
-                icon = Icons.Outlined.Close,
-                contentDescription = "Dismiss notification",
-                onClick = onDelete,
-                tint = colors.textMuted,
-                containerColor = Color.Transparent,
+            Icon(
+                imageVector = Icons.Outlined.NotificationsNone,
+                contentDescription = null,
+                tint = colors.accent,
                 modifier = Modifier.size(40.dp)
             )
+        }
+
+        Text(
+            text = if (isFiltered) "No Alerts in This Category" else stringResource(R.string.notifications_empty_title),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            color = colors.textPrimary,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = if (isFiltered) {
+                "Switch back to All to inspect other QR Swift activity alerts."
+            } else {
+                stringResource(R.string.notifications_empty_body)
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.textSecondary,
+            textAlign = TextAlign.Center
+        )
+        if (isFiltered) {
+            TextButton(onClick = onClearFilter) {
+                Text("Show All Notifications")
+            }
         }
     }
 }
 
-private data class CategoryStyle(val icon: ImageVector, val tint: Color, val soft: Color)
+private data class CategoryVisualStyle(
+    val icon: ImageVector,
+    val containerColor: Color,
+    val contentColor: Color
+)
 
 @Composable
-private fun categoryStyle(category: NotificationCategory): CategoryStyle {
+private fun categoryVisualStyle(category: NotificationCategory): CategoryVisualStyle {
     val colors = QrSwiftTokens.colors
     return when (category) {
-        NotificationCategory.SECURITY -> CategoryStyle(Icons.Outlined.Shield, colors.destructive, colors.destructiveSoft)
-        NotificationCategory.ACTIVITY -> CategoryStyle(Icons.Outlined.QrCode2, colors.accent, colors.accentSoft)
-        NotificationCategory.DATA_SYNC -> CategoryStyle(Icons.Outlined.Sync, colors.success, colors.successSoft)
-        NotificationCategory.ACCOUNT -> CategoryStyle(Icons.Outlined.Person, colors.accent, colors.accentSoft)
-        NotificationCategory.APP_UPDATES -> CategoryStyle(Icons.Outlined.SystemUpdate, colors.success, colors.successSoft)
-        NotificationCategory.TIPS_UPDATES -> CategoryStyle(Icons.Outlined.Lightbulb, colors.accent, colors.accentSoft)
+        NotificationCategory.SECURITY -> CategoryVisualStyle(
+            icon = Icons.Outlined.Security,
+            containerColor = colors.destructiveSoft,
+            contentColor = colors.destructiveOnSoft
+        )
+        NotificationCategory.SCAN_CREATE -> CategoryVisualStyle(
+            icon = Icons.Outlined.QrCode2,
+            containerColor = colors.accentSoft,
+            contentColor = colors.accentOnSoft
+        )
+        NotificationCategory.BACKUP_IMPORT_SYNC -> CategoryVisualStyle(
+            icon = Icons.Outlined.Backup,
+            containerColor = colors.successSoft,
+            contentColor = colors.successOnSoft
+        )
+        NotificationCategory.ACCOUNT -> CategoryVisualStyle(
+            icon = Icons.Outlined.AccountCircle,
+            containerColor = colors.accentSoft,
+            contentColor = colors.accentOnSoft
+        )
+        NotificationCategory.TIPS_UPDATES -> CategoryVisualStyle(
+            icon = Icons.Outlined.AutoAwesome,
+            containerColor = colors.secondarySurface,
+            contentColor = colors.secondaryAccent
+        )
     }
 }
 
-private fun formatTime(millis: Long): String =
-    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(millis))
+private fun shortCategoryTitle(category: NotificationCategory): String = when (category) {
+    NotificationCategory.SECURITY -> "Security"
+    NotificationCategory.SCAN_CREATE -> "Scan & Create"
+    NotificationCategory.BACKUP_IMPORT_SYNC -> "Backup & Sync"
+    NotificationCategory.ACCOUNT -> "Account"
+    NotificationCategory.TIPS_UPDATES -> "Tips & Updates"
+}
+
+private fun formatNotificationTime(timestampMs: Long): String {
+    val delta = System.currentTimeMillis() - timestampMs
+    return when {
+        delta < 60_000L -> "Just now"
+        delta < 3_600_000L -> "${(delta / 60_000L).coerceAtLeast(1)}m ago"
+        delta < 86_400_000L -> "${(delta / 3_600_000L).coerceAtLeast(1)}h ago"
+        else -> SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()).format(Date(timestampMs))
+    }
+}

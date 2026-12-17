@@ -2,36 +2,69 @@ package com.example.data.notifications
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface NotificationDao {
-    @Query("SELECT * FROM app_notifications ORDER BY createdAt DESC, id DESC LIMIT :limit")
-    fun observeAll(limit: Int = 100): Flow<List<AppNotificationEntity>>
+    @Query("SELECT * FROM notifications ORDER BY timestampMs DESC, id DESC")
+    fun observeAll(): Flow<List<NotificationEntity>>
 
-    @Query("SELECT COUNT(*) FROM app_notifications WHERE isRead = 0")
+    @Query("SELECT COUNT(*) FROM notifications WHERE isRead = 0")
     fun observeUnreadCount(): Flow<Int>
 
-    @Insert
-    suspend fun insert(entity: AppNotificationEntity): Long
+    @Query("SELECT * FROM notifications WHERE dedupeKey = :dedupeKey AND timestampMs >= :sinceMs ORDER BY timestampMs DESC LIMIT 1")
+    suspend fun findRecentDuplicate(dedupeKey: String, sinceMs: Long): NotificationEntity?
 
-    @Query("UPDATE app_notifications SET isRead = 1 WHERE id = :id")
-    suspend fun markRead(id: Long)
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(entity: NotificationEntity): Long
 
-    @Query("UPDATE app_notifications SET isRead = 1 WHERE isRead = 0")
-    suspend fun markAllRead()
+    @Query("UPDATE notifications SET isRead = 1 WHERE id = :id")
+    suspend fun markAsRead(id: Long)
 
-    @Query("DELETE FROM app_notifications WHERE id = :id")
+    @Query("UPDATE notifications SET isRead = 1 WHERE isRead = 0")
+    suspend fun markAllAsRead()
+
+    @Query("DELETE FROM notifications WHERE id = :id")
     suspend fun deleteById(id: Long)
 
-    @Query("DELETE FROM app_notifications")
+    @Query("DELETE FROM notifications")
     suspend fun clearAll()
 
-    /** Keeps the inbox small: removes everything except the newest [keep] rows. */
+    @Query("SELECT COUNT(*) FROM notifications")
+    suspend fun countAll(): Int
+
     @Query(
-        "DELETE FROM app_notifications WHERE id NOT IN " +
-            "(SELECT id FROM app_notifications ORDER BY createdAt DESC, id DESC LIMIT :keep)"
+        """
+        DELETE FROM notifications
+        WHERE id NOT IN (
+            SELECT id FROM notifications
+            ORDER BY timestampMs DESC, id DESC
+            LIMIT :maxCount
+        )
+        """
     )
-    suspend fun trimTo(keep: Int)
+    suspend fun pruneToLimit(maxCount: Int)
+
+    @Transaction
+    suspend fun insertWithDedupeAndLimit(
+        entity: NotificationEntity,
+        dedupeWindowMs: Long,
+        maxCount: Int = MAX_STORED_NOTIFICATIONS
+    ): Long? {
+        if (entity.dedupeKey.isNotBlank() && dedupeWindowMs > 0L) {
+            val cutoff = entity.timestampMs - dedupeWindowMs
+            val recent = findRecentDuplicate(entity.dedupeKey, cutoff)
+            if (recent != null) return null
+        }
+        val insertedId = insert(entity)
+        pruneToLimit(maxCount)
+        return insertedId
+    }
+
+    companion object {
+        const val MAX_STORED_NOTIFICATIONS = 100
+    }
 }

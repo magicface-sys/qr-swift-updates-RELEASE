@@ -5,10 +5,12 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.data.notifications.NotificationCategory
-import com.example.data.notifications.NotificationSettings
+import com.example.data.notifications.NotificationLockScreenPrivacy
+import com.example.data.notifications.NotificationPreferences
 import com.example.ui.theme.AccentScheme
 import com.example.ui.theme.InterfaceStyle
 import com.example.ui.theme.ThemeCustomization
@@ -36,13 +38,19 @@ class UserPreferencesRepository(private val context: Context) {
         val LAST_ENCRYPTED_BACKUP_TIME = stringPreferencesKey("last_encrypted_backup_time")
         val LAST_SPREADSHEET_ID = stringPreferencesKey("last_spreadsheet_id")
         val LAST_SPREADSHEET_URL = stringPreferencesKey("last_spreadsheet_url")
-        val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
-        val NOTIFICATIONS_SYSTEM_ENABLED = booleanPreferencesKey("notifications_system_enabled")
-        val LAST_NOTIFIED_RELEASE = stringPreferencesKey("last_notified_release_version")
-        val NOTIFICATIONS_WELCOME_SEEDED = booleanPreferencesKey("notifications_welcome_seeded")
 
-        fun categoryKey(category: NotificationCategory) =
-            booleanPreferencesKey("notif_category_${category.name.lowercase()}")
+        val NOTIF_MASTER_ENABLED = booleanPreferencesKey("notif_master_enabled")
+        val NOTIF_CAT_SECURITY = booleanPreferencesKey("notif_cat_security")
+        val NOTIF_CAT_SCAN_CREATE = booleanPreferencesKey("notif_cat_scan_create")
+        val NOTIF_CAT_BACKUP_SYNC = booleanPreferencesKey("notif_cat_backup_sync")
+        val NOTIF_CAT_ACCOUNT = booleanPreferencesKey("notif_cat_account")
+        val NOTIF_CAT_TIPS_UPDATES = booleanPreferencesKey("notif_cat_tips_updates")
+        val NOTIF_STATUS_BAR_ENABLED = booleanPreferencesKey("notif_status_bar_enabled")
+        val NOTIF_SOUND_ENABLED = booleanPreferencesKey("notif_sound_enabled")
+        val NOTIF_VIBRATION_ENABLED = booleanPreferencesKey("notif_vibration_enabled")
+        val NOTIF_LOCK_SCREEN_PRIVACY = stringPreferencesKey("notif_lock_screen_privacy")
+        val NOTIF_LAST_SEEN_VERSION_CODE = intPreferencesKey("notif_last_seen_version_code")
+        val NOTIF_LAST_NOTIFIED_RELEASE_VERSION = stringPreferencesKey("notif_last_notified_release_version")
     }
 
     val themeMode: Flow<ThemeMode> = context.qrSwiftDataStore.data.map { prefs ->
@@ -93,41 +101,25 @@ class UserPreferencesRepository(private val context: Context) {
         prefs[Keys.LAST_SPREADSHEET_URL]
     }
 
-    val notificationSettings: Flow<NotificationSettings> = context.qrSwiftDataStore.data.map { prefs ->
-        NotificationSettings(
-            enabled = prefs[Keys.NOTIFICATIONS_ENABLED] ?: true,
-            showSystemNotifications = prefs[Keys.NOTIFICATIONS_SYSTEM_ENABLED] ?: false,
-            enabledCategories = NotificationCategory.entries
-                .filter { prefs[Keys.categoryKey(it)] ?: true }
-                .toSet()
+    val notificationPreferences: Flow<NotificationPreferences> = context.qrSwiftDataStore.data.map { prefs ->
+        NotificationPreferences(
+            masterEnabled = prefs[Keys.NOTIF_MASTER_ENABLED] ?: true,
+            securityEnabled = prefs[Keys.NOTIF_CAT_SECURITY] ?: true,
+            scanCreateEnabled = prefs[Keys.NOTIF_CAT_SCAN_CREATE] ?: true,
+            backupImportSyncEnabled = prefs[Keys.NOTIF_CAT_BACKUP_SYNC] ?: true,
+            accountActivityEnabled = prefs[Keys.NOTIF_CAT_ACCOUNT] ?: true,
+            tipsUpdatesEnabled = prefs[Keys.NOTIF_CAT_TIPS_UPDATES] ?: true,
+            statusBarEnabled = prefs[Keys.NOTIF_STATUS_BAR_ENABLED] ?: true,
+            soundEnabled = prefs[Keys.NOTIF_SOUND_ENABLED] ?: true,
+            vibrationEnabled = prefs[Keys.NOTIF_VIBRATION_ENABLED] ?: true,
+            lockScreenPrivacy = NotificationLockScreenPrivacy.fromNameOrDefault(
+                prefs[Keys.NOTIF_LOCK_SCREEN_PRIVACY]
+            )
         )
     }
 
-    suspend fun setNotificationsEnabled(enabled: Boolean) {
-        context.qrSwiftDataStore.edit { prefs -> prefs[Keys.NOTIFICATIONS_ENABLED] = enabled }
-    }
-
-    suspend fun setSystemNotificationsEnabled(enabled: Boolean) {
-        context.qrSwiftDataStore.edit { prefs -> prefs[Keys.NOTIFICATIONS_SYSTEM_ENABLED] = enabled }
-    }
-
-    suspend fun setNotificationCategoryEnabled(category: NotificationCategory, enabled: Boolean) {
-        context.qrSwiftDataStore.edit { prefs -> prefs[Keys.categoryKey(category)] = enabled }
-    }
-
-    suspend fun getLastNotifiedReleaseVersion(): String? =
-        runCatching { context.qrSwiftDataStore.data.first()[Keys.LAST_NOTIFIED_RELEASE] }.getOrNull()
-
-    suspend fun setLastNotifiedReleaseVersion(version: String) {
-        context.qrSwiftDataStore.edit { prefs -> prefs[Keys.LAST_NOTIFIED_RELEASE] = version }
-    }
-
-    suspend fun hasSeededWelcomeNotification(): Boolean =
-        runCatching { context.qrSwiftDataStore.data.first()[Keys.NOTIFICATIONS_WELCOME_SEEDED] }
-            .getOrNull() ?: false
-
-    suspend fun markWelcomeNotificationSeeded() {
-        context.qrSwiftDataStore.edit { prefs -> prefs[Keys.NOTIFICATIONS_WELCOME_SEEDED] = true }
+    val lastSeenVersionCode: Flow<Int?> = context.qrSwiftDataStore.data.map { prefs ->
+        prefs[Keys.NOTIF_LAST_SEEN_VERSION_CODE]
     }
 
     /**
@@ -215,6 +207,88 @@ class UserPreferencesRepository(private val context: Context) {
         context.qrSwiftDataStore.edit { prefs ->
             prefs[Keys.LAST_SPREADSHEET_ID] = spreadsheetId
             prefs[Keys.LAST_SPREADSHEET_URL] = spreadsheetUrl
+        }
+    }
+
+    suspend fun setNotificationsMasterEnabled(enabled: Boolean) {
+        context.qrSwiftDataStore.edit { prefs ->
+            prefs[Keys.NOTIF_MASTER_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setNotificationCategoryEnabled(category: NotificationCategory, enabled: Boolean) {
+        context.qrSwiftDataStore.edit { prefs ->
+            val key = when (category) {
+                NotificationCategory.SECURITY -> Keys.NOTIF_CAT_SECURITY
+                NotificationCategory.SCAN_CREATE -> Keys.NOTIF_CAT_SCAN_CREATE
+                NotificationCategory.BACKUP_IMPORT_SYNC -> Keys.NOTIF_CAT_BACKUP_SYNC
+                NotificationCategory.ACCOUNT -> Keys.NOTIF_CAT_ACCOUNT
+                NotificationCategory.TIPS_UPDATES -> Keys.NOTIF_CAT_TIPS_UPDATES
+            }
+            prefs[key] = enabled
+        }
+    }
+
+    suspend fun setNotificationsStatusBarEnabled(enabled: Boolean) {
+        context.qrSwiftDataStore.edit { prefs ->
+            prefs[Keys.NOTIF_STATUS_BAR_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setNotificationsSoundEnabled(enabled: Boolean) {
+        context.qrSwiftDataStore.edit { prefs ->
+            prefs[Keys.NOTIF_SOUND_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setNotificationsVibrationEnabled(enabled: Boolean) {
+        context.qrSwiftDataStore.edit { prefs ->
+            prefs[Keys.NOTIF_VIBRATION_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setNotificationLockScreenPrivacy(privacy: NotificationLockScreenPrivacy) {
+        context.qrSwiftDataStore.edit { prefs ->
+            prefs[Keys.NOTIF_LOCK_SCREEN_PRIVACY] = privacy.name
+        }
+    }
+
+    suspend fun getLastSeenVersionCodeSnapshot(): Int? {
+        return runCatching {
+            context.qrSwiftDataStore.data.first()[Keys.NOTIF_LAST_SEEN_VERSION_CODE]
+        }.getOrNull()
+    }
+
+    suspend fun setLastSeenVersionCode(versionCode: Int) {
+        context.qrSwiftDataStore.edit { prefs ->
+            prefs[Keys.NOTIF_LAST_SEEN_VERSION_CODE] = versionCode
+        }
+    }
+
+    suspend fun getLastNotifiedReleaseVersion(): String? {
+        return runCatching {
+            context.qrSwiftDataStore.data.first()[Keys.NOTIF_LAST_NOTIFIED_RELEASE_VERSION]
+        }.getOrNull()
+    }
+
+    suspend fun setLastNotifiedReleaseVersion(version: String) {
+        context.qrSwiftDataStore.edit { prefs ->
+            prefs[Keys.NOTIF_LAST_NOTIFIED_RELEASE_VERSION] = version
+        }
+    }
+
+    suspend fun resetNotificationPreferences() {
+        context.qrSwiftDataStore.edit { prefs ->
+            prefs.remove(Keys.NOTIF_MASTER_ENABLED)
+            prefs.remove(Keys.NOTIF_CAT_SECURITY)
+            prefs.remove(Keys.NOTIF_CAT_SCAN_CREATE)
+            prefs.remove(Keys.NOTIF_CAT_BACKUP_SYNC)
+            prefs.remove(Keys.NOTIF_CAT_ACCOUNT)
+            prefs.remove(Keys.NOTIF_CAT_TIPS_UPDATES)
+            prefs.remove(Keys.NOTIF_STATUS_BAR_ENABLED)
+            prefs.remove(Keys.NOTIF_SOUND_ENABLED)
+            prefs.remove(Keys.NOTIF_VIBRATION_ENABLED)
+            prefs.remove(Keys.NOTIF_LOCK_SCREEN_PRIVACY)
         }
     }
 

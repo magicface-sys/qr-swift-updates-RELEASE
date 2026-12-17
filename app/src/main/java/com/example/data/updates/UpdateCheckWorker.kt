@@ -11,6 +11,8 @@ import androidx.work.WorkerParameters
 import com.example.BuildConfig
 import com.example.QrSwiftApplication
 import com.example.data.notifications.NotificationCategory
+import com.example.data.notifications.NotificationTarget
+import com.example.data.notifications.NotificationType
 import java.util.concurrent.TimeUnit
 
 /** Runs about once a day: if GitHub has a newer official release, adds an "update available" notification. */
@@ -33,18 +35,26 @@ class UpdateCheckWorker(
         if (!VersionComparator.isNewer(release.version, BuildConfig.VERSION_NAME)) return Result.success()
         if (prefs.getLastNotifiedReleaseVersion() == release.version) return Result.success()
 
-        val posted = notifications.post(
-            category = NotificationCategory.APP_UPDATES,
+        val highlight = release.notes.lineSequence()
+            .map { it.trim().trimStart('#', '-', '*', ' ') }
+            .firstOrNull { it.isNotEmpty() }
+            ?: "A new official update is out. Tap to see what's new."
+
+        val saved = notifications.recordNotification(
             title = "QR Swift ${release.version} is available",
-            message = release.notes.lineSequence()
-                .map { it.trim().trimStart('#', '-', '*', ' ') }
-                .firstOrNull { it.isNotEmpty() }
-                ?: "A new official update is out. Tap to see what's new.",
-            actionUrl = release.url
+            message = highlight,
+            type = NotificationType.TIPS_APP_UPDATE,
+            navigationTarget = NotificationTarget.NOTIFICATION_SETTINGS,
+            dedupeKey = "release_update_${release.version}",
+            dedupeWindowMs = 30L * 24L * 60L * 60L * 1000L
         )
-        // Remember the version even when the user muted this category, so enabling it later
-        // does not suddenly announce an old release.
-        if (posted || !notifications.isCategoryEnabledNow(NotificationCategory.APP_UPDATES)) {
+        val currentPrefs = notifications.currentPreferences()
+        if (saved != null) {
+            container.androidNotificationManager.dispatch(saved, currentPrefs)
+            prefs.setLastNotifiedReleaseVersion(release.version)
+        } else if (!currentPrefs.isCategoryEnabled(NotificationCategory.TIPS_UPDATES)) {
+            // Remember the version even when the user muted this category, so enabling it later
+            // does not suddenly announce an old release.
             prefs.setLastNotifiedReleaseVersion(release.version)
         }
         return Result.success()

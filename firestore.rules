@@ -37,7 +37,7 @@ service cloud.firestore {
              data.displayName.size() >= 1 &&
              data.displayName.size() <= 80 &&
              (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
-             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500 && (data.photoUrl == '' || data.photoUrl.matches('^https://.*')))) &&
              data.themeMode is string &&
              data.themeMode in ['SYSTEM', 'LIGHT', 'DARK'] &&
              data.accentScheme is string &&
@@ -117,6 +117,31 @@ service cloud.firestore {
              data.riskScore is int && data.riskScore >= 0 && data.riskScore <= 100 &&
              data.riskLevel in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] &&
              data.sharedNetworkAppealSubmitted is bool &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWebsiteProject(data, userId, siteId) {
+      return data.keys().hasAll([
+               'userId', 'siteId', 'name', 'slug', 'category',
+               'deploymentStatus', 'hostingProvider', 'publishedUrl',
+               'payloadJson', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'siteId', 'name', 'slug', 'category',
+               'deploymentStatus', 'hostingProvider', 'publishedUrl',
+               'payloadJson', 'createdAt', 'updatedAt'
+             ]) &&
+             data.userId == userId &&
+             data.siteId == siteId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 64 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 48 &&
+             data.deploymentStatus in ['DRAFT', 'DEPLOYING', 'PUBLISHED', 'FAILED', 'UNPUBLISHED'] &&
+             data.hostingProvider in ['CLOUDFLARE_PAGES', 'GITHUB_PAGES', 'NETLIFY', 'VERCEL'] &&
+             data.publishedUrl is string && data.publishedUrl.size() <= 300 &&
+             (data.publishedUrl == '' || data.publishedUrl.matches('^https://.*')) &&
+             data.payloadJson is string && data.payloadJson.size() >= 2 && data.payloadJson.size() <= 720000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
              data.updatedAt is timestamp && data.updatedAt <= request.time;
     }
 
@@ -215,6 +240,19 @@ service cloud.firestore {
         allow create, update: if isOwner(userId) && docId == 'recovery' &&
                                  isValidRecoveryMetadata(incoming(), userId);
         allow delete: if isOwner(userId) && docId == 'recovery';
+      }
+
+      // AI Website Studio Cloud Projects (strictly owner-isolated)
+      match /websites/{siteId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(siteId) &&
+                         isValidWebsiteProject(incoming(), userId, siteId);
+        allow update: if isOwner(userId) && isValidId(siteId) &&
+                         isValidWebsiteProject(incoming(), userId, siteId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().siteId == existing().siteId &&
+                         incoming().createdAt == existing().createdAt;
+        allow delete: if isOwner(userId) && isValidId(siteId);
       }
     }
   }

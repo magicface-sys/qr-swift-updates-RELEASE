@@ -13,6 +13,7 @@ import com.example.data.auth.ProtectedFeature
 import com.example.data.auth.RecentLoginRequiredException
 import com.example.data.auth.UserAccountProfile
 import com.example.data.local.UserPreferencesRepository
+import com.example.data.notifications.NotificationEventHandler
 import com.example.ui.theme.ThemeCustomization
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -39,7 +40,8 @@ data class AuthUiState(
 
 class AuthViewModel(
     private val authRepository: AuthRepository,
-    private val preferencesRepository: UserPreferencesRepository
+    private val preferencesRepository: UserPreferencesRepository,
+    private val notificationEventHandler: NotificationEventHandler? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AuthUiState(user = authRepository.currentUser))
@@ -189,6 +191,7 @@ class AuthViewModel(
                         statusMessage = "Signed in as ${signedInUser.displayName}"
                     )
                 }
+                notificationEventHandler?.onInteractiveSignInCompleted()
                 if (syncedUid != signedInUser.uid) {
                     syncedUid = signedInUser.uid
                     syncAccountProfileOnSignIn(signedInUser)
@@ -291,10 +294,17 @@ class AuthViewModel(
             val result = authRepository.signOut(context)
             result.onSuccess {
                 preferencesRepository.resetCustomThemeToDefaults()
-                _uiState.update {
-                    AuthUiState(
+                notificationEventHandler?.onSignedOut()
+                _uiState.update { state ->
+                    state.copy(
                         user = null,
                         profile = null,
+                        isLoading = false,
+                        isSyncingTheme = false,
+                        isDeletingAccount = false,
+                        showProfileScreen = false,
+                        grantedIntent = null,
+                        errorMessage = null,
                         statusMessage = "Signed out. Guest mode is active."
                     )
                 }
@@ -317,10 +327,17 @@ class AuthViewModel(
             val result = authRepository.deleteAccount(context)
             result.onSuccess {
                 preferencesRepository.resetCustomThemeToDefaults()
-                _uiState.update {
-                    AuthUiState(
+                notificationEventHandler?.onAccountDeleted()
+                _uiState.update { state ->
+                    state.copy(
                         user = null,
                         profile = null,
+                        isLoading = false,
+                        isSyncingTheme = false,
+                        isDeletingAccount = false,
+                        showProfileScreen = false,
+                        grantedIntent = null,
+                        errorMessage = null,
                         statusMessage = "Account and cloud preferences deleted."
                     )
                 }
@@ -361,11 +378,12 @@ class AuthViewModel(
 
     class Factory(
         private val authRepository: AuthRepository,
-        private val preferencesRepository: UserPreferencesRepository
+        private val preferencesRepository: UserPreferencesRepository,
+        private val notificationEventHandler: NotificationEventHandler? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return AuthViewModel(authRepository, preferencesRepository) as T
+            return AuthViewModel(authRepository, preferencesRepository, notificationEventHandler) as T
         }
     }
 }

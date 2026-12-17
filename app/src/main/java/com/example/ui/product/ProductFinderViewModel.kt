@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.UserPreferencesRepository
+import com.example.data.notifications.NotificationEventHandler
 import com.example.data.product.ProductFinderRepository
 import com.example.domain.product.GoogleLensAvailability
 import com.example.domain.product.GoogleLensLauncher
@@ -64,7 +65,8 @@ data class ProductFinderUiState(
 class ProductFinderViewModel(
     private val repository: ProductFinderRepository,
     private val mlKitAnalyzer: MlKitProductAnalyzer,
-    private val preferencesRepository: UserPreferencesRepository
+    private val preferencesRepository: UserPreferencesRepository,
+    private val notificationEventHandler: NotificationEventHandler? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ProductFinderUiState())
@@ -330,6 +332,12 @@ class ProductFinderViewModel(
             }
             try {
                 val result = repository.lookupByBarcodeOrSku(code)
+                if (result.matches.isNotEmpty()) {
+                    notificationEventHandler?.onProductFinderCompleted(
+                        matchCount = result.matches.size,
+                        searchModeLabel = "Barcode lookup"
+                    )
+                }
                 _uiState.update {
                     it.copy(
                         searchState = ProductSearchUiState.Success(
@@ -362,6 +370,12 @@ class ProductFinderViewModel(
             }
             try {
                 val result = repository.searchByProductName(query, extractedCode)
+                if (result.matches.isNotEmpty()) {
+                    notificationEventHandler?.onProductFinderCompleted(
+                        matchCount = result.matches.size,
+                        searchModeLabel = "Product search"
+                    )
+                }
                 _uiState.update {
                     it.copy(
                         searchState = ProductSearchUiState.Success(
@@ -411,6 +425,12 @@ class ProductFinderViewModel(
                     localExtraction = extraction,
                     userEditedQuery = editedQuery
                 )
+                if (result.matches.isNotEmpty()) {
+                    notificationEventHandler?.onProductFinderCompleted(
+                        matchCount = result.matches.size,
+                        searchModeLabel = "Visual search"
+                    )
+                }
                 _uiState.update { current ->
                     val updatedQuery = current.editableDetectedQuery.ifBlank {
                         result.summary?.recommendedQuery.orEmpty()
@@ -494,11 +514,17 @@ class ProductFinderViewModel(
     class Factory(
         private val repository: ProductFinderRepository,
         private val mlKitAnalyzer: MlKitProductAnalyzer,
-        private val preferencesRepository: UserPreferencesRepository
+        private val preferencesRepository: UserPreferencesRepository,
+        private val notificationEventHandler: NotificationEventHandler? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return ProductFinderViewModel(repository, mlKitAnalyzer, preferencesRepository) as T
+            return ProductFinderViewModel(
+                repository = repository,
+                mlKitAnalyzer = mlKitAnalyzer,
+                preferencesRepository = preferencesRepository,
+                notificationEventHandler = notificationEventHandler
+            ) as T
         }
     }
 }

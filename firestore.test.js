@@ -196,3 +196,107 @@ test("Rejects cross-user access, shadow fields, and future timestamps", async ()
     })
   );
 });
+
+test("AI Website Studio projects enforce owner-only CRUD, strict schema, immutability, and payload limits", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const guestDb = testEnv.unauthenticatedContext().firestore();
+  const now = new Date(Date.now() - 2000);
+
+  const siteRef = aliceDb.collection("users").doc(ALICE_UID).collection("websites").doc("site_01");
+  const validSite = {
+    userId: ALICE_UID,
+    siteId: "site_01",
+    name: "Urban Loom Studio",
+    slug: "urban-loom-studio",
+    category: "CLOTHING_STORE",
+    deploymentStatus: "DRAFT",
+    hostingProvider: "CLOUDFLARE_PAGES",
+    publishedUrl: "",
+    payloadJson: JSON.stringify({ id: "site_01", name: "Urban Loom Studio" }),
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  // Unauthenticated access denied
+  await assertFails(guestDb.collection("users").doc(ALICE_UID).collection("websites").get());
+  await assertFails(guestDb.collection("users").doc(ALICE_UID).collection("websites").doc("site_01").set(validSite));
+
+  // Owner create, read, list, update
+  await assertSucceeds(siteRef.set(validSite));
+  await assertSucceeds(siteRef.get());
+  await assertSucceeds(aliceDb.collection("users").doc(ALICE_UID).collection("websites").get());
+  await assertSucceeds(
+    siteRef.update({
+      deploymentStatus: "PUBLISHED",
+      publishedUrl: "https://urban-loom-studio.pages.dev",
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // Cross-user read/write denied
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("websites").doc("site_01").get());
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("websites").doc("site_01").update({
+      name: "Hijacked",
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Immutable siteId / createdAt tampering denied
+  await assertFails(
+    siteRef.update({
+      siteId: "other_id",
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+  await assertFails(
+    siteRef.update({
+      createdAt: new Date(Date.now() - 500),
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Oversized payload denied
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("websites").doc("site_huge").set({
+      ...validSite,
+      siteId: "site_huge",
+      payloadJson: "x".repeat(720001),
+    })
+  );
+
+  // Non-HTTPS publishedUrl (e.g. javascript: or http:) denied
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("websites").doc("site_bad_url").set({
+      ...validSite,
+      siteId: "site_bad_url",
+      publishedUrl: "javascript:alert(1)",
+    })
+  );
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("websites").doc("site_http_url").set({
+      ...validSite,
+      siteId: "site_http_url",
+      publishedUrl: "http://insecure.example.com",
+    })
+  );
+
+  // Non-HTTPS profile photoUrl denied
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      displayName: "Alice",
+      photoUrl: "javascript:alert(1)",
+      themeMode: "DARK",
+      accentScheme: "ELECTRIC_INDIGO",
+      interfaceStyle: "BALANCED_3D",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Owner delete allowed
+  await assertSucceeds(siteRef.delete());
+});
+

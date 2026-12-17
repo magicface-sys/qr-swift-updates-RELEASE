@@ -188,4 +188,49 @@
     <string name="sheets_open_action">Open in Google Sheets</string>
     <string name="profile_shortcut_sheets_title">Send Data to Google Sheets</string>
     <string name="profile_shortcut_sheets_subtitle">Export account summary &amp; QR records to Sheets</string>
+
+    <!-- AI Website Studio -->
+    <string name="website_studio_title">AI Website Studio</string>
+    <string name="website_studio_subtitle">AI builder, 21 templates, visual editor, free hosting &amp; QR links</string>
+    <string name="website_studio_cta">Open Website Studio</string>
+    <string name="profile_shortcut_website_studio_title">AI Website Studio</string>
+    <string name="profile_shortcut_website_studio_subtitle">Create, edit, publish websites &amp; generate site QR codes</string>
+
+    <!-- Notifications -->
+    <string name="notifications_center_title">Notifications</string>
+    <string name="notifications_open_center_desc">Open Notification Center</string>
+    <string name="notifications_unread_count_desc">%1$d unread notifications</string>
+    <string name="notifications_mark_all_read">Mark all read</string>
+    <string name="notifications_clear_all">Clear all</string>
+    <string name="notifications_dismiss_item_desc">Dismiss notification</string>
+    <string name="notifications_open_settings_desc">Notification settings</string>
+    <string name="notifications_empty_title">All Caught Up</string>
+    <string name="notifications_empty_body">Alerts for QR scans, exports, backups, Google Sheets sync, and security warnings appear here.</string>
+    <string name="notifications_clear_confirm_title">Clear All Notifications?</string>
+    <string name="notifications_clear_confirm_body">This removes all saved notification alerts from the Notification Center. Your QR history and settings remain untouched.</string>
+    <string name="notifications_settings_title">Notification Settings</string>
+    <string name="notifications_settings_subtitle">Control alert categories, status bar delivery, and privacy</string>
+    <string name="notifications_master_title">Enable Notifications</string>
+    <string name="notifications_master_subtitle">Master control for in-app and Android notifications</string>
+    <string name="notifications_categories_heading">Notification Categories</string>
+    <string name="notifications_delivery_heading">Delivery &amp; Behavior</string>
+    <string name="notifications_status_bar_title">Show in Android Status Bar</string>
+    <string name="notifications_status_bar_subtitle">Display alerts in the system notification shade</string>
+    <string name="notifications_sound_title">Notification Sound</string>
+    <string name="notifications_sound_subtitle">Play default alert chime for status-bar notifications</string>
+    <string name="notifications_vibration_title">Vibration</string>
+    <string name="notifications_vibration_subtitle">Vibrate briefly when important notifications arrive</string>
+    <string name="notifications_privacy_heading">Lock Screen Privacy</string>
+    <string name="notifications_lockscreen_redacted">New notification received</string>
+    <string name="notifications_permission_banner_title">System Notification Permission Off</string>
+    <string name="notifications_permission_banner_body">In-app Notification Center always works. Allow Android notification permission to also see alerts in your status bar.</string>
+    <string name="notifications_permission_allow">Allow Permission</string>
+    <string name="notifications_permission_open_settings">System Settings</string>
+    <string name="notifications_maintenance_heading">History &amp; Reset</string>
+    <string name="notifications_clear_history_action">Clear Notification History</string>
+    <string name="notifications_reset_prefs_action">Reset Notification Preferences</string>
+    <string name="notifications_reset_confirm_title">Reset Notification Preferences?</string>
+    <string name="notifications_reset_confirm_body">Restores all notification categories, delivery toggles, and lock screen privacy back to defaults.</string>
+    <string name="settings_notifications_title">Notifications</string>
+    <string name="settings_notifications_subtitle">Manage categories, status bar alerts &amp; privacy</string>
 </resources>

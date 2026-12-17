@@ -1,4 +1,3 @@
-
 name: QR Swift Android Build
 
 on:
@@ -6,6 +5,9 @@ on:
   push:
     branches:
       - main
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -21,19 +23,41 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Prepare Keystore
+      - name: Verify Secret & Firebase Config Hygiene
+        run: |
+          if [ -f "firebase-applet-config.json" ]; then
+            echo "ERROR: Legacy firebase-applet-config.json must not exist in repository."
+            exit 1
+          fi
+          if find . -maxdepth 3 \( -name "*.jks" -o -name "*.keystore" -o -name "*.p12" -o -name "*.pfx" -o -name "*service-account*.json" -o -name "*firebase-adminsdk*.json" \) | grep -q .; then
+            echo "ERROR: Sensitive keystore or service account credential detected in workspace."
+            exit 1
+          fi
+          if grep -rnI --exclude-dir=.git --exclude-dir=.gradle --exclude-dir=build "-----BEGIN PRIVATE KEY-----" .; then
+            echo "ERROR: Private key material detected in repository."
+            exit 1
+          fi
+
+      - name: Run Unit, Security & Auth Regression Tests
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :app:testDebugUnitTest
+
+      - name: Prepare Release Keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          echo "$KEYSTORE_BASE64" | tr -d '\r\n' | base64 --decode > "$RUNNER_TEMP/qr-swift-release-new.jks"
-          test -s "$RUNNER_TEMP/qr-swift-release-new.jks"
-
-      - name: Restore Firebase Configuration
-        env:
-          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
-        run: |
-          echo "$GOOGLE_SERVICES_JSON_BASE64" | tr -d '\r\n' | base64 --decode > app/google-services.json
-          test -s app/google-services.json
+          if [ -z "${KEYSTORE_BASE64}" ] || [ -z "${STORE_PASSWORD}" ] || [ -z "${KEY_PASSWORD}" ]; then
+            echo "ERROR: Missing required GitHub Actions signing secrets (KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_PASSWORD)."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n' | base64 --decode > "$RUNNER_TEMP/qr-swift-release-new.jks"
+          if [ ! -s "$RUNNER_TEMP/qr-swift-release-new.jks" ]; then
+            echo "ERROR: Decoded release keystore file is empty."
+            exit 1
+          fi
 
       - name: Build Signed APK and AAB
         env:
@@ -41,8 +65,12 @@ jobs:
           STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          chmod +x ./gradlew
           ./gradlew assembleRelease bundleRelease
+
+      - name: Cleanup Temporary Keystore
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/qr-swift-release-new.jks"
 
       - name: Upload APK and AAB
         uses: actions/upload-artifact@v4

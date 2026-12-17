@@ -9,8 +9,7 @@ import com.example.data.local.HistoryEntity
 import com.example.data.local.HistoryRepository
 import com.example.data.local.HistorySource
 import com.example.data.local.UserPreferencesRepository
-import com.example.data.notifications.NotificationCategory
-import com.example.data.notifications.NotificationRepository
+import com.example.data.notifications.NotificationEventHandler
 import com.example.data.sheets.GoogleSheetsGateway
 import com.example.data.sheets.GoogleSheetsRepository
 import com.example.data.sheets.SheetsExportRequest
@@ -53,7 +52,7 @@ class ImportExportViewModel(
     private val transferManager: QrDataTransferManager,
     private val userPreferencesRepository: UserPreferencesRepository,
     private val googleSheetsGateway: GoogleSheetsGateway,
-    private val notificationRepository: NotificationRepository? = null
+    private val notificationEventHandler: NotificationEventHandler? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ImportExportUiState())
@@ -180,6 +179,10 @@ class ImportExportViewModel(
                     spreadsheetId = syncResult.spreadsheetId,
                     spreadsheetUrl = syncResult.spreadsheetUrl
                 )
+                notificationEventHandler?.onGoogleSheetsSyncCompleted(
+                    rowsWritten = syncResult.rowsWritten,
+                    createdNewSheet = syncResult.createdNewSheet
+                )
                 val actionLabel = if (syncResult.createdNewSheet) "Created Google Sheet" else "Updated Google Sheet"
                 val message = "$actionLabel and sent ${syncResult.rowsWritten} row(s)."
                 _uiState.update {
@@ -189,11 +192,6 @@ class ImportExportViewModel(
                         statusMessage = message
                     )
                 }
-                notificationRepository?.notify(
-                    NotificationCategory.DATA_SYNC,
-                    "Google Sheets sync complete",
-                    message
-                )
                 onSynced(message)
             }.onFailure { err ->
                 _uiState.update {
@@ -265,6 +263,12 @@ class ImportExportViewModel(
                     savedCount++
                 }
             }
+            if (savedCount > 0) {
+                notificationEventHandler?.onCsvOrExcelImported(
+                    formatLabel = pending.detectedFormat,
+                    importedCount = savedCount
+                )
+            }
             _uiState.update {
                 it.copy(
                     isImporting = false,
@@ -272,11 +276,6 @@ class ImportExportViewModel(
                     statusMessage = "Imported $savedCount QR record(s) into local history."
                 )
             }
-            notificationRepository?.notify(
-                NotificationCategory.DATA_SYNC,
-                "Import finished",
-                "Imported $savedCount QR record(s) into local history."
-            )
         }
     }
 
@@ -299,6 +298,15 @@ class ImportExportViewModel(
                 ExportDataFormat.PNG_IMAGES -> transferManager.exportPngBundleToStream(items, outputStream)
             }
             result.onSuccess { artifact ->
+                when (format) {
+                    ExportDataFormat.PDF -> notificationEventHandler?.onPdfExported(artifact.recordCount)
+                    ExportDataFormat.PNG_IMAGES -> notificationEventHandler?.onImageExported(artifact.recordCount)
+                    ExportDataFormat.CSV,
+                    ExportDataFormat.EXCEL -> notificationEventHandler?.onStructuredDataExported(
+                        formatLabel = format.displayName,
+                        recordCount = artifact.recordCount
+                    )
+                }
                 val msg = "Exported ${artifact.recordCount} QR record(s) as ${format.displayName}."
                 _uiState.update {
                     it.copy(
@@ -307,11 +315,6 @@ class ImportExportViewModel(
                         statusMessage = msg
                     )
                 }
-                notificationRepository?.notify(
-                    NotificationCategory.DATA_SYNC,
-                    "Export complete",
-                    msg
-                )
                 onFinished(msg)
             }.onFailure { err ->
                 _uiState.update {
@@ -364,7 +367,7 @@ class ImportExportViewModel(
         private val transferManager: QrDataTransferManager,
         private val userPreferencesRepository: UserPreferencesRepository,
         private val googleSheetsGateway: GoogleSheetsGateway,
-        private val notificationRepository: NotificationRepository? = null
+        private val notificationEventHandler: NotificationEventHandler? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -373,7 +376,7 @@ class ImportExportViewModel(
                 transferManager = transferManager,
                 userPreferencesRepository = userPreferencesRepository,
                 googleSheetsGateway = googleSheetsGateway,
-                notificationRepository = notificationRepository
+                notificationEventHandler = notificationEventHandler
             ) as T
         }
     }

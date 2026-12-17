@@ -1,0 +1,11 @@
+rules_version = '2';
+
+// QR Swift does not store user files in Firebase Storage (images are compiled locally into static bundles or stored in device-private storage).
+// Default-deny policy prevents unauthorized bucket reads or uploads if Firebase Storage is enabled on the project.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -9,11 +9,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.HistoryRepository
 import com.example.data.local.HistorySource
-import com.example.data.notifications.NotificationCategory
-import com.example.data.notifications.NotificationRepository
-import com.example.domain.qr.LinkRiskLevel
-import com.example.domain.qr.LinkSafetyAnalyzer
+import com.example.data.notifications.NotificationEventHandler
 import com.example.domain.qr.QrCodeEngine
+import com.example.domain.qr.QrContentClassifier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -41,7 +39,7 @@ data class ScannerUiState(
 class ScannerViewModel(
     private val qrEngine: QrCodeEngine,
     private val historyRepository: HistoryRepository,
-    private val notificationRepository: NotificationRepository? = null
+    private val notificationEventHandler: NotificationEventHandler? = null
 ) : ViewModel() {
 
     companion object {
@@ -118,27 +116,15 @@ class ScannerViewModel(
                     source = HistorySource.SCANNED_CAMERA,
                     timestamp = nowMillis
                 )
+            }.onSuccess {
+                val classification = QrContentClassifier.classify(rawText)
+                if (classification.isSuspiciousScheme) {
+                    notificationEventHandler?.onRiskyUrlDetected(rawText.substringBefore(':'))
+                } else {
+                    notificationEventHandler?.onQrScanCompleted(classification.type.displayLabel, "Camera")
+                }
             }
         }
-        notifyIfRiskyLink(rawText)
-    }
-
-    /** Raises a Security alert when a freshly scanned link looks risky. Never touches the network. */
-    private fun notifyIfRiskyLink(content: String) {
-        val repo = notificationRepository ?: return
-        val trimmed = content.trim()
-        if (!trimmed.startsWith("http://", ignoreCase = true) &&
-            !trimmed.startsWith("https://", ignoreCase = true)
-        ) return
-        val report = runCatching { LinkSafetyAnalyzer.analyze(trimmed) }.getOrNull() ?: return
-        if (report.level == LinkRiskLevel.LOW) return
-        val host = report.host ?: "a link"
-        val reason = report.reasons.firstOrNull()?.message.orEmpty()
-        repo.notify(
-            NotificationCategory.SECURITY,
-            if (report.level == LinkRiskLevel.HIGH) "High-risk link scanned" else "Suspicious link scanned",
-            "$host: $reason Review it carefully before opening."
-        )
     }
 
     fun reopenLastDetected() {
@@ -204,8 +190,14 @@ class ScannerViewModel(
                         source = HistorySource.SCANNED_GALLERY,
                         timestamp = now
                     )
+                }.onSuccess {
+                    val classification = QrContentClassifier.classify(decodedText)
+                    if (classification.isSuspiciousScheme) {
+                        notificationEventHandler?.onRiskyUrlDetected(decodedText.substringBefore(':'))
+                    } else {
+                        notificationEventHandler?.onQrScanCompleted(classification.type.displayLabel, "Gallery")
+                    }
                 }
-                notifyIfRiskyLink(decodedText)
             }.onFailure { err ->
                 _uiState.update {
                     it.copy(
@@ -247,11 +239,11 @@ class ScannerViewModel(
     class Factory(
         private val qrEngine: QrCodeEngine,
         private val historyRepository: HistoryRepository,
-        private val notificationRepository: NotificationRepository? = null
+        private val notificationEventHandler: NotificationEventHandler? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return ScannerViewModel(qrEngine, historyRepository, notificationRepository) as T
+            return ScannerViewModel(qrEngine, historyRepository, notificationEventHandler) as T
         }
     }
 }

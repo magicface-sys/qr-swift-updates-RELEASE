@@ -1,19 +1,17 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
--->
+<?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <exclude domain="sharedpref" path="qr_swift_hosting_vault_enc.xml"/>
+        <exclude domain="sharedpref" path="qr_swift_security_prefs.xml"/>
+        <exclude domain="database" path="qr_swift.db"/>
+        <exclude domain="database" path="qr_swift.db-wal"/>
+        <exclude domain="database" path="qr_swift.db-shm"/>
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <exclude domain="sharedpref" path="qr_swift_hosting_vault_enc.xml"/>
+        <exclude domain="sharedpref" path="qr_swift_security_prefs.xml"/>
+        <exclude domain="database" path="qr_swift.db"/>
+        <exclude domain="database" path="qr_swift.db-wal"/>
+        <exclude domain="database" path="qr_swift.db-shm"/>
     </device-transfer>
-    -->
 </data-extraction-rules>

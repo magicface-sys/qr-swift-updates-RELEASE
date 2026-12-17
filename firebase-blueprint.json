@@ -134,6 +134,43 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "recoveryCodeSaltB64", "recoveryCodeHashes", "riskScore", "riskLevel", "sharedNetworkAppealSubmitted", "updatedAt"]
+    },
+    "WebsiteProjectRecord": {
+      "title": "WebsiteProjectRecord",
+      "description": "Owner-isolated QR Swift AI Website Studio project with serialized multi-page layout, SEO metadata, hosting state, and version history.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner (immutable)" },
+        "siteId": { "type": "string", "description": "Unique website project identifier matching document ID (immutable)" },
+        "name": { "type": "string", "description": "Website display title (1..80 chars)" },
+        "slug": { "type": "string", "description": "URL-safe project slug (1..64 chars)" },
+        "category": { "type": "string", "description": "WebsiteCategory enum name (1..48 chars)" },
+        "deploymentStatus": {
+          "type": "string",
+          "enum": ["DRAFT", "DEPLOYING", "PUBLISHED", "FAILED", "UNPUBLISHED"]
+        },
+        "hostingProvider": {
+          "type": "string",
+          "enum": ["CLOUDFLARE_PAGES", "GITHUB_PAGES", "NETLIFY", "VERCEL"]
+        },
+        "publishedUrl": { "type": "string", "description": "Verified HTTPS deployment URL or empty string (<=300 chars)" },
+        "payloadJson": { "type": "string", "description": "Full serialized WebsiteProject JSON payload (<=720000 chars)" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "siteId",
+        "name",
+        "slug",
+        "category",
+        "deploymentStatus",
+        "hostingProvider",
+        "publishedUrl",
+        "payloadJson",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -156,6 +193,10 @@
     "/users/{userId}/securityState/{docId}": {
       "schema": { "$ref": "#/entities/AccountRecoveryMetadata" },
       "description": "Owner-isolated hashed recovery codes and security posture metadata"
+    },
+    "/users/{userId}/websites/{siteId}": {
+      "schema": { "$ref": "#/entities/WebsiteProjectRecord" },
+      "description": "Owner-isolated AI Website Studio projects for cross-device sync and guest migration"
     }
   }
 }

@@ -13,4 +13,7 @@
     <cache-path
         name="qr_transfers"
         path="qr_transfers/" />
+    <cache-path
+        name="website_exports"
+        path="website_exports/" />
 </paths>
