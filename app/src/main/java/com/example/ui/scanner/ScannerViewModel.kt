@@ -9,6 +9,10 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.HistoryRepository
 import com.example.data.local.HistorySource
+import com.example.data.notifications.NotificationCategory
+import com.example.data.notifications.NotificationRepository
+import com.example.domain.qr.LinkRiskLevel
+import com.example.domain.qr.LinkSafetyAnalyzer
 import com.example.domain.qr.QrCodeEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,7 +40,8 @@ data class ScannerUiState(
 
 class ScannerViewModel(
     private val qrEngine: QrCodeEngine,
-    private val historyRepository: HistoryRepository
+    private val historyRepository: HistoryRepository,
+    private val notificationRepository: NotificationRepository? = null
 ) : ViewModel() {
 
     companion object {
@@ -115,6 +120,25 @@ class ScannerViewModel(
                 )
             }
         }
+        notifyIfRiskyLink(rawText)
+    }
+
+    /** Raises a Security alert when a freshly scanned link looks risky. Never touches the network. */
+    private fun notifyIfRiskyLink(content: String) {
+        val repo = notificationRepository ?: return
+        val trimmed = content.trim()
+        if (!trimmed.startsWith("http://", ignoreCase = true) &&
+            !trimmed.startsWith("https://", ignoreCase = true)
+        ) return
+        val report = runCatching { LinkSafetyAnalyzer.analyze(trimmed) }.getOrNull() ?: return
+        if (report.level == LinkRiskLevel.LOW) return
+        val host = report.host ?: "a link"
+        val reason = report.reasons.firstOrNull()?.message.orEmpty()
+        repo.notify(
+            NotificationCategory.SECURITY,
+            if (report.level == LinkRiskLevel.HIGH) "High-risk link scanned" else "Suspicious link scanned",
+            "$host: $reason Review it carefully before opening."
+        )
     }
 
     fun reopenLastDetected() {
@@ -181,6 +205,7 @@ class ScannerViewModel(
                         timestamp = now
                     )
                 }
+                notifyIfRiskyLink(decodedText)
             }.onFailure { err ->
                 _uiState.update {
                     it.copy(
@@ -221,11 +246,12 @@ class ScannerViewModel(
 
     class Factory(
         private val qrEngine: QrCodeEngine,
-        private val historyRepository: HistoryRepository
+        private val historyRepository: HistoryRepository,
+        private val notificationRepository: NotificationRepository? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return ScannerViewModel(qrEngine, historyRepository) as T
+            return ScannerViewModel(qrEngine, historyRepository, notificationRepository) as T
         }
     }
 }

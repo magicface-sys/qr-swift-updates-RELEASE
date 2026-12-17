@@ -12,6 +12,8 @@ import com.example.domain.qr.BulkEntry
 import com.example.domain.qr.BulkEntryError
 import com.example.domain.qr.BulkInputParser
 import com.example.domain.qr.ExportProgress
+import com.example.data.notifications.NotificationCategory
+import com.example.data.notifications.NotificationRepository
 import com.example.domain.qr.QrCodeEngine
 import com.example.domain.qr.QrErrorCorrection
 import com.example.domain.qr.QrExportManager
@@ -58,7 +60,8 @@ data class BulkUiState(
 class BulkViewModel(
     private val qrEngine: QrCodeEngine,
     private val exportManager: QrExportManager,
-    private val preferencesRepository: UserPreferencesRepository
+    private val preferencesRepository: UserPreferencesRepository,
+    private val notificationRepository: NotificationRepository? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(BulkUiState())
@@ -308,6 +311,15 @@ class BulkViewModel(
             }
         }
 
+        if (validEntries.isNotEmpty()) {
+            notificationRepository?.notify(
+                NotificationCategory.ACTIVITY,
+                "Bulk QR batch ready",
+                "${validEntries.size} QR code(s) generated from $sourceLabel" +
+                    if (runtimeErrors.isNotEmpty()) " (${runtimeErrors.size} skipped)." else "."
+            )
+        }
+
         _uiState.update {
             it.copy(
                 isProcessing = false,
@@ -464,6 +476,11 @@ class BulkViewModel(
                 }
 
                 result.onSuccess { summary ->
+                    notificationRepository?.notify(
+                        NotificationCategory.ACTIVITY,
+                        "Bulk ZIP saved",
+                        "Saved a ZIP with ${summary.exportedCount} QR PNG(s)."
+                    )
                     _uiState.update {
                         it.copy(
                             isProcessing = false,
@@ -639,11 +656,12 @@ class BulkViewModel(
     class Factory(
         private val qrEngine: QrCodeEngine,
         private val exportManager: QrExportManager,
-        private val preferencesRepository: UserPreferencesRepository
+        private val preferencesRepository: UserPreferencesRepository,
+        private val notificationRepository: NotificationRepository? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return BulkViewModel(qrEngine, exportManager, preferencesRepository) as T
+            return BulkViewModel(qrEngine, exportManager, preferencesRepository, notificationRepository) as T
         }
     }
 }

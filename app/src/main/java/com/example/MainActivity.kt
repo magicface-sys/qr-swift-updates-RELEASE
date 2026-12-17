@@ -58,6 +58,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.auth.PendingFeatureIntent
 import com.example.data.firebase.configureAppCheck
+import com.example.data.notifications.NotificationCategory
+import com.example.data.notifications.NotificationSettings
 import com.example.ui.auth.AuthGateScreen
 import com.example.ui.auth.AuthUiState
 import com.example.ui.auth.AuthViewModel
@@ -71,6 +73,8 @@ import com.example.ui.generator.GeneratorViewModel
 import com.example.ui.history.HistoryScreen
 import com.example.ui.history.HistoryViewModel
 import com.example.ui.home.HomeScreen
+import com.example.ui.notifications.NotificationCenterSheet
+import com.example.ui.notifications.NotificationSettingsSheet
 import com.example.ui.navigation.QrSwiftDestination
 import com.example.ui.product.ProductFinderScreen
 import com.example.ui.product.ProductFinderViewModel
@@ -165,6 +169,16 @@ fun QrSwiftApp(
     var importExportInitialTab by rememberSaveable { mutableStateOf(TransferTab.IMPORT) }
     var showSettingsSheet by rememberSaveable { mutableStateOf(false) }
     var settingsInitialTab by rememberSaveable { mutableStateOf(SettingsTab.APPEARANCE) }
+    var showNotificationCenter by rememberSaveable { mutableStateOf(false) }
+    var showNotificationSettings by rememberSaveable { mutableStateOf(false) }
+
+    val notificationRepository = container.notificationRepository
+    val notificationItems by notificationRepository.notifications
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val unreadNotificationCount by notificationRepository.unreadCount
+        .collectAsStateWithLifecycle(initialValue = 0)
+    val notificationSettings by notificationRepository.settings
+        .collectAsStateWithLifecycle(initialValue = NotificationSettings())
 
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
@@ -187,14 +201,16 @@ fun QrSwiftApp(
     val scannerViewModel: ScannerViewModel = viewModel(
         factory = ScannerViewModel.Factory(
             qrEngine = container.qrCodeEngine,
-            historyRepository = container.historyRepository
+            historyRepository = container.historyRepository,
+            notificationRepository = container.notificationRepository
         )
     )
     val bulkViewModel: BulkViewModel = viewModel(
         factory = BulkViewModel.Factory(
             qrEngine = container.qrCodeEngine,
             exportManager = container.qrExportManager,
-            preferencesRepository = container.userPreferencesRepository
+            preferencesRepository = container.userPreferencesRepository,
+            notificationRepository = container.notificationRepository
         )
     )
     val historyViewModel: HistoryViewModel = viewModel(
@@ -214,7 +230,8 @@ fun QrSwiftApp(
             historyRepository = container.historyRepository,
             transferManager = container.qrDataTransferManager,
             userPreferencesRepository = container.userPreferencesRepository,
-            googleSheetsGateway = container.googleSheetsGateway
+            googleSheetsGateway = container.googleSheetsGateway,
+            notificationRepository = container.notificationRepository
         )
     )
 
@@ -377,6 +394,10 @@ fun QrSwiftApp(
         }
     }
 
+    val openNotifications: () -> Unit = remember {
+        { showNotificationCenter = true }
+    }
+
     val lockedNavDestinations = remember(authState.isSignedIn) {
         if (authState.isSignedIn) emptySet() else setOf(QrSwiftDestination.BULK)
     }
@@ -494,6 +515,8 @@ fun QrSwiftApp(
                         onCloseOverlay = { activeOverlay = ActiveOverlayScreen.NONE },
                         onOpenSettings = openSettings,
                         onOpenAbout = openAbout,
+                        unreadNotificationCount = unreadNotificationCount,
+                        onOpenNotifications = openNotifications,
                         onCloseScanner = { navigateToDestination(QrSwiftDestination.HOME) },
                         onLoadInGenerator = loadInGenerator,
                         onShowMessage = showMessage,
@@ -501,11 +524,21 @@ fun QrSwiftApp(
                             activeOverlay = ActiveOverlayScreen.NONE
                             currentDestination = QrSwiftDestination.HOME
                             showMessage("Signed out. Guest mode is active.")
+                            notificationRepository.notify(
+                                NotificationCategory.ACCOUNT,
+                                "Signed out",
+                                "Guest mode is active. Bulk QR, Import/Export and Product Finder need you to sign in again."
+                            )
                         },
                         onAccountDeletedReset = {
                             activeOverlay = ActiveOverlayScreen.NONE
                             currentDestination = QrSwiftDestination.HOME
                             showMessage("Account deleted successfully.")
+                            notificationRepository.notify(
+                                NotificationCategory.ACCOUNT,
+                                "Account deleted",
+                                "Your QR Swift account was deleted. Local QR history on this device is unchanged."
+                            )
                         },
                         modifier = Modifier
                             .fillMaxSize()
@@ -567,6 +600,8 @@ fun QrSwiftApp(
                         onCloseOverlay = { activeOverlay = ActiveOverlayScreen.NONE },
                         onOpenSettings = openSettings,
                         onOpenAbout = openAbout,
+                        unreadNotificationCount = unreadNotificationCount,
+                        onOpenNotifications = openNotifications,
                         onCloseScanner = { navigateToDestination(QrSwiftDestination.HOME) },
                         onLoadInGenerator = loadInGenerator,
                         onShowMessage = showMessage,
@@ -574,11 +609,21 @@ fun QrSwiftApp(
                             activeOverlay = ActiveOverlayScreen.NONE
                             currentDestination = QrSwiftDestination.HOME
                             showMessage("Signed out. Guest mode is active.")
+                            notificationRepository.notify(
+                                NotificationCategory.ACCOUNT,
+                                "Signed out",
+                                "Guest mode is active. Bulk QR, Import/Export and Product Finder need you to sign in again."
+                            )
                         },
                         onAccountDeletedReset = {
                             activeOverlay = ActiveOverlayScreen.NONE
                             currentDestination = QrSwiftDestination.HOME
                             showMessage("Account deleted successfully.")
+                            notificationRepository.notify(
+                                NotificationCategory.ACCOUNT,
+                                "Account deleted",
+                                "Your QR Swift account was deleted. Local QR history on this device is unchanged."
+                            )
                         },
                         modifier = Modifier.fillMaxSize()
                     )
@@ -607,8 +652,49 @@ fun QrSwiftApp(
                     container.userPreferencesRepository.setSkipBulkDuplicates(enabled)
                 }
             },
+            onOpenNotificationSettings = {
+                showSettingsSheet = false
+                showNotificationSettings = true
+            },
             initialTab = settingsInitialTab,
             onDismiss = { showSettingsSheet = false }
+        )
+    }
+
+    if (showNotificationCenter) {
+        NotificationCenterSheet(
+            notifications = notificationItems,
+            onMarkRead = { id -> coroutineScope.launch { notificationRepository.markRead(id) } },
+            onMarkAllRead = { coroutineScope.launch { notificationRepository.markAllRead() } },
+            onDelete = { id -> coroutineScope.launch { notificationRepository.delete(id) } },
+            onClearAll = { coroutineScope.launch { notificationRepository.clearAll() } },
+            onOpenSettings = {
+                showNotificationCenter = false
+                showNotificationSettings = true
+            },
+            onDismiss = { showNotificationCenter = false }
+        )
+    }
+
+    if (showNotificationSettings) {
+        NotificationSettingsSheet(
+            settings = notificationSettings,
+            onEnabledChange = { enabled ->
+                coroutineScope.launch {
+                    container.userPreferencesRepository.setNotificationsEnabled(enabled)
+                }
+            },
+            onSystemNotificationsChange = { enabled ->
+                coroutineScope.launch {
+                    container.userPreferencesRepository.setSystemNotificationsEnabled(enabled)
+                }
+            },
+            onCategoryChange = { category, enabled ->
+                coroutineScope.launch {
+                    container.userPreferencesRepository.setNotificationCategoryEnabled(category, enabled)
+                }
+            },
+            onDismiss = { showNotificationSettings = false }
         )
     }
 }
@@ -639,6 +725,8 @@ private fun QrSwiftContentHost(
     onCloseOverlay: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit,
+    unreadNotificationCount: Int,
+    onOpenNotifications: () -> Unit,
     onCloseScanner: () -> Unit,
     onLoadInGenerator: (String) -> Unit,
     onShowMessage: (String) -> Unit,
@@ -764,7 +852,9 @@ private fun QrSwiftContentHost(
                 onOpenSettings = onOpenSettings,
                 onOpenAbout = onOpenAbout,
                 onLoadInGenerator = onLoadInGenerator,
-                onShowMessage = onShowMessage
+                onShowMessage = onShowMessage,
+                unreadNotificationCount = unreadNotificationCount,
+                onOpenNotifications = onOpenNotifications
             )
             QrSwiftDestination.GENERATE -> GeneratorScreen(
                 viewModel = generatorViewModel,
