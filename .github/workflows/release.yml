@@ -1,6 +1,7 @@
 name: QR Swift Publish Release
 
-# Push a tag such as v2.2.0 to publish an official GitHub Release.
+# Push a tag such as v2.2.0 to build the signed APK and create a DRAFT GitHub Release with it attached.
+# Then open the Releases page and press "Publish release" (publishing is what alerts installed users).
 # Installed QR Swift apps check the latest release once a day and show an
 # "update available" notification when its version is higher than theirs.
 on:
@@ -58,16 +59,24 @@ jobs:
           chmod +x ./gradlew
           ./gradlew assembleRelease
 
-      - name: Publish GitHub Release
+      - name: Create draft release with signed APK
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          # Immutable releases cannot receive files after they are published, so the APK is
+          # attached to a DRAFT. Review it in the Releases page, then press "Publish release".
           APK=$(ls app/build/outputs/apk/release/*.apk | head -n1)
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            # A release was already created in the GitHub UI: just attach the signed APK.
-            gh release upload "$GITHUB_REF_NAME" "$APK" --clobber
-          else
+          STATE=$(gh api "repos/${GITHUB_REPOSITORY}/releases" --paginate \
+            --jq ".[] | select(.tag_name==\"${GITHUB_REF_NAME}\") | .draft" | head -n1)
+          if [ -z "$STATE" ]; then
             gh release create "$GITHUB_REF_NAME" "$APK" \
+              --draft \
               --title "QR Swift ${GITHUB_REF_NAME#v}" \
               --generate-notes
+            echo "Draft release created. Open the Releases page and publish it."
+          elif [ "$STATE" = "true" ]; then
+            gh release upload "$GITHUB_REF_NAME" "$APK" --clobber
+            echo "APK attached to the existing draft. Open the Releases page and publish it."
+          else
+            echo "::notice::Release $GITHUB_REF_NAME is already published; files cannot be added to an immutable release. Skipping."
           fi
