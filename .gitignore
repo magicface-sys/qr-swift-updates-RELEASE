@@ -32,5 +32,6 @@ debug.keystore
 firebase-applet-config.json
 *-debug.log
 /app/release/
+/app/google-services.json
 *.apk
 *.aab
