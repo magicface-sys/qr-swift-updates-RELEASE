@@ -50,11 +50,18 @@ class FirebaseSecurityRegressionTest {
 
         val clients = json.getJSONArray("client")
         assertTrue(clients.length() >= 1)
-        val primaryClient = clients.getJSONObject(0)
-        val pkgName = primaryClient.getJSONObject("client_info")
-            .getJSONObject("android_client_info")
-            .getString("package_name")
-        assertEquals("com.aistudio.qrswift.kxvpqm", pkgName)
+        // google-services.json can list several apps; pick the one for this applicationId
+        // instead of assuming it is the first entry.
+        val expectedPackage = "com.aistudio.qrswift.kxvpqm"
+        val primaryClient = (0 until clients.length())
+            .map { clients.getJSONObject(it) }
+            .firstOrNull {
+                it.optJSONObject("client_info")
+                    ?.optJSONObject("android_client_info")
+                    ?.optString("package_name") == expectedPackage
+            }
+        assertNotNull("google-services.json must contain a client for $expectedPackage", primaryClient)
+        primaryClient!!
 
         // Verify both Android (type 1) and Web (type 3 -> default_web_client_id) OAuth clients exist
         val oauthClients = primaryClient.getJSONArray("oauth_client")

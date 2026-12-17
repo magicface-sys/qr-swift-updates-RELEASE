@@ -62,6 +62,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "$GITHUB_REF_NAME" app/build/outputs/apk/release/*.apk \
-            --title "QR Swift ${GITHUB_REF_NAME#v}" \
-            --generate-notes
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -n1)
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            # A release was already created in the GitHub UI: just attach the signed APK.
+            gh release upload "$GITHUB_REF_NAME" "$APK" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$APK" \
+              --title "QR Swift ${GITHUB_REF_NAME#v}" \
+              --generate-notes
+          fi
