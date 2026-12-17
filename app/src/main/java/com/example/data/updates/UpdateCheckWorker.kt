@@ -54,21 +54,26 @@ class UpdateCheckWorker(
 object UpdateScheduler {
     private const val UNIQUE_NAME = "qr_swift_update_check"
 
-    /** Schedules (or cancels) the daily release check. Safe to call repeatedly. */
+    /**
+     * Schedules (or cancels) the daily release check. Safe to call repeatedly.
+     * Never throws: a missing or uninitialised WorkManager (for example in unit tests) must not crash the app.
+     */
     fun sync(context: Context, enabled: Boolean) {
-        val workManager = WorkManager.getInstance(context)
-        if (!enabled) {
-            workManager.cancelUniqueWork(UNIQUE_NAME)
-            return
+        runCatching {
+            val workManager = WorkManager.getInstance(context)
+            if (!enabled) {
+                workManager.cancelUniqueWork(UNIQUE_NAME)
+                return@runCatching
+            }
+            val request = PeriodicWorkRequestBuilder<UpdateCheckWorker>(24, TimeUnit.HOURS)
+                .setConstraints(
+                    Constraints.Builder()
+                        .setRequiredNetworkType(NetworkType.CONNECTED)
+                        .setRequiresBatteryNotLow(true)
+                        .build()
+                )
+                .build()
+            workManager.enqueueUniquePeriodicWork(UNIQUE_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
         }
-        val request = PeriodicWorkRequestBuilder<UpdateCheckWorker>(24, TimeUnit.HOURS)
-            .setConstraints(
-                Constraints.Builder()
-                    .setRequiredNetworkType(NetworkType.CONNECTED)
-                    .setRequiresBatteryNotLow(true)
-                    .build()
-            )
-            .build()
-        workManager.enqueueUniquePeriodicWork(UNIQUE_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
     }
 }
