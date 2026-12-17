@@ -5,6 +5,7 @@ import com.example.data.auth.AuthRepository
 import com.example.data.auth.FirebaseAuthRepository
 import com.example.data.local.AppDatabase
 import com.example.data.local.HistoryRepository
+import com.example.data.ads.AdsManager
 import com.example.data.local.UserPreferencesRepository
 import com.example.data.notifications.AndroidNotificationManager
 import com.example.data.notifications.NotificationEventHandler
@@ -43,6 +44,7 @@ class QrSwiftContainer(
     val database: AppDatabase = AppDatabase.getInstance(application)
     val historyRepository: HistoryRepository = HistoryRepository(database.historyDao())
     val userPreferencesRepository: UserPreferencesRepository = UserPreferencesRepository(application)
+    val adsManager: AdsManager = AdsManager(application)
     val notificationRepository: NotificationRepository = NotificationRepository(
         notificationDao = database.notificationDao(),
         preferencesRepository = userPreferencesRepository

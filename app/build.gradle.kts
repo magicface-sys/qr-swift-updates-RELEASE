@@ -8,6 +8,18 @@ plugins {
   alias(libs.plugins.google.services)
 }
 
+// AdMob IDs. Release builds read real IDs from Gradle properties or environment variables
+// (ADMOB_APP_ID, ADMOB_REWARDED_ID, ADMOB_INTERSTITIAL_ID). Debug builds, and release builds
+// without them, use Google's official TEST IDs so you never click your own live ads.
+fun adMobId(name: String, testValue: String): String =
+  (findProperty(name) as String?)?.takeIf { it.isNotBlank() }
+    ?: System.getenv(name)?.takeIf { it.isNotBlank() }
+    ?: testValue
+
+val admobTestAppId = "ca-app-pub-3940256099942544~3347511713"
+val admobTestRewardedId = "ca-app-pub-3940256099942544/5224354917"
+val admobTestInterstitialId = "ca-app-pub-3940256099942544/1033173712"
+
 android {
   namespace = "com.example"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
@@ -42,6 +54,15 @@ android {
 
   buildTypes {
     release {
+      val appId = adMobId("ADMOB_APP_ID", admobTestAppId)
+      val rewardedId = adMobId("ADMOB_REWARDED_ID", admobTestRewardedId)
+      val interstitialId = adMobId("ADMOB_INTERSTITIAL_ID", admobTestInterstitialId)
+      if (appId == admobTestAppId) {
+        logger.warn("WARNING: release build is using AdMob TEST IDs (set ADMOB_APP_ID, ADMOB_REWARDED_ID, ADMOB_INTERSTITIAL_ID to earn revenue).")
+      }
+      manifestPlaceholders["admobAppId"] = appId
+      buildConfigField("String", "ADMOB_REWARDED_ID", "\"$rewardedId\"")
+      buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"$interstitialId\"")
       isCrunchPngs = false
       isMinifyEnabled = true
       isShrinkResources = true
@@ -51,6 +72,9 @@ android {
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
+      manifestPlaceholders["admobAppId"] = admobTestAppId
+      buildConfigField("String", "ADMOB_REWARDED_ID", "\"$admobTestRewardedId\"")
+      buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"$admobTestInterstitialId\"")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
@@ -127,6 +151,8 @@ dependencies {
   implementation(libs.androidx.credentials.play.services)
   implementation(libs.googleid)
   implementation(libs.play.services.auth)
+  implementation(libs.play.services.ads)
+  implementation(libs.ump.consent)
   // implementation(libs.firebase.appcheck.recaptcha)
   implementation(libs.firebase.appcheck.playintegrity)
   implementation(libs.firebase.appcheck.debug)
