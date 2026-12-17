@@ -79,6 +79,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.domain.qr.BulkEntry
 import com.example.domain.qr.BulkEntryError
+import com.example.QrSwiftApplication
+import com.example.data.ads.findHostActivity
 import com.example.ui.components.AndroidIntentHelper
 import com.example.ui.components.GroupedSurfaceCard
 import com.example.ui.components.IosSegmentedControl
@@ -112,16 +114,34 @@ fun BulkScreen(
 
     var showErrorsDialog by remember { mutableStateOf(false) }
 
+    // Bulk generation is unlocked by watching a rewarded video. If no ad is available the action
+    // simply runs, so a missing ad never blocks the user.
+    val adsManager = remember(context) {
+        (context.applicationContext as? QrSwiftApplication)?.container?.adsManager
+    }
+    val hostActivity = remember(context) { context.findHostActivity() }
+    val withRewardedAd: (() -> Unit) -> Unit = { action ->
+        if (adsManager == null || hostActivity == null) {
+            action()
+        } else {
+            adsManager.runWithRewardedAd(
+                activity = hostActivity,
+                onProceed = action,
+                onNotCompleted = { onShowMessage("Watch the full video to generate bulk QR codes.") }
+            )
+        }
+    }
+
     val txtImportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
-        if (uri != null) viewModel.importFromUri(context, uri, isCsv = false)
+        if (uri != null) withRewardedAd { viewModel.importFromUri(context, uri, isCsv = false) }
     }
 
     val csvImportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
-        if (uri != null) viewModel.importFromUri(context, uri, isCsv = true)
+        if (uri != null) withRewardedAd { viewModel.importFromUri(context, uri, isCsv = true) }
     }
 
     val saveZipLauncher = rememberLauncherForActivityResult(
@@ -269,7 +289,13 @@ fun BulkScreen(
                             arrayOf("text/csv", "text/comma-separated-values", "application/csv", "text/*")
                         )
                     },
-                    onGenerate = viewModel::generateFromManualInput,
+                    onGenerate = {
+                        if (uiState.rawInput.isBlank()) {
+                            viewModel.generateFromManualInput() // shows the "enter some text" hint, no ad
+                        } else {
+                            withRewardedAd { viewModel.generateFromManualInput() }
+                        }
+                    },
                     modifier = Modifier.weight(1f)
                 )
             } else {

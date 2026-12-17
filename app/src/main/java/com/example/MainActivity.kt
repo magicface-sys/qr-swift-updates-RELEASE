@@ -58,6 +58,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.auth.PendingFeatureIntent
+import com.example.data.ads.findHostActivity
 import com.example.data.firebase.configureAppCheck
 import com.example.data.notifications.AndroidNotificationManager
 import com.example.data.notifications.NotificationTarget
@@ -127,6 +128,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val container = (application as QrSwiftApplication).container
+
+        // Ask for ad consent where required (EEA/UK), then start AdMob. Never blocks the UI.
+        container.adsManager.initialize(this)
 
         setContent {
             val themeCustomization by container.userPreferencesRepository.themeCustomization
@@ -283,6 +287,25 @@ fun QrSwiftApp(
             notificationEventHandler = container.notificationEventHandler
         )
     )
+
+    // Pop-up (interstitial) ads: only at natural breaks, at most once every 2 minutes, never in the
+    // first minute after launch, and never on the camera scanner, bulk screen, sign-in or profile.
+    val adsManager = container.adsManager
+    val hostActivity = remember(context) { context.findHostActivity() }
+    var lastAdScreenKey by remember { mutableStateOf<Pair<QrSwiftDestination, ActiveOverlayScreen>?>(null) }
+    LaunchedEffect(currentDestination, activeOverlay) {
+        val previous = lastAdScreenKey
+        lastAdScreenKey = currentDestination to activeOverlay
+        if (previous == null || previous == lastAdScreenKey) return@LaunchedEffect
+        val calmScreen = activeOverlay == ActiveOverlayScreen.NONE &&
+            currentDestination != QrSwiftDestination.SCAN &&
+            currentDestination != QrSwiftDestination.BULK &&
+            !authState.showAuthGate &&
+            !authState.showProfileScreen
+        if (calmScreen && hostActivity != null) {
+            adsManager.maybeShowInterstitial(hostActivity)
+        }
+    }
 
     // Non-blocking silent session restore for returning Google users (never forces login)
     LaunchedEffect(Unit) {
@@ -737,6 +760,8 @@ fun QrSwiftApp(
         }
     }
 
+    val adPrivacyOptionsRequired by adsManager.privacyOptionsRequired.collectAsStateWithLifecycle()
+
     if (showSettingsSheet) {
         SettingsSheet(
             themeMode = themeCustomization.themeMode,
@@ -752,6 +777,11 @@ fun QrSwiftApp(
             onOpenCustomizeThemes = requestOpenCustomizeThemes,
             onOpenImportExport = requestOpenImportExport,
             onOpenNotifications = openNotificationSettings,
+            onOpenAdPrivacyOptions = if (adPrivacyOptionsRequired) {
+                { hostActivity?.let { adsManager.showPrivacyOptionsForm(it) } }
+            } else {
+                null
+            },
             skipBulkDuplicates = skipBulkDuplicates,
             onSkipBulkDuplicatesChanged = { enabled ->
                 coroutineScope.launch {

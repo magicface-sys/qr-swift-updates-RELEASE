@@ -92,6 +92,7 @@ fun SettingsSheet(
     onOpenCustomizeThemes: (() -> Unit)? = null,
     onOpenImportExport: (() -> Unit)? = null,
     onOpenNotifications: (() -> Unit)? = null,
+    onOpenAdPrivacyOptions: (() -> Unit)? = null,
     skipBulkDuplicates: Boolean = true,
     onSkipBulkDuplicatesChanged: ((Boolean) -> Unit)? = null,
     initialTab: SettingsTab = SettingsTab.APPEARANCE,
@@ -502,6 +503,24 @@ fun SettingsSheet(
                                 title = "Minimal Permissions",
                                 body = "Only Camera permission is requested for live scanning. Gallery scanning and exports use Android Photo Picker and SAF."
                             )
+                            HorizontalDivider(
+                                color = colors.border,
+                                modifier = Modifier.padding(vertical = 10.dp)
+                            )
+                            InfoBulletRow(
+                                icon = Icons.Outlined.Storage,
+                                title = "Ads",
+                                body = "QR Swift shows Google AdMob ads: a short video before bulk QR generation and occasional pop-up ads. Your scanned or generated QR content is never shared with advertisers."
+                            )
+                            if (onOpenAdPrivacyOptions != null) {
+                                Spacer(modifier = Modifier.height(10.dp))
+                                androidx.compose.material3.TextButton(
+                                    onClick = onOpenAdPrivacyOptions,
+                                    modifier = Modifier.testTag("settings_ad_privacy_options")
+                                ) {
+                                    Text("Ad privacy options")
+                                }
+                            }
                         }
                     }
 

@@ -40,6 +40,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.QrSwift.Splash">
 
+        <!-- AdMob app ID: injected per build type from app/build.gradle.kts (test ID unless configured) -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="${admobAppId}" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
