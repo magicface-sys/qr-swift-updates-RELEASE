@@ -51,6 +51,7 @@ jobs:
             echo "ERROR: Decoded google-services.json is empty." >&2
             exit 1
           fi
+          python3 scripts/validate_google_services_json.py app/google-services.json
 
       - name: Run Unit, Security & Auth Regression Tests
         run: |
