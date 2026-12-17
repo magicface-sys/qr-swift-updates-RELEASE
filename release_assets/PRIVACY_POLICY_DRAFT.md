@@ -33,9 +33,12 @@ If you use Product Finder, the barcode or product text you enter, or a reduced-s
 ### Google Sheets import / export
 If you connect Google Sheets, QR Swift requests access to your spreadsheets in your own Google account to create or update the sheet you choose. Data goes directly between your device and Google.
 
+### New-version check
+Unless you turn off "New app versions" in Notification settings, QR Swift asks GitHub (api.github.com) about once a day whether a newer official release exists. The request contains no account, device or scan data. As with any web request, GitHub can see your IP address. You can switch this off at any time in the app.
+
 ## 4. Services we rely on
 
-Firebase (Authentication, Firestore, App Check, AI Logic) and Google Play services, provided by Google. They process data under Google's own privacy policy. App Check helps verify that requests come from the genuine app.
+Firebase (Authentication, Firestore, App Check, AI Logic) and Google Play services, provided by Google, and GitHub for the optional new-version check. They process data under Google's own privacy policy. App Check helps verify that requests come from the genuine app.
 
 ## 5. What we do not do
 

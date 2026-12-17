@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.ImportExport
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PhotoLibrary
@@ -92,6 +93,7 @@ fun SettingsSheet(
     onOpenImportExport: (() -> Unit)? = null,
     skipBulkDuplicates: Boolean = true,
     onSkipBulkDuplicatesChanged: ((Boolean) -> Unit)? = null,
+    onOpenNotificationSettings: (() -> Unit)? = null,
     initialTab: SettingsTab = SettingsTab.APPEARANCE,
     onDismiss: () -> Unit
 ) {
@@ -378,6 +380,45 @@ fun SettingsSheet(
                                             checkedTrackColor = colors.accent
                                         ),
                                         modifier = Modifier.testTag("settings_skip_duplicates_switch")
+                                    )
+                                }
+                            }
+                        }
+
+                        if (onOpenNotificationSettings != null) {
+                            Premium3DCard(
+                                contentPadding = PaddingValues(16.dp),
+                                elevation = 4.dp,
+                                onClick = onOpenNotificationSettings,
+                                testTag = "settings_notifications_card"
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Notifications,
+                                        contentDescription = null,
+                                        tint = colors.accent,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Notifications",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = colors.textPrimary
+                                        )
+                                        Text(
+                                            text = "Choose which alerts reach your bell inbox and status bar.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = colors.textSecondary
+                                        )
+                                    }
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                                        contentDescription = null,
+                                        tint = colors.textMuted
                                     )
                                 }
                             }

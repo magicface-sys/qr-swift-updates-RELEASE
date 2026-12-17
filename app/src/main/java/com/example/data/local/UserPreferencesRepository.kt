@@ -7,6 +7,8 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.data.notifications.NotificationCategory
+import com.example.data.notifications.NotificationSettings
 import com.example.ui.theme.AccentScheme
 import com.example.ui.theme.InterfaceStyle
 import com.example.ui.theme.ThemeCustomization
@@ -34,6 +36,13 @@ class UserPreferencesRepository(private val context: Context) {
         val LAST_ENCRYPTED_BACKUP_TIME = stringPreferencesKey("last_encrypted_backup_time")
         val LAST_SPREADSHEET_ID = stringPreferencesKey("last_spreadsheet_id")
         val LAST_SPREADSHEET_URL = stringPreferencesKey("last_spreadsheet_url")
+        val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
+        val NOTIFICATIONS_SYSTEM_ENABLED = booleanPreferencesKey("notifications_system_enabled")
+        val LAST_NOTIFIED_RELEASE = stringPreferencesKey("last_notified_release_version")
+        val NOTIFICATIONS_WELCOME_SEEDED = booleanPreferencesKey("notifications_welcome_seeded")
+
+        fun categoryKey(category: NotificationCategory) =
+            booleanPreferencesKey("notif_category_${category.name.lowercase()}")
     }
 
     val themeMode: Flow<ThemeMode> = context.qrSwiftDataStore.data.map { prefs ->
@@ -82,6 +91,43 @@ class UserPreferencesRepository(private val context: Context) {
 
     val lastSpreadsheetUrl: Flow<String?> = context.qrSwiftDataStore.data.map { prefs ->
         prefs[Keys.LAST_SPREADSHEET_URL]
+    }
+
+    val notificationSettings: Flow<NotificationSettings> = context.qrSwiftDataStore.data.map { prefs ->
+        NotificationSettings(
+            enabled = prefs[Keys.NOTIFICATIONS_ENABLED] ?: true,
+            showSystemNotifications = prefs[Keys.NOTIFICATIONS_SYSTEM_ENABLED] ?: false,
+            enabledCategories = NotificationCategory.entries
+                .filter { prefs[Keys.categoryKey(it)] ?: true }
+                .toSet()
+        )
+    }
+
+    suspend fun setNotificationsEnabled(enabled: Boolean) {
+        context.qrSwiftDataStore.edit { prefs -> prefs[Keys.NOTIFICATIONS_ENABLED] = enabled }
+    }
+
+    suspend fun setSystemNotificationsEnabled(enabled: Boolean) {
+        context.qrSwiftDataStore.edit { prefs -> prefs[Keys.NOTIFICATIONS_SYSTEM_ENABLED] = enabled }
+    }
+
+    suspend fun setNotificationCategoryEnabled(category: NotificationCategory, enabled: Boolean) {
+        context.qrSwiftDataStore.edit { prefs -> prefs[Keys.categoryKey(category)] = enabled }
+    }
+
+    suspend fun getLastNotifiedReleaseVersion(): String? =
+        runCatching { context.qrSwiftDataStore.data.first()[Keys.LAST_NOTIFIED_RELEASE] }.getOrNull()
+
+    suspend fun setLastNotifiedReleaseVersion(version: String) {
+        context.qrSwiftDataStore.edit { prefs -> prefs[Keys.LAST_NOTIFIED_RELEASE] = version }
+    }
+
+    suspend fun hasSeededWelcomeNotification(): Boolean =
+        runCatching { context.qrSwiftDataStore.data.first()[Keys.NOTIFICATIONS_WELCOME_SEEDED] }
+            .getOrNull() ?: false
+
+    suspend fun markWelcomeNotificationSeeded() {
+        context.qrSwiftDataStore.edit { prefs -> prefs[Keys.NOTIFICATIONS_WELCOME_SEEDED] = true }
     }
 
     /**

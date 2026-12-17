@@ -79,6 +79,7 @@ import com.example.ui.components.VibrantFeatureTile
 import com.example.ui.components.atmosphericBackdrop
 import com.example.ui.generator.GeneratorMode
 import com.example.ui.history.HistoryViewModel
+import com.example.ui.notifications.NotificationBellButton
 import com.example.ui.theme.FeatureCoralEnd
 import com.example.ui.theme.FeatureCoralStart
 import com.example.ui.theme.FeatureSkyEnd
@@ -110,7 +111,9 @@ fun HomeScreen(
     onOpenAbout: () -> Unit,
     onLoadInGenerator: (String) -> Unit,
     onShowMessage: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    unreadNotificationCount: Int = 0,
+    onOpenNotifications: () -> Unit = {}
 ) {
     val colors = QrSwiftTokens.colors
     val historyState by historyViewModel.uiState.collectAsStateWithLifecycle()
@@ -154,63 +157,72 @@ fun HomeScreen(
                     icon = if (isGuest) Icons.Outlined.Shield else Icons.Outlined.VerifiedUser
                 )
 
-                Surface(
-                    shape = CircleShape,
-                    color = colors.elevatedSurface,
-                    border = BorderStroke(
-                        width = 2.dp,
-                        color = if (isGuest) colors.borderStrong else colors.accent.copy(alpha = 0.75f)
-                    ),
-                    modifier = Modifier
-                        .size(44.dp)
-                        .shadow(
-                            elevation = 8.dp,
-                            shape = CircleShape,
-                            ambientColor = colors.ambientShadow,
-                            spotColor = colors.accentShadow,
-                            clip = false
-                        )
-                        .clip(CircleShape)
-                        .clickable(onClick = onOpenProfileOrSignIn)
-                        .testTag("home_account_button")
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        if (authUser != null && !authUser.photoUrl.isNullOrBlank()) {
-                            AsyncImage(
-                                model = authUser.photoUrl,
-                                contentDescription = stringResource(R.string.profile_title),
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .clip(CircleShape)
+                    NotificationBellButton(
+                        unreadCount = unreadNotificationCount,
+                        onClick = onOpenNotifications
+                    )
+                    Surface(
+                        shape = CircleShape,
+                        color = colors.elevatedSurface,
+                        border = BorderStroke(
+                            width = 2.dp,
+                            color = if (isGuest) colors.borderStrong else colors.accent.copy(alpha = 0.75f)
+                        ),
+                        modifier = Modifier
+                            .size(44.dp)
+                            .shadow(
+                                elevation = 8.dp,
+                                shape = CircleShape,
+                                ambientColor = colors.ambientShadow,
+                                spotColor = colors.accentShadow,
+                                clip = false
                             )
-                        } else if (authUser != null) {
-                            val initials = remember(authUser.displayName) {
-                                authUser.displayName.split(" ")
-                                    .mapNotNull { it.firstOrNull()?.uppercaseChar() }
-                                    .take(2)
-                                    .joinToString("")
-                                    .ifEmpty { "QR" }
-                            }
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(Brush.verticalGradient(listOf(colors.primaryButtonTop, colors.primaryButtonBg)))
-                            ) {
-                                Text(
-                                    text = initials,
-                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                    color = PureWhite
+                            .clip(CircleShape)
+                            .clickable(onClick = onOpenProfileOrSignIn)
+                            .testTag("home_account_button")
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            if (authUser != null && !authUser.photoUrl.isNullOrBlank()) {
+                                AsyncImage(
+                                    model = authUser.photoUrl,
+                                    contentDescription = stringResource(R.string.profile_title),
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(CircleShape)
+                                )
+                            } else if (authUser != null) {
+                                val initials = remember(authUser.displayName) {
+                                    authUser.displayName.split(" ")
+                                        .mapNotNull { it.firstOrNull()?.uppercaseChar() }
+                                        .take(2)
+                                        .joinToString("")
+                                        .ifEmpty { "QR" }
+                                }
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(Brush.verticalGradient(listOf(colors.primaryButtonTop, colors.primaryButtonBg)))
+                                ) {
+                                    Text(
+                                        text = initials,
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                        color = PureWhite
+                                    )
+                                }
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Outlined.Person,
+                                    contentDescription = stringResource(R.string.auth_welcome_title),
+                                    tint = colors.accent,
+                                    modifier = Modifier.size(22.dp)
                                 )
                             }
-                        } else {
-                            Icon(
-                                imageVector = Icons.Outlined.Person,
-                                contentDescription = stringResource(R.string.auth_welcome_title),
-                                tint = colors.accent,
-                                modifier = Modifier.size(22.dp)
-                            )
                         }
                     }
                 }
