@@ -55,7 +55,9 @@ fun ThemeCustomizationScreen(
     accountEmail: String?,
     onCustomizationChanged: (ThemeCustomization) -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onBackgroundPicked: (android.net.Uri) -> Unit = {},
+    onRemoveBackground: () -> Unit = {}
 ) {
     val colors = QrSwiftTokens.colors
 
@@ -371,6 +373,13 @@ fun ThemeCustomizationScreen(
                     }
                 }
             }
+
+            AppearanceExtrasCards(
+                customization = customization,
+                onCustomizationChanged = onCustomizationChanged,
+                onBackgroundPicked = onBackgroundPicked,
+                onRemoveBackground = onRemoveBackground
+            )
 
             if (!accountEmail.isNullOrBlank()) {
                 Text(

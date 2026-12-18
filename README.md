@@ -10,6 +10,12 @@ Android QR studio built with Kotlin and Jetpack Compose: generate, scan, bulk-ex
 - **History:** local Room database.
 - **Optional online features:** Google sign-in with cloud theme profile, Product Finder (Firebase AI Logic), Google Sheets import/export.
 
+## Appearance (v2.3.0)
+
+Settings > Customize Themes now also lets users pick a **font**, scale **text size** (85-130%) and set a
+**custom background image** (with an adjustable dim overlay). These three are device-local: the image is copied
+(downsampled to 1600px) into app-private storage, never uploaded, and the choices are preserved across Google sign-in.
+
 ## Build
 Requires JDK 17+ and the Android SDK.
 

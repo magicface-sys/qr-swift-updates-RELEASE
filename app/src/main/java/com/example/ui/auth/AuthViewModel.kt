@@ -363,7 +363,13 @@ class AuthViewModel(
             .getOrDefault(ThemeCustomization())
         val result = authRepository.loadOrCreateUserProfile(user, localTheme)
         result.onSuccess { profile ->
-            val cloudTheme = profile.toThemeCustomization()
+            // Font, text size and wallpaper are device-local; keep them across the cloud overwrite.
+            val cloudTheme = profile.toThemeCustomization().copy(
+                fontStyle = localTheme.fontStyle,
+                textScalePercent = localTheme.textScalePercent,
+                backgroundImageVersion = localTheme.backgroundImageVersion,
+                backgroundDimPercent = localTheme.backgroundDimPercent
+            )
             preferencesRepository.saveThemeCustomization(cloudTheme)
             _uiState.update { state ->
                 state.copy(

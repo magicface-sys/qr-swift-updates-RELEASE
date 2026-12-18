@@ -40,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -84,6 +85,7 @@ import com.example.ui.scanner.ScannerScreen
 import com.example.ui.scanner.ScannerViewModel
 import com.example.ui.settings.SettingsSheet
 import com.example.ui.settings.SettingsTab
+import com.example.ui.theme.AppWallpaper
 import com.example.ui.theme.QrSwiftTheme
 import com.example.ui.theme.QrSwiftTokens
 import com.example.ui.theme.ThemeCustomization
@@ -160,15 +162,25 @@ class MainActivity : ComponentActivity() {
             QrSwiftTheme(
                 themeMode = themeCustomization.themeMode,
                 accentScheme = themeCustomization.accentScheme,
-                interfaceStyle = themeCustomization.interfaceStyle
+                interfaceStyle = themeCustomization.interfaceStyle,
+                fontStyle = themeCustomization.fontStyle,
+                textScalePercent = themeCustomization.textScalePercent,
+                hasBackgroundImage = themeCustomization.hasBackgroundImage
             ) {
-                QrSwiftApp(
-                    container = container,
-                    themeCustomization = themeCustomization,
-                    skipBulkDuplicates = skipBulkDuplicates,
-                    pendingNotificationLaunch = pendingNotificationLaunch,
-                    onConsumeNotificationLaunch = { notificationLaunchFlow.value = null }
-                )
+                Box(modifier = Modifier.fillMaxSize()) {
+                    AppWallpaper(
+                        store = container.backgroundImageStore,
+                        customization = themeCustomization,
+                        isDark = isDark
+                    )
+                    QrSwiftApp(
+                        container = container,
+                        themeCustomization = themeCustomization,
+                        skipBulkDuplicates = skipBulkDuplicates,
+                        pendingNotificationLaunch = pendingNotificationLaunch,
+                        onConsumeNotificationLaunch = { notificationLaunchFlow.value = null }
+                    )
+                }
             }
         }
     }
@@ -594,7 +606,7 @@ fun QrSwiftApp(
                 }
                 VerticalDivider(color = colors.border)
                 Scaffold(
-                    containerColor = colors.canvasBackground,
+                    containerColor = if (colors.hasBackgroundImage) Color.Transparent else colors.canvasBackground,
                     snackbarHost = {
                         SnackbarHost(hostState = snackbarHostState) { data ->
                             Snackbar(
@@ -659,7 +671,7 @@ fun QrSwiftApp(
             }
         } else {
             Scaffold(
-                containerColor = colors.canvasBackground,
+                containerColor = if (colors.hasBackgroundImage) Color.Transparent else colors.canvasBackground,
                 snackbarHost = {
                     SnackbarHost(hostState = snackbarHostState) { data ->
                         Snackbar(
@@ -682,7 +694,7 @@ fun QrSwiftApp(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(colors.canvasBackground)
+                        .background(if (colors.hasBackgroundImage) Color.Transparent else colors.canvasBackground)
                         .padding(bottom = innerPadding.calculateBottomPadding())
                         .statusBarsPadding()
                 ) {
@@ -818,6 +830,7 @@ private fun QrSwiftContentHost(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
 
     // 1. Dedicated Auth Gate screen when explicitly opened OR when unauthenticated user attempts restricted screen
     // Note: WEBSITE_STUDIO and NOTIFICATION_SETTINGS are intentionally accessible in Guest Mode!
@@ -942,7 +955,31 @@ private fun QrSwiftContentHost(
                     isSyncing = authState.isSyncingTheme,
                     accountEmail = authState.user?.email,
                     onCustomizationChanged = { updated ->
-                        authViewModel.saveThemeCustomization(updated, syncToCloud = true)
+                        // Only account-level fields go to the cloud; font/size/wallpaper are device-local.
+                        val accountFieldsChanged = updated.themeMode != themeCustomization.themeMode ||
+                            updated.accentScheme != themeCustomization.accentScheme ||
+                            updated.interfaceStyle != themeCustomization.interfaceStyle
+                        authViewModel.saveThemeCustomization(updated, syncToCloud = accountFieldsChanged)
+                    },
+                    onBackgroundPicked = { uri ->
+                        coroutineScope.launch {
+                            val version = container.backgroundImageStore.import(uri)
+                            if (version != null) {
+                                authViewModel.saveThemeCustomization(
+                                    themeCustomization.copy(backgroundImageVersion = version),
+                                    syncToCloud = false
+                                )
+                            }
+                        }
+                    },
+                    onRemoveBackground = {
+                        coroutineScope.launch {
+                            container.backgroundImageStore.clear()
+                            authViewModel.saveThemeCustomization(
+                                themeCustomization.copy(backgroundImageVersion = 0L),
+                                syncToCloud = false
+                            )
+                        }
                     },
                     onBack = onCloseOverlay,
                     modifier = modifier

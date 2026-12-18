@@ -4,6 +4,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 
 /**
@@ -111,3 +112,50 @@ val QrSwiftTypography = Typography(
         letterSpacing = 0.15.sp
     )
 )
+
+fun AppFontStyle.toFontFamily(): FontFamily = when (this) {
+    AppFontStyle.DEFAULT -> FontFamily.SansSerif
+    AppFontStyle.SERIF -> FontFamily.Serif
+    AppFontStyle.MONOSPACE -> FontFamily.Monospace
+    AppFontStyle.CURSIVE -> FontFamily.Cursive
+    AppFontStyle.CONDENSED -> QrSwiftCondensed
+}
+
+private val QrSwiftCondensed: FontFamily by lazy {
+    runCatching {
+        FontFamily(android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.NORMAL))
+    }.getOrDefault(FontFamily.SansSerif)
+}
+
+fun clampTextScale(percent: Int): Int = percent.coerceIn(TEXT_SCALE_MIN, TEXT_SCALE_MAX)
+
+private fun TextStyle.restyled(family: FontFamily, scale: Float): TextStyle = copy(
+    fontFamily = family,
+    fontSize = if (fontSize.isSpecified) fontSize * scale else fontSize,
+    lineHeight = if (lineHeight.isSpecified) lineHeight * scale else lineHeight
+)
+
+/** App typography with the chosen font family and a text-size multiplier applied to every style. */
+fun qrSwiftTypography(fontStyle: AppFontStyle, scalePercent: Int): Typography {
+    val family = fontStyle.toFontFamily()
+    val scale = clampTextScale(scalePercent) / 100f
+    if (fontStyle == AppFontStyle.DEFAULT && scale == 1f) return QrSwiftTypography
+    val t = QrSwiftTypography
+    return t.copy(
+        displayLarge = t.displayLarge.restyled(family, scale),
+        displayMedium = t.displayMedium.restyled(family, scale),
+        displaySmall = t.displaySmall.restyled(family, scale),
+        headlineLarge = t.headlineLarge.restyled(family, scale),
+        headlineMedium = t.headlineMedium.restyled(family, scale),
+        headlineSmall = t.headlineSmall.restyled(family, scale),
+        titleLarge = t.titleLarge.restyled(family, scale),
+        titleMedium = t.titleMedium.restyled(family, scale),
+        titleSmall = t.titleSmall.restyled(family, scale),
+        bodyLarge = t.bodyLarge.restyled(family, scale),
+        bodyMedium = t.bodyMedium.restyled(family, scale),
+        bodySmall = t.bodySmall.restyled(family, scale),
+        labelLarge = t.labelLarge.restyled(family, scale),
+        labelMedium = t.labelMedium.restyled(family, scale),
+        labelSmall = t.labelSmall.restyled(family, scale)
+    )
+}

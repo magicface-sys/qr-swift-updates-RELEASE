@@ -66,7 +66,10 @@ import com.example.ui.theme.QrSwiftTokens
  * Lightweight native atmospheric backdrop matching the deep midnight-indigo radial glow
  * in Dark Mode and soft airy cool-indigo canvas in Light Mode.
  */
-fun Modifier.atmosphericBackdrop(colors: QrSwiftExtendedColors): Modifier = drawBehind {
+fun Modifier.atmosphericBackdrop(colors: QrSwiftExtendedColors): Modifier = if (colors.hasBackgroundImage) {
+    // A custom wallpaper is drawn behind the whole app; do not paint over it.
+    this
+} else drawBehind {
     drawRect(
         brush = Brush.verticalGradient(
             colors = listOf(colors.canvasBackground, colors.canvasBottom)
