@@ -6,12 +6,17 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.data.notifications.NotificationCategory
 import com.example.data.notifications.NotificationLockScreenPrivacy
 import com.example.data.notifications.NotificationPreferences
 import com.example.ui.theme.AccentScheme
+import com.example.ui.theme.AppFontStyle
+import com.example.ui.theme.BG_DIM_DEFAULT
+import com.example.ui.theme.TEXT_SCALE_DEFAULT
+import com.example.ui.theme.clampTextScale
 import com.example.ui.theme.InterfaceStyle
 import com.example.ui.theme.ThemeCustomization
 import com.example.ui.theme.ThemeMode
@@ -30,6 +35,10 @@ class UserPreferencesRepository(private val context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val ACCENT_SCHEME = stringPreferencesKey("accent_scheme")
         val INTERFACE_STYLE = stringPreferencesKey("interface_style")
+        val FONT_STYLE = stringPreferencesKey("font_style")
+        val TEXT_SCALE_PERCENT = intPreferencesKey("text_scale_percent")
+        val BACKGROUND_IMAGE_VERSION = longPreferencesKey("background_image_version")
+        val BACKGROUND_DIM_PERCENT = intPreferencesKey("background_dim_percent")
         val SKIP_BULK_DUPLICATES = booleanPreferencesKey("skip_bulk_duplicates")
         val VISUAL_SEARCH_UPLOAD_CONSENT = booleanPreferencesKey("visual_search_upload_consent")
         val INSTALLATION_DEVICE_ID = stringPreferencesKey("installation_device_id")
@@ -69,7 +78,11 @@ class UserPreferencesRepository(private val context: Context) {
         ThemeCustomization(
             themeMode = ThemeMode.fromNameOrDefault(prefs[Keys.THEME_MODE]),
             accentScheme = AccentScheme.fromNameOrDefault(prefs[Keys.ACCENT_SCHEME]),
-            interfaceStyle = InterfaceStyle.fromNameOrDefault(prefs[Keys.INTERFACE_STYLE])
+            interfaceStyle = InterfaceStyle.fromNameOrDefault(prefs[Keys.INTERFACE_STYLE]),
+            fontStyle = AppFontStyle.fromNameOrDefault(prefs[Keys.FONT_STYLE]),
+            textScalePercent = clampTextScale(prefs[Keys.TEXT_SCALE_PERCENT] ?: TEXT_SCALE_DEFAULT),
+            backgroundImageVersion = prefs[Keys.BACKGROUND_IMAGE_VERSION] ?: 0L,
+            backgroundDimPercent = (prefs[Keys.BACKGROUND_DIM_PERCENT] ?: BG_DIM_DEFAULT).coerceIn(0, 80)
         )
     }
 
@@ -163,6 +176,10 @@ class UserPreferencesRepository(private val context: Context) {
             prefs[Keys.THEME_MODE] = customization.themeMode.name
             prefs[Keys.ACCENT_SCHEME] = customization.accentScheme.name
             prefs[Keys.INTERFACE_STYLE] = customization.interfaceStyle.name
+            prefs[Keys.FONT_STYLE] = customization.fontStyle.name
+            prefs[Keys.TEXT_SCALE_PERCENT] = clampTextScale(customization.textScalePercent)
+            prefs[Keys.BACKGROUND_IMAGE_VERSION] = customization.backgroundImageVersion
+            prefs[Keys.BACKGROUND_DIM_PERCENT] = customization.backgroundDimPercent.coerceIn(0, 80)
         }
     }
 
@@ -170,6 +187,8 @@ class UserPreferencesRepository(private val context: Context) {
         context.qrSwiftDataStore.edit { prefs ->
             prefs[Keys.ACCENT_SCHEME] = AccentScheme.ELECTRIC_INDIGO.name
             prefs[Keys.INTERFACE_STYLE] = InterfaceStyle.BALANCED_3D.name
+            prefs[Keys.FONT_STYLE] = AppFontStyle.DEFAULT.name
+            prefs[Keys.TEXT_SCALE_PERCENT] = TEXT_SCALE_DEFAULT
         }
     }
 

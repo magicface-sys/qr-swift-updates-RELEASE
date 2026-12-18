@@ -9,6 +9,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -138,12 +139,42 @@ enum class InterfaceStyle(
     }
 }
 
+enum class AppFontStyle(val displayName: String, val sample: String) {
+    DEFAULT("Default", "Clean modern sans"),
+    SERIF("Serif", "Classic editorial serif"),
+    MONOSPACE("Monospace", "Fixed-width code style"),
+    CURSIVE("Handwriting", "Friendly handwritten feel"),
+    CONDENSED("Condensed", "Compact and space-saving");
+
+    companion object {
+        fun fromNameOrDefault(raw: String?): AppFontStyle =
+            entries.firstOrNull { it.name == raw } ?: DEFAULT
+    }
+}
+
+const val TEXT_SCALE_MIN = 85
+const val TEXT_SCALE_MAX = 130
+const val TEXT_SCALE_DEFAULT = 100
+const val BG_DIM_DEFAULT = 40
+
+/**
+ * Appearance options. The first three are synced to the user's account; the font,
+ * text size and background image options are device-local (an image cannot follow
+ * the account to another phone).
+ */
 @Immutable
 data class ThemeCustomization(
     val themeMode: ThemeMode = ThemeMode.DARK,
     val accentScheme: AccentScheme = AccentScheme.ELECTRIC_INDIGO,
-    val interfaceStyle: InterfaceStyle = InterfaceStyle.BALANCED_3D
-)
+    val interfaceStyle: InterfaceStyle = InterfaceStyle.BALANCED_3D,
+    val fontStyle: AppFontStyle = AppFontStyle.DEFAULT,
+    val textScalePercent: Int = TEXT_SCALE_DEFAULT,
+    /** 0 = no custom background; otherwise a version stamp of the saved image. */
+    val backgroundImageVersion: Long = 0L,
+    val backgroundDimPercent: Int = BG_DIM_DEFAULT
+) {
+    val hasBackgroundImage: Boolean get() = backgroundImageVersion != 0L
+}
 
 @Immutable
 data class QrSwiftExtendedColors(
@@ -195,7 +226,9 @@ data class QrSwiftExtendedColors(
     val highlightEdge: Color,
     val ambientShadow: Color,
     val spotShadow: Color,
-    val accentShadow: Color
+    val accentShadow: Color,
+    /** True when a custom wallpaper is drawn behind the app; page canvases must not paint over it. */
+    val hasBackgroundImage: Boolean = false
 )
 
 private fun buildExtendedColors(
@@ -344,6 +377,9 @@ fun QrSwiftTheme(
     themeMode: ThemeMode = ThemeMode.DARK,
     accentScheme: AccentScheme = AccentScheme.ELECTRIC_INDIGO,
     interfaceStyle: InterfaceStyle = InterfaceStyle.BALANCED_3D,
+    fontStyle: AppFontStyle = AppFontStyle.DEFAULT,
+    textScalePercent: Int = TEXT_SCALE_DEFAULT,
+    hasBackgroundImage: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val darkTheme = when (themeMode) {
@@ -356,7 +392,10 @@ fun QrSwiftTheme(
         isDark = darkTheme,
         accentScheme = accentScheme,
         interfaceStyle = interfaceStyle
-    )
+    ).copy(hasBackgroundImage = hasBackgroundImage)
+    val typography = remember(fontStyle, textScalePercent) {
+        qrSwiftTypography(fontStyle, textScalePercent)
+    }
 
     val colorScheme = if (darkTheme) {
         darkColorScheme(
@@ -423,7 +462,7 @@ fun QrSwiftTheme(
     CompositionLocalProvider(LocalQrSwiftColors provides extendedColors) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = QrSwiftTypography,
+            typography = typography,
             shapes = QrSwiftShapes,
             content = content
         )

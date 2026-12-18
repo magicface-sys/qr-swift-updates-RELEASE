@@ -43,6 +43,8 @@ class QrSwiftContainer(
     val database: AppDatabase = AppDatabase.getInstance(application)
     val historyRepository: HistoryRepository = HistoryRepository(database.historyDao())
     val userPreferencesRepository: UserPreferencesRepository = UserPreferencesRepository(application)
+    val backgroundImageStore: com.example.data.appearance.BackgroundImageStore =
+        com.example.data.appearance.BackgroundImageStore(application)
     val notificationRepository: NotificationRepository = NotificationRepository(
         notificationDao = database.notificationDao(),
         preferencesRepository = userPreferencesRepository
