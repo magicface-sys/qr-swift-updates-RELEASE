@@ -29,6 +29,7 @@ object ContainerIdParser {
     const val MAX_IDS = 2000
 
     private const val MIN_LENGTH = 5
+    private const val MIN_HYPHENATED_LENGTH = 8
     private const val MAX_LENGTH = 40
 
     private val unicodeDashes = Regex("[\u2010\u2011\u2012\u2013\u2014\u2015\u2212\uFE63\uFF0D]")
@@ -67,7 +68,9 @@ object ContainerIdParser {
                 } else {
                     seen.add(token)
                 }
-            } else if (token.all { it.isLetterOrDigit() || it == '-' } && token.length >= 6) {
+            } else if (token.all { it.isLetterOrDigit() || it == '-' } && token.length >= 10 &&
+                (token.contains('-') || token.any { it.isLetter() })
+            ) {
                 rejected.add(token)
             }
         }
@@ -81,7 +84,10 @@ object ContainerIdParser {
 
     fun isContainerId(token: String): Boolean {
         if (token.length !in MIN_LENGTH..MAX_LENGTH) return false
-        return hyphenated.matches(token) || iso6346.matches(token)
+        if (iso6346.matches(token)) return true
+        if (!hyphenated.matches(token)) return false
+        // Rack/bin labels such as "Z-16-A-15" are made only of tiny segments; real IDs have at least one longer part.
+        return token.length >= MIN_HYPHENATED_LENGTH && token.split('-').any { it.length >= 3 }
     }
 
     /** True for a well-formed ISO 6346 number whose check digit matches. */

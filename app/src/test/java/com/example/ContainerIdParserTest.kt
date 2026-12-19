@@ -84,6 +84,44 @@ class ContainerIdParserTest {
     }
 
     @Test
+    fun readsHandheldScreenshotListWithNamesAndRackLabels() {
+        // Text as OCR returns it for the "Unscanned Containers" screen: ID, then "NAME | rack" rows.
+        val ocr = """
+            9:51 PM
+            UID 20071800 JID 13242921690
+            Unscanned Containers
+            GM26-BL-BC-G8371
+            MANJU PRABHA |
+            Z-16-A-15
+            GP25-DL-BC-A0645
+            SATYAM | Z-16-A-15
+            GP25-DL-BC-B0270
+            MUSKAN | Z-16-A-15
+            GP25-ND-BC-A3681
+            MUSKAN | Z-16-A-15
+            TMP-2185598608-FMCG-A
+            -093406-10
+            Muneesh | Z-16-A-15
+            TMP-2185598608-FMCG-A
+            -093406-15
+            REPORT
+        """.trimIndent()
+        val r = ContainerIdParser.parse(ocr)
+        assertEquals(
+            listOf(
+                "GM26-BL-BC-G8371",
+                "GP25-DL-BC-A0645",
+                "GP25-DL-BC-B0270",
+                "GP25-ND-BC-A3681",
+                "TMP-2185598608-FMCG-A-093406-10",
+                "TMP-2185598608-FMCG-A-093406-15"
+            ),
+            r.ids
+        )
+        assertTrue(r.rejected.isEmpty())
+    }
+
+    @Test
     fun contrastWarnsForLowContrastAndInvertedColours() {
         assertTrue(QrContrast.isScannable(0xFF000000.toInt(), 0xFFFFFFFF.toInt()))
         assertFalse(QrContrast.isScannable(0xFFCCCCCC.toInt(), 0xFFFFFFFF.toInt()))
