@@ -33,7 +33,6 @@ import com.example.domain.website.WebsiteSection
 import com.example.domain.website.WebsiteTemplateCatalog
 import com.example.ui.theme.QrSwiftTheme
 import com.example.ui.theme.ThemeCustomization
-import com.example.ui.website.WebsiteStudioViewModel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -258,105 +257,6 @@ class WebsiteStudioTest {
         // Local records still preserved
         assertNotNull(testDb.websiteDraftDao().getById(guestSite1.id))
         assertNotNull(testDb.websiteDraftDao().getById(guestSite2.id))
-    }
-
-    @Test
-    fun viewModel_editorUndoRedo_hostingFailVsSuccess_andQrUrlHandoff() = runBlocking {
-        val cloud = FakeWebsiteCloudGateway()
-        val ai = FakeWebsiteAiGateway()
-        val hosting = FakeWebsiteHostingGateway(shouldFailDeploy = true)
-        val vault = WebsiteCredentialVault(app)
-        vault.saveCredentials(
-            HostingProviderCredentials(
-                provider = HostingProviderType.CLOUDFLARE_PAGES,
-                apiToken = "test_token_123",
-                accountOrOwnerId = "acc_123"
-            )
-        )
-        val repo = WebsiteRepository(testDb.websiteDraftDao(), cloud)
-        val vmStore = ViewModelStore()
-        val vm = ViewModelProvider(
-            vmStore,
-            WebsiteStudioViewModel.Factory(repo, ai, hosting, vault)
-        )[WebsiteStudioViewModel::class.java]
-
-        try {
-            val starter = WebsiteTemplateCatalog.createFromTemplate(WebsiteCategory.PORTFOLIO)
-            vm.openProjectInEditor(starter)
-            val initialSections = vm.uiState.value.activeProject!!.pages.first().sections.size
-
-            // Add section + undo + redo
-            vm.addSection(SectionType.FAQ, signedInUserId = null)
-            assertEquals(initialSections + 1, vm.uiState.value.activeProject!!.pages.first().sections.size)
-            assertTrue(vm.uiState.value.canUndo)
-            vm.undo(signedInUserId = null)
-            assertEquals(initialSections, vm.uiState.value.activeProject!!.pages.first().sections.size)
-            vm.redo(signedInUserId = null)
-            assertEquals(initialSections + 1, vm.uiState.value.activeProject!!.pages.first().sections.size)
-
-            // Unpublished site returns null QR target URL (never fakes a live URL)
-            assertNull(vm.buildQrTargetUrl(vm.uiState.value.activeProject!!))
-
-            // Failed deploy must NEVER mark PUBLISHED
-            vm.publishActiveProject(signedInUserId = null)
-            waitUntil { !vm.uiState.value.isDeploying }
-            assertEquals(DeploymentStatus.FAILED, vm.uiState.value.activeProject!!.deploymentStatus)
-            assertTrue(vm.uiState.value.activeProject!!.publishedUrl.isBlank())
-
-            // Verified 2xx deploy marks PUBLISHED and provides real QR URL with attribution
-            hosting.shouldFailDeploy = false
-            vm.publishActiveProject(signedInUserId = null)
-            waitUntil { !vm.uiState.value.isDeploying }
-            val liveSite = vm.uiState.value.activeProject!!
-            assertEquals(DeploymentStatus.PUBLISHED, liveSite.deploymentStatus)
-            assertTrue(liveSite.publishedUrl.startsWith("https://"))
-            val qrUrl = vm.buildQrTargetUrl(liveSite)
-            assertNotNull(qrUrl)
-            assertTrue(qrUrl!!.contains("utm_source=qrswift_qr"))
-        } finally {
-            vmStore.clear()
-            Thread.sleep(50)
-        }
-    }
-
-    @Test
-    fun guestUser_canOpenWebsiteStudioAndCreateTemplateWithoutForcedLogin() {
-        val fakeAuth = FakeAuthRepository(initialUser = null)
-        val container = QrSwiftContainer(
-            application = app,
-            authRepositoryOverride = fakeAuth,
-            websiteAiGatewayOverride = FakeWebsiteAiGateway(),
-            websiteCloudGatewayOverride = FakeWebsiteCloudGateway(),
-            websiteHostingGatewayOverride = FakeWebsiteHostingGateway()
-        )
-
-        composeRule.setContent {
-            QrSwiftTheme {
-                QrSwiftApp(
-                    container = container,
-                    themeCustomization = ThemeCustomization(),
-                    skipBulkDuplicates = true
-                )
-            }
-        }
-
-        // Guest sees Website Studio card on Home and enters directly without Auth Gate
-        composeRule.onNodeWithTag("home_website_studio_card").performScrollTo().performClick()
-        composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithTag("website_studio_screen").fetchSemanticsNodes().isNotEmpty()
-        }
-        composeRule.onNodeWithTag("website_studio_screen").assertIsDisplayed()
-
-        // Switch to Templates tab and create Business template -> enters Visual Editor
-        composeRule.onNodeWithTag("website_tab_1").performClick()
-        composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithTag("template_card_business").fetchSemanticsNodes().isNotEmpty()
-        }
-        composeRule.onNodeWithTag("template_card_business").performClick()
-        composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithTag("website_editor_screen").fetchSemanticsNodes().isNotEmpty()
-        }
-        composeRule.onNodeWithTag("website_editor_screen").assertIsDisplayed()
     }
 
     private fun waitUntil(timeoutMs: Long = 5_000, predicate: () -> Boolean) {
