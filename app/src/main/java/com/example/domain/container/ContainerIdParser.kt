@@ -39,6 +39,8 @@ object ContainerIdParser {
     private val separators = Regex("[\\s,;|]+")
     private val edgeJunk = Regex("^[^A-Za-z0-9]+|[^A-Za-z0-9]+$")
     private val hyphenated = Regex("^[A-Z0-9]+(?:-[A-Z0-9]+)+$")
+    /** Warehouse bin/rack addresses such as Z-16-A-15, I-01-A-1, F-19-C-1: never containers. */
+    private val binLocation = Regex("^[A-Z]-[0-9]{1,3}-[A-Z]-[0-9]{1,3}$")
     private val iso6346 = Regex("^[A-Z]{3}[UJZR][0-9]{7}$")
 
     /** Rejoins IDs that were split across lines or spaced out around hyphens. */
@@ -85,7 +87,7 @@ object ContainerIdParser {
     fun isContainerId(token: String): Boolean {
         if (token.length !in MIN_LENGTH..MAX_LENGTH) return false
         if (iso6346.matches(token)) return true
-        if (!hyphenated.matches(token)) return false
+        if (!hyphenated.matches(token) || binLocation.matches(token)) return false
         // Rack/bin labels such as "Z-16-A-15" are made only of tiny segments; real IDs have at least one longer part.
         return token.length >= MIN_HYPHENATED_LENGTH && token.split('-').any { it.length >= 3 }
     }

@@ -122,6 +122,14 @@ class ContainerIdParserTest {
     }
 
     @Test
+    fun binLocationAddressesAreNeverContainers() {
+        val bins = listOf("Z-16-A-15", "I-01-A-1", "F-19-C-1", "H-01-A-1", "G-30-E-1", "J-23-D-2", "X-18-F-2", "Y-16-C-5")
+        val r = ContainerIdParser.parse(bins.joinToString("\n") + "\nGP25-DL-BC-A0645")
+        assertEquals(listOf("GP25-DL-BC-A0645"), r.ids)
+        bins.forEach { assertFalse(ContainerIdParser.isContainerId(it)) }
+    }
+
+    @Test
     fun contrastWarnsForLowContrastAndInvertedColours() {
         assertTrue(QrContrast.isScannable(0xFF000000.toInt(), 0xFFFFFFFF.toInt()))
         assertFalse(QrContrast.isScannable(0xFFCCCCCC.toInt(), 0xFFFFFFFF.toInt()))
