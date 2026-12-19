@@ -8,6 +8,12 @@
         name="bulk_exports"
         path="bulk_exports/" />
     <cache-path
+        name="container_exports"
+        path="container_exports/" />
+    <cache-path
+        name="container_capture"
+        path="container_capture/" />
+    <cache-path
         name="lens_temp"
         path="lens_temp/" />
     <cache-path

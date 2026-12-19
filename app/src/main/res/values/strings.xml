@@ -190,6 +190,8 @@
     <string name="profile_shortcut_sheets_subtitle">Export account summary &amp; QR records to Sheets</string>
 
     <!-- AI Website Studio -->
+    <string name="generate_container_title">Generate Container</string>
+    <string name="generate_container_subtitle">Photo or text of container IDs to 500+ custom QR codes at once</string>
     <string name="website_studio_title">AI Website Studio</string>
     <string name="website_studio_subtitle">AI builder, 21 templates, visual editor, free hosting &amp; QR links</string>
     <string name="website_studio_cta">Open Website Studio</string>

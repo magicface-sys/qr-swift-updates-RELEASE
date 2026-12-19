@@ -16,6 +16,15 @@ Settings > Customize Themes now also lets users pick a **font**, scale **text si
 **custom background image** (with an adjustable dim overlay). These three are device-local: the image is copied
 (downsampled to 1600px) into app-private storage, never uploaded, and the choices are preserved across Google sign-in.
 
+## Generate Container (v2.4.0)
+
+Home > **Generate Container** turns container IDs into QR codes, 500+ at a time (up to 2,000).
+- Input: photos (gallery or camera, read on-device with ML Kit OCR, nothing is uploaded) or pasted/typed text.
+- IDs split over two lines are rejoined, e.g. `TMP-2185598608-FMCG-A` + `-093406-13` becomes `TMP-2185598608-FMCG-A-093406-13`.
+- Supports hyphenated references (`GP25-GU-BC-E4758`) and ISO 6346 numbers (check digit verified).
+- Customise colours, dot style, error correction, size, margin and an optional ID caption under each QR.
+- Export as a ZIP of PNGs, a printable A4 PDF sheet, or share the ZIP.
+
 ## Build
 Requires JDK 17+ and the Android SDK.
 
