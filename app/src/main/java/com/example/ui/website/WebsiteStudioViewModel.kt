@@ -1040,7 +1040,7 @@ class WebsiteStudioViewModel(
         SectionType.FOOTER -> WebsiteSection(
             type = type,
             heading = brandName,
-            body = "© $brandName • Built with QR Swift AI Website Studio"
+            body = "© $brandName • Built with Switz AI Website Studio"
         )
     }
 

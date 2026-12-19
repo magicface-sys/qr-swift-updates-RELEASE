@@ -296,7 +296,7 @@ class FirebaseAuthRepository(
             val snapshot = docRef.get().await()
             if (!snapshot.exists()) {
                 val authUser = auth.currentUser?.toAuthUser()
-                    ?: AuthUser(uid = uid, displayName = "QR Swift User")
+                    ?: AuthUser(uid = uid, displayName = "Switz User")
                 loadOrCreateUserProfile(authUser, theme).getOrThrow()
             } else {
                 docRef.update(
@@ -350,13 +350,13 @@ class FirebaseAuthRepository(
 
     private fun sanitizeDisplayName(raw: String): String {
         val trimmed = raw.trim().take(MAX_DISPLAY_NAME_LEN)
-        return trimmed.ifEmpty { "QR Swift User" }
+        return trimmed.ifEmpty { "Switz User" }
     }
 
     private fun FirebaseUser.toAuthUser(): AuthUser {
         val resolvedName = displayName?.trim()?.takeIf { it.isNotEmpty() }
             ?: email?.substringBefore('@')?.takeIf { it.isNotBlank() }
-            ?: "QR Swift User"
+            ?: "Switz User"
         return AuthUser(
             uid = uid,
             displayName = resolvedName,

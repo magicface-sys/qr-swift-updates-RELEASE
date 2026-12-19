@@ -69,7 +69,7 @@ class GoogleSheetsRepository(
                 listOf("Accent Scheme", request.themeCustomization.accentScheme.displayName, isoNow),
                 listOf("Interface Style", request.themeCustomization.interfaceStyle.displayName, isoNow),
                 listOf("Saved QR Count", request.qrRecords.size.toString(), isoNow),
-                listOf("App Version", "QR Swift v${BuildConfig.VERSION_NAME}", isoNow)
+                listOf("App Version", "Switz v${BuildConfig.VERSION_NAME}", isoNow)
             )
             return sanitizeRows(rawRows)
         }
@@ -166,7 +166,7 @@ class GoogleSheetsRepository(
             if (existingId == null) {
                 val title = request.newSpreadsheetTitle.trim().take(100).ifBlank {
                     val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())
-                    "QR Swift Export ($stamp)"
+                    "Switz Export ($stamp)"
                 }
                 val (createdId, createdUrl) = createSpreadsheet(
                     accessToken = accessToken,

@@ -1,4 +1,4 @@
-# QR Swift
+# Switz
 
 Android QR studio built with Kotlin and Jetpack Compose: generate, scan, bulk-export and check QR codes.
 
@@ -16,6 +16,15 @@ Settings > Customize Themes now also lets users pick a **font**, scale **text si
 **custom background image** (with an adjustable dim overlay). These three are device-local: the image is copied
 (downsampled to 1600px) into app-private storage, never uploaded, and the choices are preserved across Google sign-in.
 
+## Generate Container (v2.4.0)
+
+Home > **Generate Container** turns container IDs into QR codes, 500+ at a time (up to 2,000).
+- Input: photos (gallery or camera, read on-device with ML Kit OCR, nothing is uploaded) or pasted/typed text.
+- IDs split over two lines are rejoined, e.g. `TMP-2185598608-FMCG-A` + `-093406-13` becomes `TMP-2185598608-FMCG-A-093406-13`.
+- Supports hyphenated references (`GP25-GU-BC-E4758`) and ISO 6346 numbers (check digit verified).
+- Customise colours, dot style, error correction, size, margin and an optional ID caption under each QR.
+- Export as a ZIP of PNGs, a printable A4 PDF sheet, or share the ZIP.
+
 ## Build
 Requires JDK 17+ and the Android SDK.
 
@@ -32,7 +41,7 @@ Release builds need `KEYSTORE_PATH`, `STORE_PASSWORD`, `KEY_PASSWORD` and `app/g
 ## Publishing an update (and alerting users)
 1. Bump `versionCode` and `versionName` in `app/build.gradle.kts`, merge to `main`.
 2. Push a matching tag: `git tag v2.2.0 && git push origin v2.2.0`. `.github/workflows/release.yml` builds the signed APK and creates a **draft** GitHub Release with it attached. Releases are immutable, so check the draft and then press **Publish release** (files cannot be added after publishing).
-3. Installed apps check `releases/latest` about once a day (WorkManager, `data/updates/`) and show a "QR Swift X is available" notification in the bell inbox and, if enabled, the status bar. Tapping it opens the release page. Pre-releases and drafts are ignored. Users can turn this off under Settings > Notifications > New app versions.
+3. Installed apps check `releases/latest` about once a day (WorkManager, `data/updates/`) and show a "Switz X is available" notification in the bell inbox and, if enabled, the status bar. Tapping it opens the release page. Pre-releases and drafts are ignored. Users can turn this off under Settings > Notifications > New app versions.
 
 ## Firebase
 Security rules are in `firestore.rules` (default deny, owner-only, validated schemas). Rules tests: `firestore.test.js` (run with the Firebase emulator). Enforce App Check for Firestore and AI Logic in the Firebase console and set a production `recaptcha_site_key`.

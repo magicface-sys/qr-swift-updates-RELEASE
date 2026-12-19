@@ -238,7 +238,7 @@ object AiSafetyGuard {
     fun sanitizeAssistantOutput(reply: String): String {
         val redacted = redactSensitiveSecrets(reply)
         return if (REQUEST_FOR_SECRETS_IN_RESPONSE.containsMatchIn(redacted)) {
-            redacted + "\n\n[Security Notice: QR Swift AI assistants will never ask for your password, OTP, API key, or recovery key. Do not share them here.]"
+            redacted + "\n\n[Security Notice: Switz AI assistants will never ask for your password, OTP, API key, or recovery key. Do not share them here.]"
         } else {
             redacted
         }

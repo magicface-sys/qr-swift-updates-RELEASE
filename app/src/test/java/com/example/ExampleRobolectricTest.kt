@@ -17,10 +17,10 @@ import org.robolectric.annotation.Config
 class ExampleRobolectricTest {
 
     @Test
-    fun `app name matches QR Swift branding`() {
+    fun `app name matches Switz branding`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val appName = context.getString(R.string.app_name)
-        assertEquals("QR Swift", appName)
+        assertEquals("Switz", appName)
     }
 
     @Test

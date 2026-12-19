@@ -113,6 +113,7 @@ fun HomeScreen(
     onOpenHistory: () -> Unit,
     onOpenProductFinder: (launchCamera: Boolean) -> Unit,
     onOpenWebsiteStudio: () -> Unit,
+    onOpenGenerateContainer: () -> Unit,
     onOpenImportExport: () -> Unit,
     onOpenCustomizeThemes: () -> Unit,
     onOpenProfileOrSignIn: () -> Unit,
@@ -324,6 +325,9 @@ fun HomeScreen(
                 isGuest = isGuest,
                 onOpenWebsiteStudio = onOpenWebsiteStudio
             )
+
+            // B1b. Generate Container Card (Guest Mode & Account Mode)
+            GenerateContainerHomeCard(onOpen = onOpenGenerateContainer)
 
             // B2. Product Finder & Scan to Select Card (Login-Required — Lock badge shown for Guests)
             ProductFinderHomeCard(
@@ -973,6 +977,53 @@ private fun QuickAccessTile(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+        }
+    }
+}
+
+@Composable
+private fun GenerateContainerHomeCard(onOpen: () -> Unit) {
+    val colors = QrSwiftTokens.colors
+    Premium3DCard(
+        cornerRadius = 20.dp,
+        elevation = 6.dp,
+        contentPadding = PaddingValues(16.dp),
+        onClick = onOpen,
+        testTag = "home_generate_container_card"
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Brush.verticalGradient(listOf(FeatureVioletStart, FeatureSkyEnd)))
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.QrCode2,
+                    contentDescription = stringResource(R.string.generate_container_title),
+                    tint = PureWhite,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.generate_container_title),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = colors.textPrimary
+                )
+                Text(
+                    text = stringResource(R.string.generate_container_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }

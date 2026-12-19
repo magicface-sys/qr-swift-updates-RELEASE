@@ -1347,7 +1347,7 @@ private fun VisualSearchConsentDialog(
             ) {
                 Text(
                     text = if (isGoogleLensHandoff) {
-                        "This temporarily shares a single compressed copy of the product photo with the Google Lens app installed on your device. QR Swift removes the temporary handoff file automatically."
+                        "This temporarily shares a single compressed copy of the product photo with the Google Lens app installed on your device. Switz removes the temporary handoff file automatically."
                     } else {
                         stringResource(R.string.product_consent_body)
                     },

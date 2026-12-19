@@ -41,7 +41,7 @@ class UpdateCheckWorker(
             ?: "A new official update is out. Tap to see what's new."
 
         val saved = notifications.recordNotification(
-            title = "QR Swift ${release.version} is available",
+            title = "Switz ${release.version} is available",
             message = highlight,
             type = NotificationType.TIPS_APP_UPDATE,
             navigationTarget = NotificationTarget.NOTIFICATION_SETTINGS,

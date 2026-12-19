@@ -388,10 +388,10 @@ fun WebsitePublishAndQrPanel(
             }
         }
 
-        // 2. Deep QR Swift Ecosystem Integration
+        // 2. Deep Switz Ecosystem Integration
         item {
             Premium3DCard(cornerRadius = 18.dp, elevation = 5.dp, contentPadding = PaddingValues(14.dp)) {
-                Text("QR Swift Integration", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = colors.textPrimary)
+                Text("Switz Integration", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = colors.textPrimary)
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "Generate scannable QR codes for your live website or create a bulk QR pack for every page (with QR visit attribution tags).",

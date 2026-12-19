@@ -86,7 +86,7 @@ data class GeneratedRecoveryCodeSet(
 )
 
 /**
- * Zero-Knowledge Cryptographic Engine for QR Swift 2.0.0.
+ * Zero-Knowledge Cryptographic Engine for Switz 2.0.0.
  *
  * Security Guarantees:
  * - AES-256-GCM authenticated encryption (12-byte SecureRandom IV, 128-bit GCM auth tag).

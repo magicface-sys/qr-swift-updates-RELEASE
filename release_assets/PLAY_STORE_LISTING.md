@@ -1,4 +1,4 @@
-# QR Swift — Google Play Store Release & Listing Kit
+# Switz — Google Play Store Release & Listing Kit
 
 > **Note:** Developer-owned account details, legal URLs, and keystore credentials are intentionally marked as `[DEVELOPER_INPUT_REQUIRED]` so no false company data is invented.
 
@@ -8,7 +8,7 @@
 
 | Field | Value |
 | --- | --- |
-| **App Name** | QR Swift |
+| **App Name** | Switz |
 | **Developer** | MUNESH |
 | **Support Email** | `muviz@hotmail.com` |
 | **Application ID** | `com.aistudio.qrswift.kxvpqm` *(update to your own reverse-domain ID before first Play Console upload if desired)* |
@@ -24,13 +24,13 @@
 ## 2. Store Listing Copy
 
 ### App Title (8 / 30 characters)
-`QR Swift`
+`Switz`
 
 ### Short Description (78 / 80 characters)
 `Fast QR generator, scanner & bulk studio with link-safety checks. Works offline.`
 
 ### Full Description
-QR Swift, developed by MUNESH, is a fast, privacy-first QR code studio designed for everyday speed and professional bulk workflows. The core features work fully offline; optional online features are clearly labelled and only run when you choose them.
+Switz, developed by MUNESH, is a fast, privacy-first QR code studio designed for everyday speed and professional bulk workflows. The core features work fully offline; optional online features are clearly labelled and only run when you choose them.
 
 **Private by Design**
 - QR generation, scanning, bulk export and history run locally on your device.
@@ -77,7 +77,7 @@ QR Swift, developed by MUNESH, is a fast, privacy-first QR code studio designed 
 
 ## 4. Data Safety Declaration Guidance
 
-QR Swift declares the `INTERNET` permission and uses Firebase (Authentication, Firestore, App Check, AI Logic), Google Sign-In and the Google Sheets API. **Do not answer "No data collected".** Review each item against the final build and your Firebase configuration before submitting:
+Switz declares the `INTERNET` permission and uses Firebase (Authentication, Firestore, App Check, AI Logic), Google Sign-In and the Google Sheets API. **Do not answer "No data collected".** Review each item against the final build and your Firebase configuration before submitting:
 
 | Data | Collected? | Purpose | Notes |
 | --- | --- | --- | --- |

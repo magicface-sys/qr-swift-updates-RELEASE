@@ -46,7 +46,7 @@ data class DataExportArtifact(
 )
 
 /**
- * Pure-Kotlin high-accuracy Import & Export manager for QR Swift v2.0.0.
+ * Pure-Kotlin high-accuracy Import & Export manager for Switz v2.0.0.
  * Supports RFC 4180 CSV (UTF-8 BOM), native OpenXML Excel (.xlsx) read & write,
  * TXT import, vector A4 PDF export, and high-res PNG ZIP archive export.
  */
@@ -521,7 +521,7 @@ class QrDataTransferManager(
         private const val WORKBOOK_XML = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
   <sheets>
-    <sheet name="QR Swift Data" sheetId="1" r:id="rId1"/>
+    <sheet name="Switz Data" sheetId="1" r:id="rId1"/>
   </sheets>
 </workbook>"""
 

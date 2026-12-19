@@ -415,7 +415,7 @@ class HostingOrchestrator(
             logs += "Creating public GitHub repository '$repo'"
             val createRepoBody = JSONObject()
                 .put("name", repo)
-                .put("description", "Static website generated with QR Swift AI Website Studio")
+                .put("description", "Static website generated with Switz AI Website Studio")
                 .put("private", false)
                 .put("auto_init", true)
                 .toString()
@@ -576,7 +576,7 @@ class HostingOrchestrator(
         }
         val encoded = Base64.encodeToString(content.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
         val bodyJson = JSONObject()
-            .put("message", "Update $path via QR Swift Website Studio")
+            .put("message", "Update $path via Switz Website Studio")
             .put("content", encoded)
             .apply { if (existingSha.isNotBlank()) put("sha", existingSha) }
         val putReq = Request.Builder()

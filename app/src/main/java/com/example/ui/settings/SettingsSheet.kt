@@ -126,7 +126,7 @@ fun SettingsSheet(
                         color = colors.textPrimary
                     )
                     Text(
-                        text = "QR Swift v${BuildConfig.VERSION_NAME} • ${stringResource(R.string.release_label_major)}",
+                        text = "Switz v${BuildConfig.VERSION_NAME} • ${stringResource(R.string.release_label_major)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary
                     )
@@ -582,7 +582,7 @@ fun SettingsSheet(
                                     .clickable {
                                         val mailIntent = Intent(Intent.ACTION_SENDTO).apply {
                                             data = Uri.parse("mailto:$supportEmail")
-                                            putExtra(Intent.EXTRA_SUBJECT, "QR Swift Support")
+                                            putExtra(Intent.EXTRA_SUBJECT, "Switz Support")
                                         }
                                         val launched = runCatching {
                                             context.startActivity(mailIntent)

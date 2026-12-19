@@ -321,7 +321,7 @@ fun QrResultSheet(
                     icon = Icons.Outlined.ContentCopy,
                     style = Premium3DButtonStyle.PRIMARY,
                     onClick = {
-                        if (AndroidIntentHelper.copyTextToClipboard(context, "QR Swift", content)) {
+                        if (AndroidIntentHelper.copyTextToClipboard(context, "Switz", content)) {
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             onFeedbackMessage(context.getString(R.string.generator_copied))
                         }

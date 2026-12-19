@@ -68,6 +68,8 @@ import com.example.ui.auth.AuthViewModel
 import com.example.ui.auth.UserProfileScreen
 import com.example.ui.bulk.BulkScreen
 import com.example.ui.bulk.BulkViewModel
+import com.example.ui.container.ContainerScreen
+import com.example.ui.container.ContainerViewModel
 import com.example.ui.components.Premium3DBottomBar
 import com.example.ui.generator.GeneratorMode
 import com.example.ui.generator.GeneratorScreen
@@ -102,6 +104,7 @@ import kotlinx.coroutines.launch
 private enum class ActiveOverlayScreen {
     NONE,
     WEBSITE_STUDIO,
+    GENERATE_CONTAINER,
     PRODUCT_FINDER,
     IMPORT_EXPORT,
     CUSTOMIZE_THEMES,
@@ -264,6 +267,12 @@ fun QrSwiftApp(
             notificationEventHandler = container.notificationEventHandler
         )
     )
+    val containerViewModel: ContainerViewModel = viewModel(
+        factory = ContainerViewModel.Factory(
+            application = context.applicationContext as android.app.Application,
+            qrEngine = container.qrCodeEngine
+        )
+    )
     val historyViewModel: HistoryViewModel = viewModel(
         factory = HistoryViewModel.Factory(
             historyRepository = container.historyRepository
@@ -332,6 +341,7 @@ fun QrSwiftApp(
         if (!authState.isSignedIn) {
             if (activeOverlay != ActiveOverlayScreen.NONE &&
                 activeOverlay != ActiveOverlayScreen.WEBSITE_STUDIO &&
+            activeOverlay != ActiveOverlayScreen.GENERATE_CONTAINER &&
                 activeOverlay != ActiveOverlayScreen.NOTIFICATION_SETTINGS
             ) {
                 activeOverlay = ActiveOverlayScreen.NONE
@@ -439,6 +449,14 @@ fun QrSwiftApp(
             authViewModel.dismissAuthGate()
             authViewModel.closeProfileScreen()
             activeOverlay = ActiveOverlayScreen.WEBSITE_STUDIO
+        }
+    }
+
+    val openGenerateContainer: () -> Unit = remember(authViewModel) {
+        {
+            authViewModel.dismissAuthGate()
+            authViewModel.closeProfileScreen()
+            activeOverlay = ActiveOverlayScreen.GENERATE_CONTAINER
         }
     }
 
@@ -633,6 +651,7 @@ fun QrSwiftApp(
                         productFinderViewModel = productFinderViewModel,
                         importExportViewModel = importExportViewModel,
                         websiteStudioViewModel = websiteStudioViewModel,
+                        containerViewModel = containerViewModel,
                         notificationViewModel = notificationViewModel,
                         unreadNotificationBadge = notificationState.badgeLabel,
                         container = container,
@@ -642,6 +661,7 @@ fun QrSwiftApp(
                         onOpenHistory = { navigateToDestination(QrSwiftDestination.HISTORY) },
                         onOpenProductFinder = requestOpenProductFinder,
                         onOpenWebsiteStudio = openWebsiteStudio,
+                        onOpenGenerateContainer = openGenerateContainer,
                         onOpenImportExport = requestOpenImportExport,
                         onOpenGoogleSheets = requestOpenGoogleSheets,
                         onOpenCustomizeThemes = requestOpenCustomizeThemes,
@@ -712,6 +732,7 @@ fun QrSwiftApp(
                         productFinderViewModel = productFinderViewModel,
                         importExportViewModel = importExportViewModel,
                         websiteStudioViewModel = websiteStudioViewModel,
+                        containerViewModel = containerViewModel,
                         notificationViewModel = notificationViewModel,
                         unreadNotificationBadge = notificationState.badgeLabel,
                         container = container,
@@ -721,6 +742,7 @@ fun QrSwiftApp(
                         onOpenHistory = { navigateToDestination(QrSwiftDestination.HISTORY) },
                         onOpenProductFinder = requestOpenProductFinder,
                         onOpenWebsiteStudio = openWebsiteStudio,
+                        onOpenGenerateContainer = openGenerateContainer,
                         onOpenImportExport = requestOpenImportExport,
                         onOpenGoogleSheets = requestOpenGoogleSheets,
                         onOpenCustomizeThemes = requestOpenCustomizeThemes,
@@ -805,6 +827,7 @@ private fun QrSwiftContentHost(
     productFinderViewModel: ProductFinderViewModel,
     importExportViewModel: ImportExportViewModel,
     websiteStudioViewModel: WebsiteStudioViewModel,
+    containerViewModel: ContainerViewModel,
     notificationViewModel: NotificationViewModel,
     unreadNotificationBadge: String?,
     container: QrSwiftContainer,
@@ -814,6 +837,7 @@ private fun QrSwiftContentHost(
     onOpenHistory: () -> Unit,
     onOpenProductFinder: (Boolean) -> Unit,
     onOpenWebsiteStudio: () -> Unit,
+    onOpenGenerateContainer: () -> Unit,
     onOpenImportExport: () -> Unit,
     onOpenGoogleSheets: () -> Unit,
     onOpenCustomizeThemes: () -> Unit,
@@ -896,6 +920,17 @@ private fun QrSwiftContentHost(
             onOpenSignIn = { authViewModel.openProfileOrSignIn() },
             onCreateQrForUrl = onLoadInGenerator,
             onCreateBulkQrForUrls = onLoadBulkUrls,
+            onShowMessage = onShowMessage,
+            modifier = modifier
+        )
+        return
+    }
+
+    // 2B2. Generate Container Overlay (available to both Guests and Signed-In Users)
+    if (activeOverlay == ActiveOverlayScreen.GENERATE_CONTAINER) {
+        ContainerScreen(
+            viewModel = containerViewModel,
+            onBack = onCloseOverlay,
             onShowMessage = onShowMessage,
             modifier = modifier
         )
@@ -987,6 +1022,7 @@ private fun QrSwiftContentHost(
                 return
             }
             ActiveOverlayScreen.WEBSITE_STUDIO,
+            ActiveOverlayScreen.GENERATE_CONTAINER,
             ActiveOverlayScreen.NOTIFICATION_SETTINGS,
             ActiveOverlayScreen.NONE -> Unit
         }
@@ -1009,6 +1045,7 @@ private fun QrSwiftContentHost(
                 onOpenHistory = onOpenHistory,
                 onOpenProductFinder = onOpenProductFinder,
                 onOpenWebsiteStudio = onOpenWebsiteStudio,
+                onOpenGenerateContainer = onOpenGenerateContainer,
                 onOpenImportExport = onOpenImportExport,
                 onOpenCustomizeThemes = onOpenCustomizeThemes,
                 onOpenProfileOrSignIn = { authViewModel.openProfileOrSignIn() },
