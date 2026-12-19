@@ -1,4 +1,4 @@
-# Privacy Policy — QR Swift (Draft)
+# Privacy Policy — Switz (Draft)
 
 > **Draft for the developer to review before publishing.** Replace the bracketed placeholders, host this page at a public URL, and have it checked against the final build and applicable law (for example India's DPDP Act and GDPR if you serve those users). This is not legal advice.
 
@@ -10,7 +10,7 @@
 
 ## 1. Overview
 
-QR Swift is a QR code generator, scanner and bulk-export tool for Android. Its core features work entirely on your device. A few optional features connect to online services. They run only if you choose to use them, and this policy explains what each one sends.
+Switz is a QR code generator, scanner and bulk-export tool for Android. Its core features work entirely on your device. A few optional features connect to online services. They run only if you choose to use them, and this policy explains what each one sends.
 
 ## 2. What stays on your device
 
@@ -31,10 +31,10 @@ You can delete your account in the app. This deletes your profile document and y
 If you use Product Finder, the barcode or product text you enter, or a reduced-size image you choose to analyse, is sent to Google's AI service (via Firebase AI Logic) and to public product-catalog websites to identify the product. Images are sent only after you give explicit consent in the app.
 
 ### Google Sheets import / export
-If you connect Google Sheets, QR Swift requests access to your spreadsheets in your own Google account to create or update the sheet you choose. Data goes directly between your device and Google.
+If you connect Google Sheets, Switz requests access to your spreadsheets in your own Google account to create or update the sheet you choose. Data goes directly between your device and Google.
 
 ### New-version check
-Unless you turn off "New app versions" in Notification settings, QR Swift asks GitHub (api.github.com) about once a day whether a newer official release exists. The request contains no account, device or scan data. As with any web request, GitHub can see your IP address. You can switch this off at any time in the app.
+Unless you turn off "New app versions" in Notification settings, Switz asks GitHub (api.github.com) about once a day whether a newer official release exists. The request contains no account, device or scan data. As with any web request, GitHub can see your IP address. You can switch this off at any time in the app.
 
 ## 4. Services we rely on
 
@@ -46,7 +46,7 @@ We do not sell your data, show ads, or use third-party advertising or analytics 
 
 ## 6. Links in QR codes
 
-QR Swift never opens a link automatically. If you tap "Open Link" and confirm, your browser opens the URL independently of QR Swift.
+Switz never opens a link automatically. If you tap "Open Link" and confirm, your browser opens the URL independently of Switz.
 
 ## 7. Retention and deletion
 
@@ -54,7 +54,7 @@ Local data is kept until you delete it or uninstall the app. Your cloud profile 
 
 ## 8. Children's privacy
 
-QR Swift is not directed at children under 13, and we do not knowingly collect their personal information.
+Switz is not directed at children under 13, and we do not knowingly collect their personal information.
 
 ## 9. Changes to this policy
 

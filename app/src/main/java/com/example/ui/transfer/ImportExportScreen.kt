@@ -550,7 +550,7 @@ fun ImportExportScreen(
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = "All imports and exports process locally on your device. QR Swift never uploads your personal QR history to the cloud without consent.",
+                        text = "All imports and exports process locally on your device. Switz never uploads your personal QR history to the cloud without consent.",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary
                     )

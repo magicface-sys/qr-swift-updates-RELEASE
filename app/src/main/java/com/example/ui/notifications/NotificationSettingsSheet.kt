@@ -69,7 +69,7 @@ fun NotificationSettingsSheet(
             permissionHint = null
             onSystemNotificationsChange(true)
         } else {
-            permissionHint = "Android blocked the permission. Allow notifications for QR Swift in system settings to use this."
+            permissionHint = "Android blocked the permission. Allow notifications for Switz in system settings to use this."
         }
     }
 
@@ -83,7 +83,7 @@ fun NotificationSettingsSheet(
         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
-            permissionHint = "Notifications are turned off for QR Swift in system settings."
+            permissionHint = "Notifications are turned off for Switz in system settings."
         }
     }
 

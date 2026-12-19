@@ -69,7 +69,7 @@ class QrExportManager(
 
     /**
      * Saves a single QR Bitmap as PNG.
-     * On API 29+, writes directly to MediaStore Pictures/QR Swift with zero storage permissions.
+     * On API 29+, writes directly to MediaStore Pictures/Switz with zero storage permissions.
      * On API 24-28, writes to app-private external Pictures directory without requiring WRITE_EXTERNAL_STORAGE.
      */
     suspend fun saveSinglePngToGallery(
@@ -87,7 +87,7 @@ class QrExportManager(
                     put(MediaStore.Images.Media.MIME_TYPE, "image/png")
                     put(
                         MediaStore.Images.Media.RELATIVE_PATH,
-                        "${Environment.DIRECTORY_PICTURES}/QR Swift"
+                        "${Environment.DIRECTORY_PICTURES}/Switz"
                     )
                     put(MediaStore.Images.Media.IS_PENDING, 1)
                 }
@@ -110,7 +110,7 @@ class QrExportManager(
                     resolver.delete(uri, null, null)
                     throw t
                 }
-                "Pictures/QR Swift/$fileName"
+                "Pictures/Switz/$fileName"
             } else {
                 val targetDir = context.getExternalFilesDir(Environment.DIRECTORY_PICTURES)
                     ?: File(context.cacheDir, SHARED_QR_DIR)
@@ -166,7 +166,7 @@ class QrExportManager(
             var exported = 0
             var failed = 0
             val manifestBuilder = StringBuilder()
-            manifestBuilder.appendLine("QR Swift Bulk Export Manifest")
+            manifestBuilder.appendLine("Switz Bulk Export Manifest")
             manifestBuilder.appendLine("Entries requested: $total")
             manifestBuilder.appendLine("Generated at: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())}")
             manifestBuilder.appendLine("---")
@@ -316,7 +316,7 @@ class QrExportManager(
                 // Page header
                 sb.append("0.043 0.071 0.125 rg\n")
                 sb.append("BT /F2 14 Tf %.2f %.2f Td (%s) Tj ET\n".format(
-                    Locale.US, marginX, pageHeight - 30f, pdfEscape("QR Swift - Bulk Export")
+                    Locale.US, marginX, pageHeight - 30f, pdfEscape("Switz - Bulk Export")
                 ))
                 sb.append("0.392 0.455 0.545 rg\n")
                 sb.append("BT /F1 9 Tf %.2f %.2f Td (%s) Tj ET\n".format(
@@ -413,7 +413,7 @@ class QrExportManager(
                 // Footer
                 sb.append("0.392 0.455 0.545 rg\n")
                 sb.append("BT /F1 8.5 Tf %.2f 16 Td (%s) Tj ET\n".format(
-                    Locale.US, marginX, pdfEscape("Generated 100% offline with QR Swift")
+                    Locale.US, marginX, pdfEscape("Generated 100% offline with Switz")
                 ))
 
                 pageContentStreams.add(sb.toString().toByteArray(Charsets.ISO_8859_1))

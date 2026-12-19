@@ -598,7 +598,7 @@ private fun NotificationEmptyState(
         )
         Text(
             text = if (isFiltered) {
-                "Switch back to All to inspect other QR Swift activity alerts."
+                "Switch back to All to inspect other Switz activity alerts."
             } else {
                 stringResource(R.string.notifications_empty_body)
             },

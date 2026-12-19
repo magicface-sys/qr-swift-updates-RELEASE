@@ -7,7 +7,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * Central, privacy-safe event dispatcher that maps app actions across QR Swift
+ * Central, privacy-safe event dispatcher that maps app actions across Switz
  * into deduplicated Room-persisted Notification Center items and Android status-bar alerts.
  *
  * Security invariants:
@@ -209,7 +209,7 @@ class NotificationEventHandler(
     fun onInteractiveSignInCompleted() {
         dispatchAsync(
             title = "Signed in with Google",
-            message = "Your QR Swift account features, themes, and Website Studio sync are active.",
+            message = "Your Switz account features, themes, and Website Studio sync are active.",
             type = NotificationType.ACCOUNT_ACTIVITY,
             navigationTarget = NotificationTarget.PROFILE,
             dedupeKey = "account_interactive_sign_in",
@@ -220,7 +220,7 @@ class NotificationEventHandler(
 
     fun onSignedOut() {
         dispatchAsync(
-            title = "Signed out of QR Swift",
+            title = "Signed out of Switz",
             message = "You are now in offline guest mode. Local QR history stays safely on this device.",
             type = NotificationType.ACCOUNT_ACTIVITY,
             navigationTarget = NotificationTarget.PROFILE,
@@ -258,7 +258,7 @@ class NotificationEventHandler(
     fun onAppVersionUpdated(versionName: String, versionCode: Int) {
         val safeVersion = sanitizeShortLabel(versionName, fallback = "Latest")
         dispatchAsync(
-            title = "QR Swift $safeVersion is ready",
+            title = "Switz $safeVersion is ready",
             message = "Explore the new Notification Center, customizable alert controls, and AI Website Studio improvements.",
             type = NotificationType.TIPS_APP_UPDATE,
             navigationTarget = NotificationTarget.NOTIFICATION_SETTINGS,

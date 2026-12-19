@@ -58,7 +58,7 @@ enum class NotificationCategory(
 }
 
 /**
- * All 10 notification event types supported across QR Swift.
+ * All 10 notification event types supported across Switz.
  */
 enum class NotificationType(
     val label: String,
@@ -123,7 +123,7 @@ enum class NotificationLockScreenPrivacy(
     ),
     HIDE_COMPLETELY(
         title = "Hide completely",
-        subtitle = "Do not display QR Swift notifications on lock screen"
+        subtitle = "Do not display Switz notifications on lock screen"
     );
 
     companion object {

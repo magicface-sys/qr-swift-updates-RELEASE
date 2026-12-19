@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">QR Swift</string>
+    <string name="app_name">Switz</string>
     <string name="app_tagline">Offline QR Studio</string>
 
     <!-- Navigation -->
@@ -10,7 +10,7 @@
     <string name="nav_history">History</string>
 
     <!-- Home Dashboard -->
-    <string name="home_welcome">QR Swift</string>
+    <string name="home_welcome">Switz</string>
     <string name="home_subtitle">Fast, private, 100% offline QR studio</string>
     <string name="home_create_title">Create QR Code</string>
     <string name="home_create_subtitle">Turn text and links into QR codes</string>
@@ -78,7 +78,7 @@
     <string name="link_safety_title_high">Risky link: be careful</string>
     <string name="link_safety_title_medium">Check this link before opening</string>
     <string name="result_open_link_confirm_title">Open External Link?</string>
-    <string name="result_open_link_confirm_body">QR Swift never opens links automatically. Verify this destination before continuing:</string>
+    <string name="result_open_link_confirm_body">Switz never opens links automatically. Verify this destination before continuing:</string>
 
     <!-- Bulk -->
     <string name="bulk_title">Bulk Studio</string>
@@ -138,7 +138,7 @@
     <string name="product_capture_action">Capture</string>
     <string name="product_retake_action">Retake</string>
     <string name="product_consent_title">Allow Visual Product Search?</string>
-    <string name="product_consent_body">On-device ML Kit text and barcode detection already ran locally. To identify packaging and find visually similar products online, QR Swift sends a temporary compressed preview of this photo to Google\'s Gemini visual search service. Photos are never stored on your device or kept unnecessarily.</string>
+    <string name="product_consent_body">On-device ML Kit text and barcode detection already ran locally. To identify packaging and find visually similar products online, Switz sends a temporary compressed preview of this photo to Google\'s Gemini visual search service. Photos are never stored on your device or kept unnecessarily.</string>
     <string name="product_consent_allow">Allow Visual Search</string>
     <string name="product_consent_local_only">Use Detected Text Only</string>
     <string name="product_lens_unavailable_note">Google Lens app is not installed on this device. Built-in Visual Search (ML Kit + Google AI) is ready and active.</string>
@@ -148,7 +148,7 @@
     <!-- Version 2.0.0: Authentication, Profile, Theme Customization & Import/Export -->
     <string name="release_label_major">Major Update</string>
     <string name="auth_account_required_badge">Login Required</string>
-    <string name="auth_welcome_title">Sign in to QR Swift</string>
+    <string name="auth_welcome_title">Sign in to Switz</string>
     <string name="auth_welcome_subtitle">Sign in with Google to unlock Bulk QR Generation, Import &amp; Export, Theme Customization, and Product Finder.</string>
     <string name="auth_sign_in_google">Continue with Google</string>
     <string name="auth_signing_in">Signing in with Google…</string>
@@ -179,7 +179,7 @@
     <string name="sheets_target_placeholder">Leave blank to create a new Google Sheet</string>
     <string name="sheets_use_last_chip">Use last sheet (%1$s…)</string>
     <string name="sheets_new_title_label">New Spreadsheet Title (optional)</string>
-    <string name="sheets_new_title_placeholder">QR Swift Export</string>
+    <string name="sheets_new_title_placeholder">Switz Export</string>
     <string name="sheets_send_action">Send to Google Sheets</string>
     <string name="sheets_sending_action">Sending to Google Sheets…</string>
     <string name="sheets_result_created">New Google Sheet Created</string>

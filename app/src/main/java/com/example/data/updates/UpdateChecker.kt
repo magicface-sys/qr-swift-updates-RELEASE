@@ -8,7 +8,7 @@ import org.json.JSONObject
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-/** Where QR Swift looks for official releases. Publish a GitHub Release (tag like `v2.2.0`) to alert users. */
+/** Where Switz looks for official releases. Publish a GitHub Release (tag like `v2.2.0`) to alert users. */
 object UpdateConfig {
     const val LATEST_RELEASE_API_URL =
         "https://api.github.com/repos/magicface-sys/qr-swift-updates-release/releases/latest"
