@@ -112,7 +112,6 @@ fun HomeScreen(
     onOpenBulk: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenProductFinder: (launchCamera: Boolean) -> Unit,
-    onOpenWebsiteStudio: () -> Unit,
     onOpenGenerateContainer: () -> Unit,
     onOpenImportExport: () -> Unit,
     onOpenCustomizeThemes: () -> Unit,
@@ -318,12 +317,6 @@ fun HomeScreen(
                 cardTestTag = "home_create_card",
                 primaryButtonTestTag = "home_create_text_button",
                 secondaryButtonTestTag = "home_create_url_button"
-            )
-
-            // B1. AI Website Studio Card (Always available in Guest Mode & Account Mode)
-            WebsiteStudioHomeCard(
-                isGuest = isGuest,
-                onOpenWebsiteStudio = onOpenWebsiteStudio
             )
 
             // B1b. Generate Container Card (Guest Mode & Account Mode)
@@ -739,65 +732,6 @@ private fun RecentActivitySpotlightCard(
     }
 }
 
-@Composable
-private fun WebsiteStudioHomeCard(
-    isGuest: Boolean,
-    onOpenWebsiteStudio: () -> Unit
-) {
-    val colors = QrSwiftTokens.colors
-    Premium3DCard(
-        cornerRadius = 20.dp,
-        elevation = 6.dp,
-        contentPadding = PaddingValues(16.dp),
-        onClick = onOpenWebsiteStudio,
-        testTag = "home_website_studio_card"
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Brush.verticalGradient(listOf(FeatureVioletStart, FeatureSkyEnd)))
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.AutoAwesome,
-                    contentDescription = stringResource(R.string.website_studio_title),
-                    tint = PureWhite,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.website_studio_title),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = colors.textPrimary
-                    )
-                    StatusPillBadge(
-                        text = if (isGuest) "Free + AI" else "Cloud Sync",
-                        containerColor = colors.successSoft,
-                        contentColor = colors.successOnSoft
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.website_studio_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
-}
 
 @Composable
 private fun ProductFinderHomeCard(
