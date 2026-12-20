@@ -36,7 +36,9 @@ data class ContainerUiState(
     val isExporting: Boolean = false,
     val progress: ExportProgress? = null,
     val message: String? = null,
-    val pendingShare: Uri? = null
+    val pendingShare: Uri? = null,
+    /** True while the generated QR codes are shown as an in-app list (no download needed). */
+    val showResults: Boolean = false
 ) {
     val ids: List<String> get() = parsed.ids.filterNot { it in excluded }
 }
@@ -66,6 +68,16 @@ class ContainerViewModel(
     fun removeId(id: String) {
         _state.update { it.copy(excluded = it.excluded + id) }
     }
+
+    fun openResults() {
+        if (_state.value.ids.isEmpty()) {
+            _state.update { it.copy(message = "Add at least one container ID first.") }
+            return
+        }
+        _state.update { it.copy(showResults = true) }
+    }
+
+    fun closeResults() = _state.update { it.copy(showResults = false) }
 
     fun restoreRemoved() {
         _state.update { it.copy(excluded = emptySet()) }
