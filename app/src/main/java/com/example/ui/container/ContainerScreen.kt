@@ -58,6 +58,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -101,7 +102,7 @@ fun ContainerScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val style = state.style
 
-    BackHandler(onBack = onBack)
+    BackHandler { if (state.showResults) viewModel.closeResults() else onBack() }
 
     LaunchedEffect(state.message) {
         state.message?.let {
@@ -153,6 +154,17 @@ fun ContainerScreen(
     var hexForeground by remember(style.foreground) { mutableStateOf("") }
     var hexBackground by remember(style.background) { mutableStateOf("") }
     val ids = state.ids
+
+    if (state.showResults) {
+        ContainerResultsList(
+            ids = ids,
+            style = style,
+            render = viewModel::renderPreview,
+            onBack = viewModel::closeResults,
+            modifier = modifier
+        )
+        return
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize().atmosphericBackdrop(colors).testTag("container_screen"),
@@ -348,7 +360,19 @@ fun ContainerScreen(
                     TextButton(onClick = viewModel::cancel) { Text("Cancel") }
                 } else {
                     Premium3DButton(
+                        text = "View QR codes here (${ids.size})", enabled = ids.isNotEmpty(),
+                        onClick = viewModel::openResults,
+                        modifier = Modifier.fillMaxWidth(), testTag = "container_view_results"
+                    )
+                    Text(
+                        "See every QR in a list inside the app. No download needed.",
+                        style = MaterialTheme.typography.bodySmall, color = colors.textSecondary,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Premium3DButton(
                         text = "Save ZIP of PNGs (${ids.size})", enabled = ids.isNotEmpty(),
+                        style = Premium3DButtonStyle.SECONDARY,
                         onClick = { zipSaver.launch("Switz_Containers_${ids.size}.zip") },
                         modifier = Modifier.fillMaxWidth(), testTag = "container_save_zip"
                     )
@@ -395,6 +419,125 @@ fun ContainerScreen(
             }
         }
         item { Spacer(Modifier.height(20.dp)) }
+    }
+}
+
+/**
+ * In-app results: every generated container QR in a scrollable, searchable list.
+ * QR bitmaps are rendered only for rows that are on screen, so 500+ IDs stay light on memory.
+ */
+@Composable
+private fun ContainerResultsList(
+    ids: List<String>,
+    style: ContainerQrStyle,
+    render: suspend (String, ContainerQrStyle) -> Bitmap?,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = QrSwiftTokens.colors
+    var query by remember { mutableStateOf("") }
+    var selected by remember { mutableStateOf<String?>(null) }
+    val numbers = remember(ids) { ids.withIndex().associate { it.value to it.index + 1 } }
+    val visible = remember(ids, query) {
+        val q = query.trim()
+        if (q.isEmpty()) ids else ids.filter { it.contains(q, ignoreCase = true) }
+    }
+    val thumbStyle = remember(style) { style.copy(sizePx = 320, showCaption = false) }
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize().atmosphericBackdrop(colors).testTag("container_results"),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack, modifier = Modifier.testTag("container_results_back")) {
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text("QR codes", style = MaterialTheme.typography.headlineSmall, color = colors.textPrimary)
+                    Text(
+                        if (visible.size == ids.size) "${ids.size} container QR code${if (ids.size == 1) "" else "s"}"
+                        else "${visible.size} of ${ids.size} shown",
+                        style = MaterialTheme.typography.bodySmall, color = colors.textSecondary,
+                        modifier = Modifier.testTag("container_results_count")
+                    )
+                }
+            }
+        }
+        if (ids.size > 8) {
+            item {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    label = { Text("Search container ID") },
+                    singleLine = true,
+                    colors = swiftTextFieldColors(),
+                    modifier = Modifier.fillMaxWidth().testTag("container_results_search")
+                )
+            }
+        }
+        if (visible.isEmpty()) {
+            item {
+                Text("No container ID matches \"${query.trim()}\".", style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
+            }
+        }
+        items(visible, key = { it }) { id ->
+            var bitmap by remember(id, thumbStyle) { mutableStateOf<Bitmap?>(null) }
+            LaunchedEffect(id, thumbStyle) { bitmap = render(id, thumbStyle) }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.secondarySurface, RoundedCornerShape(14.dp))
+                    .clickable { selected = id }
+                    .padding(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(Modifier.size(96.dp).background(Color(style.background), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                    bitmap?.let {
+                        Image(bitmap = it.asImageBitmap(), contentDescription = "QR code for $id", modifier = Modifier.fillMaxSize())
+                    }
+                }
+                Column(Modifier.weight(1f)) {
+                    Text("#${numbers[id] ?: 0}", style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
+                    Text(
+                        id,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = QrSwiftMono, fontWeight = FontWeight.SemiBold),
+                        color = colors.textPrimary
+                    )
+                    Text("Tap to enlarge", style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
+                }
+            }
+        }
+        item { Spacer(Modifier.height(20.dp)) }
+    }
+
+    selected?.let { id ->
+        Dialog(onDismissRequest = { selected = null }) {
+            var big by remember(id, style) { mutableStateOf<Bitmap?>(null) }
+            LaunchedEffect(id, style) { big = render(id, style) }
+            Column(
+                modifier = Modifier
+                    .background(colors.secondarySurface, RoundedCornerShape(20.dp))
+                    .padding(16.dp)
+                    .testTag("container_results_dialog"),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(Modifier.size(280.dp), contentAlignment = Alignment.Center) {
+                    big?.let {
+                        Image(bitmap = it.asImageBitmap(), contentDescription = "QR code for $id", modifier = Modifier.fillMaxSize())
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    id,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = QrSwiftMono, fontWeight = FontWeight.SemiBold),
+                    color = colors.textPrimary
+                )
+                TextButton(onClick = { selected = null }) { Text("Close") }
+            }
+        }
     }
 }
 
