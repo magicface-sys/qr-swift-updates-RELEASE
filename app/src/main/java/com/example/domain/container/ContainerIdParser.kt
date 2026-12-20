@@ -11,14 +11,15 @@ data class ContainerParseResult(
 )
 
 /**
- * Finds container IDs in free text (typed, pasted or read from a photo by OCR).
+ * Finds container IDs in free text (typed, pasted or read from a photo by OCR) and ignores everything else:
+ * names, dates, times, phone/UID numbers and warehouse bin locations are never picked up.
  *
- * Supported formats:
- *  - Hyphenated references such as `GP25-GU-BC-E4758` or `TMP-2185598608-FMCG-A-093406-13`.
- *  - ISO 6346 equipment numbers such as `MSKU1234565` (4 letters + 7 digits).
+ * An ID is accepted only when it has the shape of a real container reference:
+ *  - 4 or more hyphen-separated parts, starting with a letter, e.g. `GP25-GU-BC-E4758`,
+ *    `TMP-2185598608-FMCG-A-093406-13`, `TMP-2185596900-FMCG-N C-093647-5` (a short part may contain one space);
+ *  - or an ISO 6346 equipment number with a valid check digit, e.g. `CSQU3054383`.
  *
- * Wrapped IDs are rejoined into a single line. An ID that was broken across two lines is
- * written back together when the second line starts with a hyphen, or the first ends with one:
+ * Wrapped IDs are rejoined: when the second line starts with a hyphen, or the first ends with one,
  *
  *     TMP-2185598608-FMCG-A
  *     -093406-13            ->  TMP-2185598608-FMCG-A-093406-13
@@ -28,40 +29,48 @@ object ContainerIdParser {
     /** Well above the 500-ID working size; keeps memory and export time bounded. */
     const val MAX_IDS = 2000
 
-    private const val MIN_LENGTH = 5
-    private const val MIN_HYPHENATED_LENGTH = 8
-    private const val MAX_LENGTH = 40
+    private const val MIN_SEGMENTS = 4
+    private const val MAX_LENGTH = 48
 
     private val unicodeDashes = Regex("[\u2010\u2011\u2012\u2013\u2014\u2015\u2212\uFE63\uFF0D]")
-    private val joinSameLine = Regex("(?<=[A-Za-z0-9])[ \\t]*-[ \\t]*(?=[A-Za-z0-9])")
     private val joinLeadingHyphenNextLine = Regex("(?<=[A-Za-z0-9])[ \\t]*\\r?\\n\\s*-(?=[A-Za-z0-9])")
     private val joinTrailingHyphen = Regex("(?<=[A-Za-z0-9]-)\\s*\\r?\\n\\s*(?=[A-Za-z0-9])")
-    private val separators = Regex("[\\s,;|]+")
-    private val edgeJunk = Regex("^[^A-Za-z0-9]+|[^A-Za-z0-9]+$")
-    private val hyphenated = Regex("^[A-Z0-9]+(?:-[A-Z0-9]+)+$")
+    private val spaces = Regex("[ \\t\u00A0]+")
+
+    // A part is letters/digits; a short part (1-2 chars) directly before a hyphen may follow one space ("N C-").
+    private const val SEGMENT = "[A-Z0-9]+(?: [A-Z0-9]{1,2}(?=-))?"
+    private val candidate = Regex("(?<![A-Z0-9-])$SEGMENT(?:-$SEGMENT)+(?![A-Z0-9])")
+    private val isoCandidate = Regex("(?<![A-Z0-9])[A-Z]{3}[UJZR][0-9]{7}(?![A-Z0-9])")
+
     /** Warehouse bin/rack addresses such as Z-16-A-15, I-01-A-1, F-19-C-1: never containers. */
     private val binLocation = Regex("^[A-Z]-[0-9]{1,3}-[A-Z]-[0-9]{1,3}$")
-    private val iso6346 = Regex("^[A-Z]{3}[UJZR][0-9]{7}$")
+    private val dateLike = Regex(
+        "(?<![0-9])(?:[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}|[0-9]{1,2}-[0-9]{1,2}-[0-9]{2,4})(?![0-9])" +
+            "|(?<![0-9])[0-9]{1,2}-(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*-[0-9]{2,4}"
+    )
 
-    /** Rejoins IDs that were split across lines or spaced out around hyphens. */
+    /** Rejoins IDs that were split across lines. */
     fun joinWrappedLines(text: String): String {
         var out = text.replace(unicodeDashes, "-")
         out = joinLeadingHyphenNextLine.replace(out, "-")
         out = joinTrailingHyphen.replace(out, "")
-        out = joinSameLine.replace(out, "-")
         return out
     }
 
     fun parse(text: String, maxIds: Int = MAX_IDS): ContainerParseResult {
-        val joined = joinWrappedLines(text)
+        val joined = spaces.replace(joinWrappedLines(text), " ").uppercase()
         val seen = LinkedHashSet<String>()
         val rejected = LinkedHashSet<String>()
         var duplicates = 0
         var truncated = false
 
-        for (raw in joined.split(separators)) {
-            val token = raw.replace(edgeJunk, "").uppercase().replace(Regex("-{2,}"), "-")
-            if (token.length < MIN_LENGTH || token.none { it.isDigit() }) continue
+        // (position, token) for both formats, kept in reading order.
+        val found = ArrayList<Pair<Int, String>>()
+        candidate.findAll(joined).forEach { found.add(it.range.first to it.value.trim()) }
+        isoCandidate.findAll(joined).forEach { found.add(it.range.first to it.value) }
+        found.sortBy { it.first }
+
+        for ((_, token) in found) {
             if (isContainerId(token)) {
                 if (seen.contains(token)) {
                     duplicates++
@@ -70,9 +79,7 @@ object ContainerIdParser {
                 } else {
                     seen.add(token)
                 }
-            } else if (token.all { it.isLetterOrDigit() || it == '-' } && token.length >= 10 &&
-                (token.contains('-') || token.any { it.isLetter() })
-            ) {
+            } else if (isNearMiss(token)) {
                 rejected.add(token)
             }
         }
@@ -85,16 +92,29 @@ object ContainerIdParser {
     }
 
     fun isContainerId(token: String): Boolean {
-        if (token.length !in MIN_LENGTH..MAX_LENGTH) return false
-        if (iso6346.matches(token)) return true
-        if (!hyphenated.matches(token) || binLocation.matches(token)) return false
-        // Rack/bin labels such as "Z-16-A-15" are made only of tiny segments; real IDs have at least one longer part.
-        return token.length >= MIN_HYPHENATED_LENGTH && token.split('-').any { it.length >= 3 }
+        if (token.length > MAX_LENGTH) return false
+        if (isoCandidate.matches(token)) return hasValidIsoCheckDigit(token)
+        if (!candidate.matches(token)) return false
+        if (binLocation.matches(token) || dateLike.containsMatchIn(token)) return false
+        val parts = token.split('-')
+        if (parts.size < MIN_SEGMENTS) return false
+        // Real references start with a letter (GP25, GM26, TMP); dates, phone numbers and UIDs start with digits.
+        if (!parts.first().first().isLetter()) return false
+        // Needs real reference-like content, not just words: a letters+digits part, or a long number part.
+        return parts.any { part -> part.any { it.isLetter() } && part.any { it.isDigit() } } ||
+            parts.any { part -> part.length >= 4 && part.all { it.isDigit() } }
+    }
+
+    /** Looks almost like an ID (so worth telling the user about) but failed a check, e.g. a bad ISO check digit. */
+    private fun isNearMiss(token: String): Boolean {
+        if (binLocation.matches(token) || dateLike.containsMatchIn(token)) return false
+        if (isoCandidate.matches(token)) return true // wrong check digit: likely an OCR misread
+        return false
     }
 
     /** True for a well-formed ISO 6346 number whose check digit matches. */
     fun hasValidIsoCheckDigit(id: String): Boolean {
-        if (!iso6346.matches(id)) return false
+        if (!isoCandidate.matches(id)) return false
         var sum = 0L
         for (i in 0 until 10) {
             val c = id[i]

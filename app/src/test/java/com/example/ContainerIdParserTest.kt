@@ -37,8 +37,8 @@ class ContainerIdParserTest {
     }
 
     @Test
-    fun toleratesOcrSpacingUnicodeDashesAndLowercase() {
-        val r = ContainerIdParser.parse("gp25 \u2013 gu - bc \u2014 e4758")
+    fun toleratesUnicodeDashesAndLowercase() {
+        val r = ContainerIdParser.parse("gp25\u2013gu\u2014bc\u2013e4758")
         assertEquals(listOf("GP25-GU-BC-E4758"), r.ids)
     }
 
@@ -72,7 +72,7 @@ class ContainerIdParserTest {
 
     @Test
     fun capsAtMaximum() {
-        val text = (1..2100).joinToString("\n") { "AB-%05d".format(it) }
+        val text = (1..2100).joinToString("\n") { "GP25-GU-BC-%04d".format(it) }
         val r = ContainerIdParser.parse(text)
         assertEquals(ContainerIdParser.MAX_IDS, r.ids.size)
         assertTrue(r.truncated)
@@ -127,6 +127,53 @@ class ContainerIdParserTest {
         val r = ContainerIdParser.parse(bins.joinToString("\n") + "\nGP25-DL-BC-A0645")
         assertEquals(listOf("GP25-DL-BC-A0645"), r.ids)
         bins.forEach { assertFalse(ContainerIdParser.isContainerId(it)) }
+    }
+
+    @Test
+    fun keepsTheSpaceInsideIdsLikeFmcgNC() {
+        val r = ContainerIdParser.parse(
+            "TMP-2185596900-FMCG-N C-093647-5\nTMP-2185596900-FMCG-N C-093647-10\nTMP-2181742012-FMCG-A-1-14602-20"
+        )
+        assertEquals(
+            listOf(
+                "TMP-2185596900-FMCG-N C-093647-5",
+                "TMP-2185596900-FMCG-N C-093647-10",
+                "TMP-2181742012-FMCG-A-1-14602-20"
+            ),
+            r.ids
+        )
+    }
+
+    @Test
+    fun neverPicksUpNamesDatesTimesOrNumbers() {
+        val noise = """
+            Date: 20-12-2026
+            2026-12-20
+            20-DEC-2026
+            Time 10:18 AM 20-12-26
+            UID 20071800 JID 13242921690
+            RAMESH-KUMAR-SHARMA
+            RAMESH-KUMAR-SHARMA-2
+            TMP-2026-12-20
+            MANJU PRABHA | Z-16-A-15
+            Muneesh | I-01-A-1
+            SATYAM - GP25-DL-BC-A0645
+        """.trimIndent()
+        val r = ContainerIdParser.parse(noise)
+        assertEquals(listOf("GP25-DL-BC-A0645"), r.ids)
+    }
+
+    @Test
+    fun namesOnTheSameLineAreNotPartOfTheId() {
+        val r = ContainerIdParser.parse("GP25-DL-BC-A0645 SATYAM\nMUSKAN GP25-DL-BC-B0270")
+        assertEquals(listOf("GP25-DL-BC-A0645", "GP25-DL-BC-B0270"), r.ids)
+    }
+
+    @Test
+    fun badIsoCheckDigitIsNotAcceptedButReported() {
+        val r = ContainerIdParser.parse("CSQU3054384")
+        assertTrue(r.ids.isEmpty())
+        assertEquals(listOf("CSQU3054384"), r.rejected)
     }
 
     @Test

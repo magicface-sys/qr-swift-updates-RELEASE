@@ -21,7 +21,7 @@ Settings > Customize Themes now also lets users pick a **font**, scale **text si
 Home > **Generate Container** turns container IDs into QR codes, 500+ at a time (up to 2,000).
 - Input: photos (gallery or camera, read on-device with ML Kit OCR, nothing is uploaded) or pasted/typed text.
 - IDs split over two lines are rejoined, e.g. `TMP-2185598608-FMCG-A` + `-093406-13` becomes `TMP-2185598608-FMCG-A-093406-13`.
-- Supports hyphenated references (`GP25-GU-BC-E4758`) and ISO 6346 numbers (check digit verified).
+- Strict detection: only real container IDs are picked up. Hyphenated references with 4+ parts starting with a letter (`GP25-GU-BC-E4758`, `TMP-2185596900-FMCG-N C-093647-5`) and ISO 6346 numbers (check digit must be valid). Names, dates, times, UID numbers and bin locations such as `Z-16-A-15` are ignored.
 - Customise colours, dot style, error correction, size, margin and an optional ID caption under each QR.
 - Export as a ZIP of PNGs, a printable A4 PDF sheet, or share the ZIP.
 
