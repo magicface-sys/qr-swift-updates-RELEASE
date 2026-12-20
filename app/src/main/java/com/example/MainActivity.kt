@@ -96,14 +96,11 @@ import com.example.ui.theme.ThemeMode
 import com.example.ui.transfer.ImportExportScreen
 import com.example.ui.transfer.ImportExportViewModel
 import com.example.ui.transfer.TransferTab
-import com.example.ui.website.WebsiteStudioScreen
-import com.example.ui.website.WebsiteStudioViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 private enum class ActiveOverlayScreen {
     NONE,
-    WEBSITE_STUDIO,
     GENERATE_CONTAINER,
     PRODUCT_FINDER,
     IMPORT_EXPORT,
@@ -295,16 +292,6 @@ fun QrSwiftApp(
             notificationEventHandler = container.notificationEventHandler
         )
     )
-    val websiteStudioViewModel: WebsiteStudioViewModel = viewModel(
-        factory = WebsiteStudioViewModel.Factory(
-            repository = container.websiteRepository,
-            aiGateway = container.websiteAiGateway,
-            hostingGateway = container.websiteHostingGateway,
-            credentialVault = container.websiteCredentialVault,
-            notificationEventHandler = container.notificationEventHandler
-        )
-    )
-
     // Non-blocking silent session restore for returning Google users (never forces login)
     LaunchedEffect(Unit) {
         authViewModel.attemptSilentSignInOnce(context)
@@ -336,12 +323,11 @@ fun QrSwiftApp(
         authViewModel.consumeGrantedIntent()
     }
 
-    // Immediately evict any active restricted screen if session ends (Website Studio & Notification Settings stay available in Guest Mode)
+    // Immediately evict any active restricted screen if session ends (Generate Container & Notification Settings stay available in Guest Mode)
     LaunchedEffect(authState.isSignedIn) {
         if (!authState.isSignedIn) {
             if (activeOverlay != ActiveOverlayScreen.NONE &&
-                activeOverlay != ActiveOverlayScreen.WEBSITE_STUDIO &&
-            activeOverlay != ActiveOverlayScreen.GENERATE_CONTAINER &&
+                activeOverlay != ActiveOverlayScreen.GENERATE_CONTAINER &&
                 activeOverlay != ActiveOverlayScreen.NOTIFICATION_SETTINGS
             ) {
                 activeOverlay = ActiveOverlayScreen.NONE
@@ -444,14 +430,6 @@ fun QrSwiftApp(
         }
     }
 
-    val openWebsiteStudio: () -> Unit = remember(authViewModel) {
-        {
-            authViewModel.dismissAuthGate()
-            authViewModel.closeProfileScreen()
-            activeOverlay = ActiveOverlayScreen.WEBSITE_STUDIO
-        }
-    }
-
     val openGenerateContainer: () -> Unit = remember(authViewModel) {
         {
             authViewModel.dismissAuthGate()
@@ -507,7 +485,6 @@ fun QrSwiftApp(
         requestOpenImportExport,
         requestOpenGoogleSheets,
         requestOpenProductFinder,
-        openWebsiteStudio,
         openNotificationSettings,
         authViewModel
     ) {
@@ -522,7 +499,8 @@ fun QrSwiftApp(
                 NotificationTarget.GOOGLE_SHEETS -> requestOpenGoogleSheets()
                 NotificationTarget.PRODUCT_FINDER -> requestOpenProductFinder(false)
                 NotificationTarget.PROFILE -> authViewModel.openProfileOrSignIn()
-                NotificationTarget.WEBSITE_STUDIO -> openWebsiteStudio()
+                // Website Studio was discontinued; old backup notifications open Import/Export instead.
+                NotificationTarget.WEBSITE_STUDIO -> requestOpenImportExport()
                 NotificationTarget.NOTIFICATION_CENTER -> showNotificationsSheet = true
                 NotificationTarget.NOTIFICATION_SETTINGS -> openNotificationSettings()
                 NotificationTarget.NONE -> Unit
@@ -650,7 +628,6 @@ fun QrSwiftApp(
                         historyViewModel = historyViewModel,
                         productFinderViewModel = productFinderViewModel,
                         importExportViewModel = importExportViewModel,
-                        websiteStudioViewModel = websiteStudioViewModel,
                         containerViewModel = containerViewModel,
                         notificationViewModel = notificationViewModel,
                         unreadNotificationBadge = notificationState.badgeLabel,
@@ -660,7 +637,6 @@ fun QrSwiftApp(
                         onOpenBulk = requestOpenBulk,
                         onOpenHistory = { navigateToDestination(QrSwiftDestination.HISTORY) },
                         onOpenProductFinder = requestOpenProductFinder,
-                        onOpenWebsiteStudio = openWebsiteStudio,
                         onOpenGenerateContainer = openGenerateContainer,
                         onOpenImportExport = requestOpenImportExport,
                         onOpenGoogleSheets = requestOpenGoogleSheets,
@@ -731,7 +707,6 @@ fun QrSwiftApp(
                         historyViewModel = historyViewModel,
                         productFinderViewModel = productFinderViewModel,
                         importExportViewModel = importExportViewModel,
-                        websiteStudioViewModel = websiteStudioViewModel,
                         containerViewModel = containerViewModel,
                         notificationViewModel = notificationViewModel,
                         unreadNotificationBadge = notificationState.badgeLabel,
@@ -741,7 +716,6 @@ fun QrSwiftApp(
                         onOpenBulk = requestOpenBulk,
                         onOpenHistory = { navigateToDestination(QrSwiftDestination.HISTORY) },
                         onOpenProductFinder = requestOpenProductFinder,
-                        onOpenWebsiteStudio = openWebsiteStudio,
                         onOpenGenerateContainer = openGenerateContainer,
                         onOpenImportExport = requestOpenImportExport,
                         onOpenGoogleSheets = requestOpenGoogleSheets,
@@ -826,7 +800,6 @@ private fun QrSwiftContentHost(
     historyViewModel: HistoryViewModel,
     productFinderViewModel: ProductFinderViewModel,
     importExportViewModel: ImportExportViewModel,
-    websiteStudioViewModel: WebsiteStudioViewModel,
     containerViewModel: ContainerViewModel,
     notificationViewModel: NotificationViewModel,
     unreadNotificationBadge: String?,
@@ -836,7 +809,6 @@ private fun QrSwiftContentHost(
     onOpenBulk: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenProductFinder: (Boolean) -> Unit,
-    onOpenWebsiteStudio: () -> Unit,
     onOpenGenerateContainer: () -> Unit,
     onOpenImportExport: () -> Unit,
     onOpenGoogleSheets: () -> Unit,
@@ -857,10 +829,9 @@ private fun QrSwiftContentHost(
     val coroutineScope = rememberCoroutineScope()
 
     // 1. Dedicated Auth Gate screen when explicitly opened OR when unauthenticated user attempts restricted screen
-    // Note: WEBSITE_STUDIO and NOTIFICATION_SETTINGS are intentionally accessible in Guest Mode!
+    // Note: GENERATE_CONTAINER and NOTIFICATION_SETTINGS are intentionally accessible in Guest Mode!
     val attemptedRestrictedDirectAccess = !authState.isSignedIn && (
         (activeOverlay != ActiveOverlayScreen.NONE &&
-            activeOverlay != ActiveOverlayScreen.WEBSITE_STUDIO &&
             activeOverlay != ActiveOverlayScreen.NOTIFICATION_SETTINGS) ||
             destination == QrSwiftDestination.BULK
         )
@@ -903,24 +874,8 @@ private fun QrSwiftContentHost(
             onOpenGoogleSheets = onOpenGoogleSheets,
             onOpenCustomizeThemes = onOpenCustomizeThemes,
             onOpenProductFinder = { onOpenProductFinder(false) },
-            onOpenWebsiteStudio = onOpenWebsiteStudio,
             onSignOut = { authViewModel.signOut(context, onComplete = onSignedOutReset) },
             onDeleteAccount = { authViewModel.deleteAccount(context, onDeleted = onAccountDeletedReset) },
-            modifier = modifier
-        )
-        return
-    }
-
-    // 2B. AI Website Studio Overlay (available to both Guests and Signed-In Users)
-    if (activeOverlay == ActiveOverlayScreen.WEBSITE_STUDIO) {
-        WebsiteStudioScreen(
-            viewModel = websiteStudioViewModel,
-            authUser = authState.user,
-            onBack = onCloseOverlay,
-            onOpenSignIn = { authViewModel.openProfileOrSignIn() },
-            onCreateQrForUrl = onLoadInGenerator,
-            onCreateBulkQrForUrls = onLoadBulkUrls,
-            onShowMessage = onShowMessage,
             modifier = modifier
         )
         return
@@ -1021,7 +976,6 @@ private fun QrSwiftContentHost(
                 )
                 return
             }
-            ActiveOverlayScreen.WEBSITE_STUDIO,
             ActiveOverlayScreen.GENERATE_CONTAINER,
             ActiveOverlayScreen.NOTIFICATION_SETTINGS,
             ActiveOverlayScreen.NONE -> Unit
@@ -1044,8 +998,7 @@ private fun QrSwiftContentHost(
                 onOpenBulk = onOpenBulk,
                 onOpenHistory = onOpenHistory,
                 onOpenProductFinder = onOpenProductFinder,
-                onOpenWebsiteStudio = onOpenWebsiteStudio,
-                onOpenGenerateContainer = onOpenGenerateContainer,
+                    onOpenGenerateContainer = onOpenGenerateContainer,
                 onOpenImportExport = onOpenImportExport,
                 onOpenCustomizeThemes = onOpenCustomizeThemes,
                 onOpenProfileOrSignIn = { authViewModel.openProfileOrSignIn() },

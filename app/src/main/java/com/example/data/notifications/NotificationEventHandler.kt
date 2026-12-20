@@ -167,12 +167,12 @@ class NotificationEventHandler(
     }
 
     fun onBackupCompleted(summaryLabel: String) {
-        val safeLabel = sanitizeShortLabel(summaryLabel, fallback = "Website & QR backup")
+        val safeLabel = sanitizeShortLabel(summaryLabel, fallback = "QR backup")
         dispatchAsync(
             title = "Backup completed",
             message = "$safeLabel saved safely.",
             type = NotificationType.BACKUP_RESTORE,
-            navigationTarget = NotificationTarget.WEBSITE_STUDIO,
+            navigationTarget = NotificationTarget.IMPORT_EXPORT,
             dedupeKey = "backup_completed_$safeLabel",
             dedupeWindowMs = 30_000L
         )
@@ -184,7 +184,7 @@ class NotificationEventHandler(
             title = "Restore completed",
             message = "$safeLabel was restored successfully.",
             type = NotificationType.BACKUP_RESTORE,
-            navigationTarget = NotificationTarget.WEBSITE_STUDIO,
+            navigationTarget = NotificationTarget.IMPORT_EXPORT,
             dedupeKey = "restore_completed_$safeLabel",
             dedupeWindowMs = 30_000L
         )
@@ -209,7 +209,7 @@ class NotificationEventHandler(
     fun onInteractiveSignInCompleted() {
         dispatchAsync(
             title = "Signed in with Google",
-            message = "Your Switz account features, themes, and Website Studio sync are active.",
+            message = "Your Switz account features, themes, and settings sync are active.",
             type = NotificationType.ACCOUNT_ACTIVITY,
             navigationTarget = NotificationTarget.PROFILE,
             dedupeKey = "account_interactive_sign_in",
@@ -259,7 +259,7 @@ class NotificationEventHandler(
         val safeVersion = sanitizeShortLabel(versionName, fallback = "Latest")
         dispatchAsync(
             title = "Switz $safeVersion is ready",
-            message = "Explore the new Notification Center, customizable alert controls, and AI Website Studio improvements.",
+            message = "Explore the new Notification Center, customizable alert controls, and the new Generate Container tool.",
             type = NotificationType.TIPS_APP_UPDATE,
             navigationTarget = NotificationTarget.NOTIFICATION_SETTINGS,
             dedupeKey = "app_update_v$versionCode",

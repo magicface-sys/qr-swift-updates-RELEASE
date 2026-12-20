@@ -143,9 +143,9 @@ fun GeneratorScreen(
 
             // Elevated 3D Input Card (multiline long text + Hindi/Urdu/Unicode + URLs)
             Premium3DCard(
-                cornerRadius = 20.dp,
-                elevation = 6.dp,
-                contentPadding = PaddingValues(16.dp)
+                cornerRadius = 18.dp,
+                elevation = 4.dp,
+                contentPadding = PaddingValues(12.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -227,8 +227,8 @@ fun GeneratorScreen(
                     } else {
                         MaterialTheme.typography.bodyLarge
                     },
-                    minLines = if (uiState.mode == GeneratorMode.URL) 2 else 4,
-                    maxLines = if (uiState.mode == GeneratorMode.URL) 4 else 12,
+                    minLines = if (uiState.mode == GeneratorMode.URL) 1 else 2,
+                    maxLines = if (uiState.mode == GeneratorMode.URL) 3 else 6,
                     keyboardOptions = if (uiState.mode == GeneratorMode.URL) {
                         KeyboardOptions(
                             keyboardType = KeyboardType.Uri,
@@ -239,7 +239,7 @@ fun GeneratorScreen(
                     },
                     isError = uiState.errorMessage != null,
                     testTag = "generator_text_input",
-                    modifier = Modifier.heightIn(min = if (uiState.mode == GeneratorMode.URL) 74.dp else 136.dp)
+                    modifier = Modifier.heightIn(min = if (uiState.mode == GeneratorMode.URL) 52.dp else 84.dp)
                 )
 
                 if (uiState.mode == GeneratorMode.TEXT) {
