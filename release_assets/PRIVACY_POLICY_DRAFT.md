@@ -36,6 +36,9 @@ If you connect Google Sheets, Switz requests access to your spreadsheets in your
 ### New-version check
 Unless you turn off "New app versions" in Notification settings, Switz asks GitHub (api.github.com) about once a day whether a newer official release exists. The request contains no account, device or scan data. As with any web request, GitHub can see your IP address. You can switch this off at any time in the app.
 
+### Service announcements and app status
+Switz subscribes to a Firebase Cloud Messaging topic to receive occasional service announcements. For this, Google processes an FCM token / Firebase installation ID for your device; Switz does not link it to your account or scan data. You can turn this off under Settings > Notifications > Tips & Updates (or by disabling notifications), which unsubscribes the app. Switz also reads a public app-status document from Firestore (maintenance notice, minimum supported version, and which features are currently available). This read contains no account or scan data; as with any web request, Google can see your IP address.
+
 ## 4. Services we rely on
 
 Firebase (Authentication, Firestore, App Check, AI Logic) and Google Play services, provided by Google, and GitHub for the optional new-version check. They process data under Google's own privacy policy. App Check helps verify that requests come from the genuine app.

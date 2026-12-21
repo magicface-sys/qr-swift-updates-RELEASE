@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Non-secret Firestore database name (same database as the Switz user app). -->
+    <string name="firestore_database_id" translatable="false">ai-studio-android-qrswift-3672524c-41ed-4122-aa12-83d4dca48cba</string>
+</resources>

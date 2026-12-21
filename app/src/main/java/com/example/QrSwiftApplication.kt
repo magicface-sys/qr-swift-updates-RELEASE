@@ -11,6 +11,9 @@ import com.example.data.notifications.NotificationEventHandler
 import com.example.data.notifications.NotificationRepository
 import com.example.data.notifications.SystemNotificationDispatcher
 import com.example.data.product.ProductFinderRepository
+import com.example.data.push.PushTopicManager
+import com.example.data.remote.RemoteConfigRepository
+import com.example.data.remote.RemoteConfigSource
 import com.example.data.sheets.GoogleSheetsGateway
 import com.example.data.sheets.GoogleSheetsRepository
 import com.example.data.website.FirestoreWebsiteCloudGateway
@@ -29,6 +32,8 @@ import com.example.domain.website.WebsiteAiGateway
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class QrSwiftContainer(
@@ -38,7 +43,8 @@ class QrSwiftContainer(
     websiteAiGatewayOverride: WebsiteAiGateway? = null,
     websiteCloudGatewayOverride: WebsiteCloudSyncGateway? = null,
     websiteHostingGatewayOverride: WebsiteHostingGateway? = null,
-    systemNotificationDispatcherOverride: SystemNotificationDispatcher? = null
+    systemNotificationDispatcherOverride: SystemNotificationDispatcher? = null,
+    remoteConfigSourceOverride: RemoteConfigSource? = null
 ) {
     val database: AppDatabase = AppDatabase.getInstance(application)
     val historyRepository: HistoryRepository = HistoryRepository(database.historyDao())
@@ -55,6 +61,9 @@ class QrSwiftContainer(
         store = notificationRepository,
         systemDispatcher = androidNotificationManager
     )
+    val remoteConfigSource: RemoteConfigSource =
+        remoteConfigSourceOverride ?: RemoteConfigRepository(application)
+    val pushTopicManager: PushTopicManager = PushTopicManager()
     val qrCodeEngine: QrCodeEngine = QrCodeEngine()
     val qrExportManager: QrExportManager = QrExportManager(application, qrCodeEngine)
     val qrDataTransferManager: QrDataTransferManager = QrDataTransferManager(application, qrExportManager)
@@ -82,6 +91,14 @@ class QrSwiftApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         container = QrSwiftContainer(this)
+        appScope.launch { container.remoteConfigSource.start() }
+        // Keep the FCM topic subscription in sync with the Tips & Updates preferences
+        appScope.launch {
+            container.userPreferencesRepository.notificationPreferences
+                .map { PushTopicManager.shouldSubscribe(it) }
+                .distinctUntilChanged()
+                .collect { wantsTopic -> container.pushTopicManager.sync(wantsTopic) }
+        }
         // Clean stale temporary share/export/lens cache files and initialize notification channels off main thread
         appScope.launch {
             container.qrExportManager.cleanupStaleTempFiles()

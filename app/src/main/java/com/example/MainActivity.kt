@@ -62,6 +62,9 @@ import com.example.data.auth.PendingFeatureIntent
 import com.example.data.firebase.configureAppCheck
 import com.example.data.notifications.AndroidNotificationManager
 import com.example.data.notifications.NotificationTarget
+import com.example.data.remote.GateState
+import com.example.data.remote.RemoteConfigPolicy
+import com.example.data.remote.RemoteFeature
 import com.example.ui.auth.AuthGateScreen
 import com.example.ui.auth.AuthUiState
 import com.example.ui.auth.AuthViewModel
@@ -83,6 +86,7 @@ import com.example.ui.notifications.NotificationSettingsScreen
 import com.example.ui.notifications.NotificationViewModel
 import com.example.ui.product.ProductFinderScreen
 import com.example.ui.product.ProductFinderViewModel
+import com.example.ui.remote.RemoteGateScreen
 import com.example.ui.scanner.ScannerScreen
 import com.example.ui.scanner.ScannerViewModel
 import com.example.ui.settings.SettingsSheet
@@ -136,6 +140,8 @@ class MainActivity : ComponentActivity() {
             val skipBulkDuplicates by container.userPreferencesRepository.skipBulkDuplicates
                 .collectAsStateWithLifecycle(initialValue = true)
             val pendingNotificationLaunch by notificationLaunchFlow.collectAsStateWithLifecycle()
+            val remoteConfig by container.remoteConfigSource.config.collectAsStateWithLifecycle()
+            val gateState = RemoteConfigPolicy.evaluate(remoteConfig, BuildConfig.VERSION_CODE)
 
             val isDark = when (themeCustomization.themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -173,13 +179,19 @@ class MainActivity : ComponentActivity() {
                         customization = themeCustomization,
                         isDark = isDark
                     )
-                    QrSwiftApp(
-                        container = container,
-                        themeCustomization = themeCustomization,
-                        skipBulkDuplicates = skipBulkDuplicates,
-                        pendingNotificationLaunch = pendingNotificationLaunch,
-                        onConsumeNotificationLaunch = { notificationLaunchFlow.value = null }
-                    )
+                    if (gateState is GateState.Open) {
+                        QrSwiftApp(
+                            container = container,
+                            themeCustomization = themeCustomization,
+                            skipBulkDuplicates = skipBulkDuplicates,
+                            pendingNotificationLaunch = pendingNotificationLaunch,
+                            onConsumeNotificationLaunch = { notificationLaunchFlow.value = null }
+                        )
+                    } else {
+                        // Maintenance / forced update: nothing else is composed, so no screen or
+                        // back-stack entry exists to navigate past the gate.
+                        RemoteGateScreen(state = gateState)
+                    }
                 }
             }
         }
@@ -223,6 +235,12 @@ fun QrSwiftApp(
 
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
+
+    // Remote feature flags (fail-open: a feature is enabled unless the admin disabled it)
+    val remoteConfigState = container.remoteConfigSource.config.collectAsStateWithLifecycle()
+    val isFeatureEnabled: (RemoteFeature) -> Boolean = remember(remoteConfigState) {
+        { feature: RemoteFeature -> RemoteConfigPolicy.isFeatureEnabled(remoteConfigState.value, feature) }
+    }
 
     val notificationViewModel: NotificationViewModel = viewModel(
         factory = NotificationViewModel.Factory(
@@ -300,6 +318,15 @@ fun QrSwiftApp(
     // Automatically open the exact feature the user tried to access once sign-in succeeds
     LaunchedEffect(authState.grantedIntent) {
         val intent = authState.grantedIntent ?: return@LaunchedEffect
+        val blockedByAdmin = when (intent) {
+            PendingFeatureIntent.OpenBulkQr -> !isFeatureEnabled(RemoteFeature.BULK_STUDIO)
+            is PendingFeatureIntent.OpenProductFinder -> !isFeatureEnabled(RemoteFeature.PRODUCT_FINDER)
+            else -> false
+        }
+        if (blockedByAdmin) {
+            authViewModel.consumeGrantedIntent()
+            return@LaunchedEffect
+        }
         when (intent) {
             PendingFeatureIntent.OpenBulkQr -> {
                 activeOverlay = ActiveOverlayScreen.NONE
@@ -351,9 +378,11 @@ fun QrSwiftApp(
     }
 
     // Strict navigation-level access control handlers for all 4 login-required features
-    val requestOpenBulk: () -> Unit = remember(authViewModel) {
+    val requestOpenBulk: () -> Unit = remember(authViewModel, isFeatureEnabled, showMessage) {
         {
-            if (authViewModel.requestFeatureAccess(PendingFeatureIntent.OpenBulkQr)) {
+            if (!isFeatureEnabled(RemoteFeature.BULK_STUDIO)) {
+                showMessage("This feature is temporarily unavailable.")
+            } else if (authViewModel.requestFeatureAccess(PendingFeatureIntent.OpenBulkQr)) {
                 authViewModel.closeProfileScreen()
                 activeOverlay = ActiveOverlayScreen.NONE
                 currentDestination = QrSwiftDestination.BULK
@@ -361,9 +390,16 @@ fun QrSwiftApp(
         }
     }
 
-    val requestOpenProductFinder: (Boolean) -> Unit = remember(authViewModel, productFinderViewModel) {
+    val requestOpenProductFinder: (Boolean) -> Unit = remember(
+        authViewModel,
+        productFinderViewModel,
+        isFeatureEnabled,
+        showMessage
+    ) {
         { launchCameraImmediately ->
-            if (authViewModel.requestFeatureAccess(
+            if (!isFeatureEnabled(RemoteFeature.PRODUCT_FINDER)) {
+                showMessage("This feature is temporarily unavailable.")
+            } else if (authViewModel.requestFeatureAccess(
                     PendingFeatureIntent.OpenProductFinder(launchCameraImmediately)
                 )
             ) {
@@ -388,10 +424,12 @@ fun QrSwiftApp(
         }
     }
 
-    val requestOpenGoogleSheets: () -> Unit = remember(authViewModel) {
+    val requestOpenGoogleSheets: () -> Unit = remember(authViewModel, isFeatureEnabled, showMessage) {
         {
             importExportInitialTab = TransferTab.GOOGLE_SHEETS
-            if (authViewModel.requestFeatureAccess(PendingFeatureIntent.OpenImportExport)) {
+            if (!isFeatureEnabled(RemoteFeature.GOOGLE_SHEETS)) {
+                showMessage("This feature is temporarily unavailable.")
+            } else if (authViewModel.requestFeatureAccess(PendingFeatureIntent.OpenImportExport)) {
                 authViewModel.closeProfileScreen()
                 activeOverlay = ActiveOverlayScreen.IMPORT_EXPORT
             }
@@ -430,11 +468,15 @@ fun QrSwiftApp(
         }
     }
 
-    val openGenerateContainer: () -> Unit = remember(authViewModel) {
+    val openGenerateContainer: () -> Unit = remember(authViewModel, isFeatureEnabled, showMessage) {
         {
-            authViewModel.dismissAuthGate()
-            authViewModel.closeProfileScreen()
-            activeOverlay = ActiveOverlayScreen.GENERATE_CONTAINER
+            if (!isFeatureEnabled(RemoteFeature.CONTAINER_GENERATOR)) {
+                showMessage("This feature is temporarily unavailable.")
+            } else {
+                authViewModel.dismissAuthGate()
+                authViewModel.closeProfileScreen()
+                activeOverlay = ActiveOverlayScreen.GENERATE_CONTAINER
+            }
         }
     }
 
@@ -521,6 +563,21 @@ fun QrSwiftApp(
         val msg = notificationState.statusMessage ?: return@LaunchedEffect
         showMessage(msg)
         notificationViewModel.clearMessages()
+    }
+
+    // If the admin disables a feature while it is open, close it (also covers any other entry path)
+    val bulkEnabled = isFeatureEnabled(RemoteFeature.BULK_STUDIO)
+    val productFinderEnabled = isFeatureEnabled(RemoteFeature.PRODUCT_FINDER)
+    val containerEnabled = isFeatureEnabled(RemoteFeature.CONTAINER_GENERATOR)
+    LaunchedEffect(bulkEnabled, productFinderEnabled, containerEnabled) {
+        if (!bulkEnabled && currentDestination == QrSwiftDestination.BULK) {
+            currentDestination = QrSwiftDestination.HOME
+        }
+        if ((!productFinderEnabled && activeOverlay == ActiveOverlayScreen.PRODUCT_FINDER) ||
+            (!containerEnabled && activeOverlay == ActiveOverlayScreen.GENERATE_CONTAINER)
+        ) {
+            activeOverlay = ActiveOverlayScreen.NONE
+        }
     }
 
     val lockedNavDestinations = remember(authState.isSignedIn) {
@@ -619,6 +676,7 @@ fun QrSwiftApp(
                         destination = currentDestination,
                         activeOverlay = activeOverlay,
                         importExportInitialTab = importExportInitialTab,
+                        googleSheetsEnabled = isFeatureEnabled(RemoteFeature.GOOGLE_SHEETS),
                         authState = authState,
                         themeCustomization = themeCustomization,
                         authViewModel = authViewModel,
@@ -698,6 +756,7 @@ fun QrSwiftApp(
                         destination = currentDestination,
                         activeOverlay = activeOverlay,
                         importExportInitialTab = importExportInitialTab,
+                        googleSheetsEnabled = isFeatureEnabled(RemoteFeature.GOOGLE_SHEETS),
                         authState = authState,
                         themeCustomization = themeCustomization,
                         authViewModel = authViewModel,
@@ -791,6 +850,7 @@ private fun QrSwiftContentHost(
     destination: QrSwiftDestination,
     activeOverlay: ActiveOverlayScreen,
     importExportInitialTab: TransferTab,
+    googleSheetsEnabled: Boolean,
     authState: AuthUiState,
     themeCustomization: ThemeCustomization,
     authViewModel: AuthViewModel,
@@ -935,6 +995,7 @@ private fun QrSwiftContentHost(
                     onBack = onCloseOverlay,
                     onShowMessage = onShowMessage,
                     initialTab = importExportInitialTab,
+                    googleSheetsEnabled = googleSheetsEnabled,
                     modifier = modifier
                 )
                 return
