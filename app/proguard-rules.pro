@@ -36,3 +36,7 @@
 -dontwarn autovalue.shaded.**
 -dontwarn com.google.auto.value.**
 -dontwarn org.checkerframework.**
+
+# R8 reported optional MediaPipe image / protobuf annotation classes as missing (release build).
+-dontwarn com.google.mediapipe.**
+-dontwarn com.google.protobuf.**
