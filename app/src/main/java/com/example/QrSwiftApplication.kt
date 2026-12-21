@@ -59,6 +59,15 @@ class QrSwiftContainer(
     val qrExportManager: QrExportManager = QrExportManager(application, qrCodeEngine)
     val qrDataTransferManager: QrDataTransferManager = QrDataTransferManager(application, qrExportManager)
     val mlKitProductAnalyzer: MlKitProductAnalyzer = MlKitProductAnalyzer()
+    val assistantBridge: com.example.domain.assistant.AssistantBridge = com.example.domain.assistant.AssistantBridge()
+    val assistantPreferences: com.example.data.assistant.AssistantPreferences =
+        com.example.data.assistant.AssistantPreferences(application)
+    val localLlm: com.example.domain.assistant.LocalLlm = com.example.domain.assistant.LocalLlm(application)
+    val assistantEngine: com.example.domain.assistant.AssistantEngine = com.example.domain.assistant.AssistantEngine(
+        analyzer = mlKitProductAnalyzer,
+        labeler = com.example.domain.assistant.PhotoLabeler(),
+        llm = localLlm
+    )
     val productFinderRepository: ProductFinderRepository = ProductFinderRepository()
     val googleSheetsGateway: GoogleSheetsGateway = googleSheetsGatewayOverride ?: GoogleSheetsRepository()
     val websiteCredentialVault: WebsiteCredentialVault = WebsiteCredentialVault(application)

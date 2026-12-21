@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.qrswift.kxvpqm"
     minSdk = 24
     targetSdk = 36
-    versionCode = 10
-    versionName = "2.4.2"
+    versionCode = 11
+    versionName = "2.5.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -139,6 +139,8 @@ dependencies {
   // implementation(libs.retrofit)
   implementation(libs.mlkit.text.recognition)
   implementation(libs.mlkit.barcode.scanning)
+  implementation(libs.mlkit.image.labeling)
+  implementation(libs.mediapipe.tasks.genai)
   implementation(libs.zxing.core)
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)
