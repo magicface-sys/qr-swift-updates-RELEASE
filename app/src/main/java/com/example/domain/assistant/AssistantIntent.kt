@@ -10,6 +10,7 @@ sealed interface AssistantIntent {
     data object ExtractContainers : AssistantIntent
     data class ProductInfo(val question: String) : AssistantIntent
     data class FindInPhoto(val query: String) : AssistantIntent
+    data object ReadText : AssistantIntent
     data object DescribePhoto : AssistantIntent
     data object Help : AssistantIntent
     data class Chat(val text: String) : AssistantIntent
@@ -23,7 +24,7 @@ object IntentRouter {
         RegexOption.IGNORE_CASE
     )
     private val findVerb = Regex(
-        "\\b(dhundh\\w*|dhoondh\\w*|find|search|locate|highlight|dikha\\w*|show)\\b",
+        "\\b(dhund\\w*|dhoond\\w*|find|search|locate|highlight|dikha\\w*|show)\\b",
         RegexOption.IGNORE_CASE
     )
     private val productWords = Regex(
@@ -34,8 +35,17 @@ object IntentRouter {
         "(kya hai|what is|what's in|describe|photo mein kya|image mein kya|objects?|dikh raha|batao kya)",
         RegexOption.IGNORE_CASE
     )
+    private val readTextWords = Regex(
+        "(\\b(extract|read|ocr|copy)\\b.*\\btext\\b|\\btext\\b.*\\b(nikalo|nikal|padho|padh|copy|extract)\\b|sab text|poora text|saara text)",
+        RegexOption.IGNORE_CASE
+    )
+    private val genericQrNames = setOf("wifi", "wi-fi", "upi", "whatsapp", "contact", "location", "vcard", "sms", "email")
     private val helpWords = Regex("\\b(help|madad|features?|kya kar sakte|kya kya|how to use)\\b", RegexOption.IGNORE_CASE)
     private val bulkWords = Regex("\\b(bulk|multiple|sabhi|saare|all|list)\\b", RegexOption.IGNORE_CASE)
+    private val questionWords = Regex(
+        "(\\?|\\b(kaise|kaisa|kyun|kyu|kya|how|why|what|when|where|can|does|nahi|problem|error|issue)\\b)",
+        RegexOption.IGNORE_CASE
+    )
     private val url = Regex("https?://[^\\s]+", RegexOption.IGNORE_CASE)
     private val quoted = Regex("[\"'\u201C\u2018]([^\"'\u201D\u2019]{1,500})[\"'\u201D\u2019]")
     private val marker = Regex("(?:\\bfor\\b|\\bke\\s+liye\\b|:)", RegexOption.IGNORE_CASE)
@@ -51,6 +61,7 @@ object IntentRouter {
                 val query = findQuery(t)
                 if (query.isNotBlank()) return AssistantIntent.FindInPhoto(query)
             }
+            if (readTextWords.containsMatchIn(lower)) return AssistantIntent.ReadText
             if (productWords.containsMatchIn(lower)) return AssistantIntent.ProductInfo(t)
             if (describeWords.containsMatchIn(lower)) return AssistantIntent.DescribePhoto
             return AssistantIntent.ProductInfo(t)
@@ -62,10 +73,15 @@ object IntentRouter {
             return AssistantIntent.BulkQr(ids)
         }
 
-        if (lower.contains("qr") && (createVerb.containsMatchIn(lower) || marker.containsMatchIn(lower) || bulkWords.containsMatchIn(lower))) {
+        if (ids.size == 1 && lower.contains("qr") && !questionWords.containsMatchIn(lower)) {
+            return AssistantIntent.CreateQr(ids.first())
+        }
+        val isQuestion = questionWords.containsMatchIn(lower) &&
+            !url.containsMatchIn(t) && !quoted.containsMatchIn(t) && !marker.containsMatchIn(t)
+        if (lower.contains("qr") && !isQuestion && (createVerb.containsMatchIn(lower) || marker.containsMatchIn(lower) || bulkWords.containsMatchIn(lower))) {
             val urls = url.findAll(t).map { it.value.trimEnd('.', ',', ')') }.toList()
             if (urls.size >= 2) return AssistantIntent.BulkQr(urls.distinct())
-            val content = extractContent(t)
+            val content = extractContent(t).let { if (it.lowercase() in genericQrNames) "" else it }
             val lines = content.lines().map { it.trim() }.filter { it.isNotEmpty() }
             return if (lines.size >= 2) AssistantIntent.BulkQr(lines.distinct()) else AssistantIntent.CreateQr(content)
         }
@@ -85,7 +101,8 @@ object IntentRouter {
         }
         // "qr banao ABC123" style: drop the instruction words and keep what is left.
         return text
-            .replace(Regex("\\b(please|pls|kripya)\\b", RegexOption.IGNORE_CASE), " ")
+            .replace(Regex("\\b[0-9]{1,4}(?=\\s+(?:qr|codes?)\\b)", RegexOption.IGNORE_CASE), " ")
+            .replace(Regex("\\b(please|pls|kripya|mere|mujhe|liye|ke|ka|ki|ek|new|naya|codes?|bulk|multiple)\\b", RegexOption.IGNORE_CASE), " ")
             .replace(Regex("\\b(qr|code)\\b", RegexOption.IGNORE_CASE), " ")
             .replace(createVerb, " ")
             .replace(Regex("\\b(karo|kardo|do|de)\\b", RegexOption.IGNORE_CASE), " ")
