@@ -2,7 +2,7 @@
 <full-backup-content>
     <exclude domain="sharedpref" path="qr_swift_hosting_vault_enc.xml"/>
     <exclude domain="sharedpref" path="qr_swift_security_prefs.xml"/>
-    <exclude domain="database" path="qr_swift.db"/>
-    <exclude domain="database" path="qr_swift.db-wal"/>
-    <exclude domain="database" path="qr_swift.db-shm"/>
+    <exclude domain="database" path="qr_swift_local.db"/>
+    <exclude domain="database" path="qr_swift_local.db-wal"/>
+    <exclude domain="database" path="qr_swift_local.db-shm"/>
 </full-backup-content>

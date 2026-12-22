@@ -257,6 +257,18 @@ class AuthAccessControlComposeUiTest {
         composeRule.onNodeWithTag("auth_continue_guest_button").performScrollTo().performClick()
         composeRule.waitForIdle()
 
+        // 3b. Guest tapping Generate Container -> allowed in Guest Mode (must NOT hit Auth Gate)
+        composeRule.onNodeWithTag("home_generate_container_card")
+            .performScrollTo()
+            .performClick()
+        composeRule.waitForIdle()
+        assertTrue(
+            "Guest must be allowed to open Generate Container without AuthGate",
+            composeRule.onAllNodesWithTag("auth_gate_screen").fetchSemanticsNodes().isEmpty()
+        )
+        composeRule.onNodeWithTag("container_back").performClick()
+        composeRule.waitForIdle()
+
         // 4. Guest tapping Bulk QR -> Auth Gate, then signing in auto-opens Bulk QR!
         composeRule.onNodeWithTag("nav_bulk").performClick()
         composeRule.waitForIdle()

@@ -7,12 +7,14 @@ import com.example.data.local.AppDatabase
 import com.example.data.local.HistoryRepository
 import com.example.data.local.UserPreferencesRepository
 import com.example.data.notifications.AndroidNotificationManager
+import com.example.data.notifications.NotificationCategory
 import com.example.data.notifications.NotificationEventHandler
 import com.example.data.notifications.NotificationRepository
 import com.example.data.notifications.SystemNotificationDispatcher
 import com.example.data.product.ProductFinderRepository
 import com.example.data.sheets.GoogleSheetsGateway
 import com.example.data.sheets.GoogleSheetsRepository
+import com.example.data.updates.UpdateScheduler
 import com.example.data.website.FirestoreWebsiteCloudGateway
 import com.example.data.website.HostingOrchestrator
 import com.example.data.website.WebsiteCloudSyncGateway
@@ -29,6 +31,8 @@ import com.example.domain.website.WebsiteAiGateway
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class QrSwiftContainer(
@@ -91,9 +95,17 @@ class QrSwiftApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         container = QrSwiftContainer(this)
+        // Daily release check runs only while the user keeps Tips & Updates notifications enabled.
+        appScope.launch {
+            container.userPreferencesRepository.notificationPreferences
+                .map { it.isCategoryEnabled(NotificationCategory.TIPS_UPDATES) }
+                .distinctUntilChanged()
+                .collect { enabled -> UpdateScheduler.sync(this@QrSwiftApplication, enabled) }
+        }
         // Clean stale temporary share/export/lens cache files and initialize notification channels off main thread
         appScope.launch {
             container.qrExportManager.cleanupStaleTempFiles()
+            container.qrDataTransferManager.cleanupStaleTempFiles()
             GoogleLensLauncher.cleanupTempFiles(this@QrSwiftApplication)
             container.androidNotificationManager.ensureChannelsCreated()
             val lastSeenVersion = container.notificationRepository.getLastSeenVersionCode()

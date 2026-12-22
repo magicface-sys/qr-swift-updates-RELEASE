@@ -862,6 +862,7 @@ private fun QrSwiftContentHost(
     // Note: GENERATE_CONTAINER and NOTIFICATION_SETTINGS are intentionally accessible in Guest Mode!
     val attemptedRestrictedDirectAccess = !authState.isSignedIn && (
         (activeOverlay != ActiveOverlayScreen.NONE &&
+            activeOverlay != ActiveOverlayScreen.GENERATE_CONTAINER &&
             activeOverlay != ActiveOverlayScreen.NOTIFICATION_SETTINGS) ||
             destination == QrSwiftDestination.BULK
         )
