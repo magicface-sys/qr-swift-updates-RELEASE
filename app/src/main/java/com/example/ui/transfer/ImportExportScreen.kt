@@ -162,7 +162,6 @@ fun ImportExportScreen(
             val out = runCatching { context.contentResolver.openOutputStream(uri) }.getOrNull()
             if (out != null) {
                 viewModel.exportToStream(pendingSaveFormat, out) { message ->
-                    runCatching { out.close() }
                     onShowMessage(message)
                 }
             } else {
@@ -205,7 +204,7 @@ fun ImportExportScreen(
                         color = colors.textPrimary
                     )
                     Text(
-                        text = "${uiState.savedHistory.size} local QR record(s)",
+                        text = "${maxOf(uiState.totalHistoryCount, uiState.savedHistory.size)} local QR record(s)",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary
                     )
@@ -438,11 +437,12 @@ fun ImportExportScreen(
                             color = colors.textPrimary
                         )
                         Spacer(modifier = Modifier.height(4.dp))
+                        val totalCount = maxOf(uiState.totalHistoryCount, uiState.savedHistory.size)
                         Text(
-                            text = if (uiState.savedHistory.isEmpty()) {
+                            text = if (totalCount == 0) {
                                 "Generate, scan, or import QR codes first to export them into CSV, Excel, PDF, or PNG images."
                             } else {
-                                "Ready to export ${uiState.savedHistory.size} saved QR record(s) with full UTF-8 data accuracy."
+                                "Ready to export $totalCount saved QR record(s) with full UTF-8 data accuracy."
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary
@@ -454,7 +454,7 @@ fun ImportExportScreen(
                             ExportFormatRow(
                                 format = format,
                                 icon = iconForExportFormat(format),
-                                enabled = uiState.savedHistory.isNotEmpty() && !uiState.isExporting,
+                                enabled = totalCount > 0 && !uiState.isExporting,
                                 onSaveClick = {
                                     pendingSaveFormat = format
                                     val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())

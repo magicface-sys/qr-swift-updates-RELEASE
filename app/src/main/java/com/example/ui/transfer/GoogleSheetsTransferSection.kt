@@ -161,7 +161,7 @@ fun GoogleSheetsTransferSection(
                 icon = Icons.Outlined.QrCode2,
                 title = stringResource(
                     R.string.sheets_category_qr_title,
-                    uiState.savedHistory.size
+                    maxOf(uiState.totalHistoryCount, uiState.savedHistory.size)
                 ),
                 subtitle = stringResource(R.string.sheets_category_qr_subtitle),
                 checked = uiState.includeQrRecords,
