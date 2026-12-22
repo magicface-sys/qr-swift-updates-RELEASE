@@ -47,10 +47,16 @@ fun configureAppCheck(
                     Context.MODE_PRIVATE
                 )
                 // Synchronous commit() ensures the debug secret is persisted before provider init.
-                prefs.edit()
+                @Suppress("UseKtx")
+                @android.annotation.SuppressLint("ApplySharedPref")
+                val committed = prefs.edit()
                     .putString(DEBUG_SECRET_KEY, debugToken)
                     .commit()
-                Log.d(TAG, "App Check debug secret configured successfully.")
+                if (committed) {
+                    Log.d(TAG, "App Check debug secret configured successfully.")
+                } else {
+                    Log.w(TAG, "App Check debug secret commit returned false.")
+                }
             } else {
                 Log.w(TAG, "No debug token found in Intent extra.")
             }

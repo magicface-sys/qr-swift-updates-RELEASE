@@ -205,7 +205,8 @@ service cloud.firestore {
 
       // Trusted Devices & Session Revocation
       match /devices/{deviceId} {
-        allow get, list: if isOwner(userId) && isValidId(deviceId);
+        allow get: if isOwner(userId) && isValidId(deviceId);
+        allow list: if isOwner(userId);
         allow create: if isOwner(userId) && isValidId(deviceId) &&
                          isValidTrustedDevice(incoming(), userId, deviceId);
         allow update: if isOwner(userId) && isValidId(deviceId) &&

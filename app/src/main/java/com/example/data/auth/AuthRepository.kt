@@ -8,6 +8,7 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.NoCredentialException
 import com.example.R
 import com.example.data.firebase.OperationType
 import com.example.data.firebase.handleFirestoreError
@@ -126,6 +127,9 @@ class FirebaseAuthRepository(
             } else {
                 Result.success(null)
             }
+        } catch (e: NoCredentialException) {
+            Log.d(TAG, "No authorized Google credential for silent sign-in.")
+            Result.success(null)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -166,6 +170,9 @@ class FirebaseAuthRepository(
         } catch (e: GetCredentialCancellationException) {
             Log.w(TAG, "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
             Result.failure(AuthCancelledException("Sign-in cancelled."))
+        } catch (e: NoCredentialException) {
+            Log.w(TAG, "No Google account available on device: ${e.message}")
+            Result.failure(IllegalStateException("No Google account found on this device. Add a Google account in Settings and try again."))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -197,9 +204,24 @@ class FirebaseAuthRepository(
         val docPath = "$USERS_COLLECTION/$uid"
 
         return@withContext try {
-            // Delete cloud profile & theme preferences document first while auth token is active
+            // Delete owned Firestore subcollections and profile document first while auth token is active
             runCatching {
-                db.collection(USERS_COLLECTION).document(uid).delete().await()
+                val userDoc = db.collection(USERS_COLLECTION).document(uid)
+                val subcollections = listOf("devices", "securityEvents", "backups", "websites")
+                for (sub in subcollections) {
+                    runCatching {
+                        val snap = userDoc.collection(sub).limit(500).get().await()
+                        snap.documents.forEach { doc -> doc.reference.delete().await() }
+                    }.onFailure { err ->
+                        handleFirestoreError(err, OperationType.DELETE, "$docPath/$sub")
+                    }
+                }
+                runCatching {
+                    userDoc.collection("securityState").document("recovery").delete().await()
+                }.onFailure { err ->
+                    handleFirestoreError(err, OperationType.DELETE, "$docPath/securityState/recovery")
+                }
+                userDoc.delete().await()
             }.onFailure { err ->
                 handleFirestoreError(err, OperationType.DELETE, docPath)
             }
@@ -252,7 +274,7 @@ class FirebaseAuthRepository(
                 user.email?.trim()?.takeIf { it.isNotEmpty() && it.length <= 160 }?.let {
                     put("email", it)
                 }
-                user.photoUrl?.trim()?.takeIf { it.isNotEmpty() && it.length <= 500 }?.let {
+                user.photoUrl?.trim()?.takeIf { it.startsWith("https://") && it.length <= 500 }?.let {
                     put("photoUrl", it)
                 }
                 put("themeMode", fallbackTheme.themeMode.name)
@@ -343,10 +365,12 @@ class FirebaseAuthRepository(
         }
     }
 
-    private fun resolveWebClientId(context: Context): String? =
-        runCatching { context.getString(R.string.default_web_client_id) }
-            .getOrNull()
-            ?.takeIf { it.isNotBlank() }
+    // Dynamic lookup avoids hard compile-time failure when app/google-services.json is absent (e.g. local/CI builds without secrets).
+    @android.annotation.SuppressLint("DiscouragedApi")
+    private fun resolveWebClientId(context: Context): String? = runCatching {
+        val resId = context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
+        if (resId != 0) context.getString(resId) else null
+    }.getOrNull()?.takeIf { it.isNotBlank() }
 
     private fun sanitizeDisplayName(raw: String): String {
         val trimmed = raw.trim().take(MAX_DISPLAY_NAME_LEN)

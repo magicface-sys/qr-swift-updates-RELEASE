@@ -94,7 +94,11 @@ test("Owner-isolated trusted devices, append-only security events, encrypted bac
     })
   );
   await assertSucceeds(devRef.update({ revoked: true, lastActiveAt: new Date(Date.now() - 1000) }));
+  await assertSucceeds(devRef.get());
+  await assertSucceeds(aliceDb.collection("users").doc(ALICE_UID).collection("devices").get());
   await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("devices").doc("dev_01").get());
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("devices").get());
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("devices").doc("dev_01").delete());
 
   // Append-only security event
   const evtRef = aliceDb.collection("users").doc(ALICE_UID).collection("securityEvents").doc("evt_01");
