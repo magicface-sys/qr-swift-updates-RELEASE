@@ -109,4 +109,49 @@ class AssistantLogicTest {
     fun faqDoesNotMatchInsideOtherWords() {
         assertEquals(null, com.example.domain.assistant.AssistantKnowledge.faqAnswer("idea do"))
     }
+
+    @Test
+    fun priceWithThousandsSeparatorIsNotCutOff() {
+        val f = ProductDataExtractor.extract("Price: INR 1,299.00", emptyList())
+        assertTrue(f.prices.any { it.contains("1299.00") })
+    }
+
+    @Test
+    fun expiryWithDayMonthNameAndRelativeFormsAreRead() {
+        assertEquals("15 JAN 2027", ProductDataExtractor.extract("Use by: 15 JAN 2027", emptyList()).expiry)
+        assertTrue(ProductDataExtractor.extract("BEST BEFORE 6 MONTHS FROM PKG", emptyList()).expiry!!.startsWith("6 months"))
+    }
+
+    @Test
+    fun explainIsNotTreatedAsExpiryQuestion() {
+        val f = ProductDataExtractor.extract("MRP Rs 10 EXP 01/2027", emptyList())
+        assertEquals(null, ProductDataExtractor.answer("explain karo", f)?.takeIf { it.contains("Expiry") })
+    }
+
+    @Test
+    fun singleContainerIdWithQrMakesOneQr() {
+        assertEquals(
+            AssistantIntent.CreateQr("TMP-2185598608-FMCG-A-093406-10"),
+            IntentRouter.route("TMP-2185598608-FMCG-A-093406-10 qr", hasImage = false)
+        )
+    }
+
+    @Test
+    fun binLocationKeepsItsDigitsAndGenericNamesAskForContent() {
+        assertEquals(AssistantIntent.CreateQr("Z-16-A-15"), IntentRouter.route("Z-16-A-15 ka qr banao", hasImage = false))
+        assertEquals(AssistantIntent.CreateQr(""), IntentRouter.route("upi qr banao", hasImage = false))
+    }
+
+    @Test
+    fun photoTextAndHinglishFindVerbs() {
+        assertEquals(AssistantIntent.ReadText, IntentRouter.route("sab text nikalo", hasImage = true))
+        assertEquals(AssistantIntent.FindInPhoto("Amul"), IntentRouter.route("Amul dhundo", hasImage = true))
+    }
+
+    @Test
+    fun loginAndGreetingFaqsPickTheRightAnswer() {
+        val login = com.example.domain.assistant.AssistantKnowledge.faqAnswer("login nahi ho raha")!!
+        assertTrue(login.startsWith("Sign in"))
+        assertTrue(com.example.domain.assistant.AssistantKnowledge.faqAnswer("namaste")!!.startsWith("Namaste"))
+    }
 }

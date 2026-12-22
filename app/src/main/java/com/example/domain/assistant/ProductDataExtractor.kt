@@ -22,14 +22,14 @@ data class ProductFacts(
 object ProductDataExtractor {
 
     private val price = Regex(
-        "(?:MRP|M\\.R\\.P\\.?|PRICE|RS\\.?|\u20B9|INR)\\s*[:.\\-]?\\s*(?:INCL[^0-9]{0,25})?(\\d{1,6}(?:[.,]\\d{1,2})?)",
+        "(?:MRP|M\\.R\\.P\\.?|PRICE|RS\\.?|\u20B9|INR)\\s*[:.\\-]?\\s*(?:INCL[^0-9]{0,25})?(\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,2})?|\\d{1,6}(?:[.,]\\d{1,2})?)",
         RegexOption.IGNORE_CASE
     )
     private val weight = Regex(
         "(?<![0-9.])(\\d{1,4}(?:[.,]\\d{1,2})?)\\s*(kg|gms?|g|ml|ltr|litres?|l|oz|lb)\\b",
         RegexOption.IGNORE_CASE
     )
-    private val dateValue = "(\\d{1,2}[/.\\-]\\d{1,2}[/.\\-]\\d{2,4}|\\d{1,2}[/.\\-]\\d{2,4}|[A-Z]{3,9}[ .\\-]?\\d{2,4})"
+    private val dateValue = "(\\d{1,2}[ .\\-][A-Z]{3,9}[ .\\-]?\\d{2,4}|\\d{1,2}[/.\\-]\\d{1,2}[/.\\-]\\d{2,4}|\\d{1,2}[/.\\-]\\d{2,4}|[A-Z]{3,9}[ .\\-]?\\d{2,4})"
     private val mfg = Regex("(?:MFG|MFD|PKD|MANUFACTURED|PACKED(?: ON)?)[^0-9A-Z]{0,8}$dateValue", RegexOption.IGNORE_CASE)
     private val exp = Regex("(?:EXP(?:IRY)?|USE BY|BEST BEFORE|BB)[^0-9A-Z]{0,8}$dateValue", RegexOption.IGNORE_CASE)
     private val batchRe = Regex("(?:BATCH(?: NO\\.?)?|B\\.?NO\\.?|LOT(?: NO\\.?)?)\\s*[:.\\-]?\\s*([A-Z0-9\\-]{3,15})", RegexOption.IGNORE_CASE)
@@ -39,6 +39,12 @@ object ProductDataExtractor {
         RegexOption.IGNORE_CASE
     )
 
+    /** "1,299.00" -> "1299.00", "45,5" -> "45.5". */
+    private fun normalizePrice(raw: String): String =
+        if (Regex("^\\d{1,3}(,\\d{3})+(\\.\\d+)?$").matches(raw)) raw.replace(",", "") else raw.replace(',', '.')
+
+    private val relativeExpiry = Regex("(?:BEST BEFORE|USE WITHIN|CONSUME WITHIN)\\s+(\\d{1,2}\\s*(?:MONTHS?|DAYS?|YEARS?)(?:\\s+FROM\\s+\\w+)?)", RegexOption.IGNORE_CASE)
+
     fun extract(ocrText: String, barcodes: List<String>, inferredName: String = ""): ProductFacts {
         val text = ocrText.replace(Regex("[ \\t]+"), " ")
         fun first(r: Regex) = r.find(text)?.groupValues?.get(1)?.trim()
@@ -47,18 +53,20 @@ object ProductDataExtractor {
             barcodes = barcodes.map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
             skuOrModel = skuRe.findAll(text).map { it.groupValues[1].trim() }
                 .filter { it.any(Char::isDigit) }.distinct().take(5).toList(),
-            prices = price.findAll(text).map { "\u20B9" + it.groupValues[1].replace(',', '.') }.distinct().take(4).toList(),
+            prices = price.findAll(text).map { "\u20B9" + normalizePrice(it.groupValues[1]) }.distinct().take(4).toList(),
             weights = weight.findAll(text).map { it.groupValues[1].replace(',', '.') + " " + it.groupValues[2].lowercase() }
                 .distinct().take(4).toList(),
             mfgDate = first(mfg),
-            expiry = first(exp),
+            expiry = first(exp) ?: first(relativeExpiry)?.lowercase(),
             batch = first(batchRe),
             fssai = first(fssaiRe),
             rawText = ocrText.trim()
         )
     }
 
-    private fun has(q: String, vararg words: String) = words.any { q.contains(it) }
+    private fun has(q: String, vararg words: String) = words.any { w ->
+        if (w.length <= 3) Regex("(?<![a-z])" + Regex.escape(w) + "(?![a-z])").containsMatchIn(q) else q.contains(w)
+    }
 
     /** Answers a product question from the facts. Returns null when the question is not about a specific field. */
     fun answer(question: String, facts: ProductFacts): String? {

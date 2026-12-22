@@ -77,6 +77,9 @@ class AssistantEngine(
                     )
                 }
             }
+            AssistantIntent.ReadText -> AssistantReply(
+                if (ocr.isBlank()) "Photo mein koi text nahi mila. Seedhi aur saaf photo try karein." else "Photo ka text:\n\n${ocr.take(3000)}"
+            )
             is AssistantIntent.FindInPhoto -> findInPhoto(intent.query, ocr, image)
             AssistantIntent.DescribePhoto -> {
                 val labels = labeler.label(image).take(8)
@@ -115,6 +118,12 @@ class AssistantEngine(
             val labels = labeler.label(image).take(3).joinToString(", ") { it.first }
             val extra = if (labels.isNotBlank()) "\n\nPhoto mein: $labels" else ""
             return withQrAction(ProductDataExtractor.summary(facts) + extra, facts)
+        }
+        if (Regex("damage|kharab|toota|phata|dent", RegexOption.IGNORE_CASE).containsMatchIn(question)) {
+            return AssistantReply(
+                "Packaging damage pehchanne ka model abhi app mein nahi hai, isliye main ise sach-much check nahi kar sakta. " +
+                    "Product ka data chahiye to price, expiry, batch jaisa kuch puchhiye."
+            )
         }
         ProductDataExtractor.answer(question, facts)?.let { return withQrAction(it, facts) }
         if (llm.isInstalled && !facts.isEmpty) {

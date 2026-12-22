@@ -7,7 +7,16 @@ object AssistantKnowledge {
 
     private val faqs = listOf(
         Faq(
-            listOf("scan", "nahi ho", "not scanning", "scanner", "camera"),
+            listOf("namaste", "hello", "hi", "hey", "hii", "thanks", "thank", "shukriya", "dhanyavad"),
+            "Namaste! Main Switz ka assistant hoon. QR banwana ho, photo se container ID ya product data nikalna ho, ya app ka koi sawal ho \u2014 bataiye."
+        ),
+        Faq(
+            listOf("crash", "band ho", "hang", "freeze", "slow", "bug", "error"),
+            "App crash ya hang ho to: 1) App band karke dobara kholein. 2) Phone restart karein. 3) Settings mein latest version check karein. " +
+                "4) Phir bhi na chale to kya karte waqt problem aayi wo bataiye, main madad karunga."
+        ),
+        Faq(
+            listOf("scan", "scanner", "camera"),
             "QR scan na ho to: 1) Camera permission check karein. 2) QR ko seedha aur achchi roshni mein rakhein. " +
                 "3) Phone ko 15-30 cm door rakhein. 4) Gallery se QR ki photo bhi scan kar sakte hain. Kam contrast ya bahut chhota QR scan nahi hota."
         ),
@@ -58,7 +67,10 @@ object AssistantKnowledge {
     fun faqAnswer(question: String): String? {
         val q = question.lowercase()
         val scored = faqs.map { faq ->
-            faq to faq.keywords.count { k -> Regex("(?<![a-z0-9])" + Regex.escape(k) + "[a-z]*").containsMatchIn(q) }
+            faq to faq.keywords.count { k ->
+                val tail = if (k.length >= 5) "[a-z]*" else "(?![a-z])"
+                Regex("(?<![a-z0-9])" + Regex.escape(k) + tail).containsMatchIn(q)
+            }
         }
         val best = scored.maxByOrNull { it.second } ?: return null
         return if (best.second >= 1 && q.length <= 160) best.first.answer else null
