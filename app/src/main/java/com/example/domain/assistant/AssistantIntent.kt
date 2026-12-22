@@ -36,6 +36,10 @@ object IntentRouter {
     )
     private val helpWords = Regex("\\b(help|madad|features?|kya kar sakte|kya kya|how to use)\\b", RegexOption.IGNORE_CASE)
     private val bulkWords = Regex("\\b(bulk|multiple|sabhi|saare|all|list)\\b", RegexOption.IGNORE_CASE)
+    private val questionWords = Regex(
+        "(\\?|\\b(kaise|kaisa|kyun|kyu|kya|how|why|what|when|where|can|does|nahi|problem|error|issue)\\b)",
+        RegexOption.IGNORE_CASE
+    )
     private val url = Regex("https?://[^\\s]+", RegexOption.IGNORE_CASE)
     private val quoted = Regex("[\"'\u201C\u2018]([^\"'\u201D\u2019]{1,500})[\"'\u201D\u2019]")
     private val marker = Regex("(?:\\bfor\\b|\\bke\\s+liye\\b|:)", RegexOption.IGNORE_CASE)
@@ -62,7 +66,9 @@ object IntentRouter {
             return AssistantIntent.BulkQr(ids)
         }
 
-        if (lower.contains("qr") && (createVerb.containsMatchIn(lower) || marker.containsMatchIn(lower) || bulkWords.containsMatchIn(lower))) {
+        val isQuestion = questionWords.containsMatchIn(lower) &&
+            !url.containsMatchIn(t) && !quoted.containsMatchIn(t) && !marker.containsMatchIn(t)
+        if (lower.contains("qr") && !isQuestion && (createVerb.containsMatchIn(lower) || marker.containsMatchIn(lower) || bulkWords.containsMatchIn(lower))) {
             val urls = url.findAll(t).map { it.value.trimEnd('.', ',', ')') }.toList()
             if (urls.size >= 2) return AssistantIntent.BulkQr(urls.distinct())
             val content = extractContent(t)
@@ -85,7 +91,7 @@ object IntentRouter {
         }
         // "qr banao ABC123" style: drop the instruction words and keep what is left.
         return text
-            .replace(Regex("\\b(please|pls|kripya)\\b", RegexOption.IGNORE_CASE), " ")
+            .replace(Regex("\\b(please|pls|kripya|mere|mujhe|liye|ke|ka|ki|ek|new|naya|codes?|number|numbers|[0-9]{1,4})\\b", RegexOption.IGNORE_CASE), " ")
             .replace(Regex("\\b(qr|code)\\b", RegexOption.IGNORE_CASE), " ")
             .replace(createVerb, " ")
             .replace(Regex("\\b(karo|kardo|do|de)\\b", RegexOption.IGNORE_CASE), " ")

@@ -12,12 +12,12 @@ object AssistantKnowledge {
                 "3) Phone ko 15-30 cm door rakhein. 4) Gallery se QR ki photo bhi scan kar sakte hain. Kam contrast ya bahut chhota QR scan nahi hota."
         ),
         Faq(
-            listOf("bulk", "limit", "500", "2000", "multiple"),
+            listOf("bulk", "2000", "500 qr", "ek saath"),
             "Bulk QR mein ek baar mein 2,000 tak entries ban sakti hain. Har line ek QR hoti hai. " +
                 "Bulk screen mein CSV/TXT import, ZIP ya PDF export bhi hai."
         ),
         Faq(
-            listOf("container", "iso", "id"),
+            listOf("container", "container id", "container ids"),
             "Generate Container mein container IDs ki photo ya text daalein. Sirf asli container IDs uthti hain; naam, date aur bin location (Z-16-A-15) ignore hote hain. " +
                 "Do line mein toti ID apne aap ek line mein judti hai."
         ),
@@ -49,7 +49,7 @@ object AssistantKnowledge {
             "History mein purane QR milte hain. Import/Export screen se backup bana sakte hain aur restore kar sakte hain."
         ),
         Faq(
-            listOf("privacy", "data", "upload", "safe", "secure"),
+            listOf("privacy", "upload", "safe", "secure", "private", "internet"),
             "Photo ka OCR, barcode aur ye assistant phone par hi chalte hain. Photo kahin upload nahi hoti."
         )
     )
@@ -57,7 +57,9 @@ object AssistantKnowledge {
     /** Best matching troubleshooting answer, or null when nothing fits well. */
     fun faqAnswer(question: String): String? {
         val q = question.lowercase()
-        val scored = faqs.map { faq -> faq to faq.keywords.count { q.contains(it) } }
+        val scored = faqs.map { faq ->
+            faq to faq.keywords.count { k -> Regex("(?<![a-z0-9])" + Regex.escape(k) + "[a-z]*").containsMatchIn(q) }
+        }
         val best = scored.maxByOrNull { it.second } ?: return null
         return if (best.second >= 1 && q.length <= 160) best.first.answer else null
     }

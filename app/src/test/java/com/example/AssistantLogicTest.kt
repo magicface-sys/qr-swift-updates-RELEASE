@@ -89,4 +89,24 @@ class AssistantLogicTest {
         assertTrue(ProductDataExtractor.extract("", emptyList()).isEmpty)
         assertTrue(ProductFacts().isEmpty)
     }
+
+    @Test
+    fun countOnlyRequestAsksForContentInsteadOfMakingJunkQr() {
+        assertEquals(
+            AssistantIntent.CreateQr(""),
+            IntentRouter.route("mere liye 100 QR codes generate karo", hasImage = false)
+        )
+    }
+
+    @Test
+    fun howToQuestionsGoToChatAndFaq() {
+        val r = IntentRouter.route("bulk qr kaise banate hain", hasImage = false)
+        assertTrue(r is AssistantIntent.Chat)
+        assertTrue(com.example.domain.assistant.AssistantKnowledge.faqAnswer("bulk qr kaise banate hain") != null)
+    }
+
+    @Test
+    fun faqDoesNotMatchInsideOtherWords() {
+        assertEquals(null, com.example.domain.assistant.AssistantKnowledge.faqAnswer("idea do"))
+    }
 }
