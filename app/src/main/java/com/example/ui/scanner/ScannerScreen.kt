@@ -549,10 +549,13 @@ private fun LiveCameraScannerViewport(
         val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
         val mainExecutor = ContextCompat.getMainExecutor(context)
         var providerRef: ProcessCameraProvider? = null
+        var disposed = false
 
         val listener = Runnable {
+            if (disposed || analysisExecutor.isShutdown) return@Runnable
             try {
                 val cameraProvider = cameraProviderFuture.get()
+                if (disposed || analysisExecutor.isShutdown) return@Runnable
                 providerRef = cameraProvider
 
                 val preview = Preview.Builder().build().also {
@@ -607,6 +610,7 @@ private fun LiveCameraScannerViewport(
         cameraProviderFuture.addListener(listener, mainExecutor)
 
         onDispose {
+            disposed = true
             runCatching { boundCamera?.cameraControl?.enableTorch(false) }
             runCatching { providerRef?.unbindAll() }
             boundCamera = null
@@ -635,7 +639,7 @@ private fun analyzeCameraFrame(
         val buffer = yPlane.buffer
         buffer.rewind()
 
-        val yBytes = if (rowStride == width) {
+        val yBytes = if (rowStride == width && buffer.remaining() >= width * height) {
             ByteArray(width * height).also { buffer.get(it) }
         } else {
             val tight = ByteArray(width * height)

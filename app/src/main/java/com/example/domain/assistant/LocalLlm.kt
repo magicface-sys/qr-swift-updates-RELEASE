@@ -3,6 +3,7 @@ package com.example.domain.assistant
 import android.content.Context
 import android.net.Uri
 import com.google.mediapipe.tasks.genai.llminference.LlmInference
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -18,16 +19,25 @@ class LocalLlm(private val context: Context) {
 
     private val modelFile: File get() = File(File(context.filesDir, "ai"), MODEL_NAME)
     private val mutex = Mutex()
-    private var engine: LlmInference? = null
+    private val engineManager = ManagedEngine(
+        create = {
+            val options = LlmInference.LlmInferenceOptions.builder()
+                .setModelPath(modelFile.absolutePath)
+                .setMaxTokens(1024)
+                .build()
+            LlmInference.createFromOptions(context, options)
+        },
+        close = { llm -> runCatching { llm.close() } }
+    )
 
     val isInstalled: Boolean get() = modelFile.exists() && modelFile.length() > MIN_MODEL_BYTES
     val modelSizeMb: Long get() = if (modelFile.exists()) modelFile.length() / (1024 * 1024) else 0L
 
     /** Copies a user-chosen model file into private app storage. */
     suspend fun importModel(uri: Uri, onProgressMb: (Long) -> Unit): Result<Unit> = withContext(Dispatchers.IO) {
-        runCatching {
-            val dir = File(context.filesDir, "ai").apply { mkdirs() }
-            val tmp = File(dir, "$MODEL_NAME.tmp")
+        val dir = File(context.filesDir, "ai").apply { mkdirs() }
+        val tmp = File(dir, "$MODEL_NAME.tmp")
+        try {
             var copied = 0L
             context.contentResolver.openInputStream(uri)?.use { input ->
                 tmp.outputStream().use { out ->
@@ -42,40 +52,107 @@ class LocalLlm(private val context: Context) {
                 }
             } ?: error("Could not open the selected file.")
             require(copied > MIN_MODEL_BYTES) { "This file is too small to be a language model." }
-            release()
-            if (!tmp.renameTo(modelFile)) {
-                tmp.copyTo(modelFile, overwrite = true)
-                tmp.delete()
+            mutex.withLock {
+                release()
+                if (!tmp.renameTo(modelFile)) {
+                    tmp.copyTo(modelFile, overwrite = true)
+                    tmp.delete()
+                }
             }
-        }.onFailure { File(File(context.filesDir, "ai"), "$MODEL_NAME.tmp").delete() }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            tmp.delete()
+            throw e
+        } catch (e: Throwable) {
+            tmp.delete()
+            Result.failure(e)
+        }
     }
 
     suspend fun remove() = withContext(Dispatchers.IO) {
-        release()
-        runCatching { modelFile.delete() }
+        mutex.withLock {
+            release()
+            runCatching { modelFile.delete() }
+        }
         Unit
     }
 
     /** Generates a reply. Takes a while on phones, so call it from a background coroutine. */
     suspend fun generate(userPrompt: String): Result<String> = withContext(Dispatchers.Default) {
         mutex.withLock {
-            runCatching {
+            var llm: LlmInference? = null
+            try {
                 check(isInstalled) { "No AI model installed." }
-                val llm = engine ?: run {
-                    val options = LlmInference.LlmInferenceOptions.builder()
-                        .setModelPath(modelFile.absolutePath)
-                        .setMaxTokens(1024)
-                        .build()
-                    LlmInference.createFromOptions(context, options).also { engine = it }
-                }
-                llm.generateResponse(gemmaPrompt(userPrompt)).trim()
+                llm = engineManager.acquire()
+                Result.success(llm.generateResponse(gemmaPrompt(userPrompt)).trim())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Result.failure(e)
+            } finally {
+                if (llm != null) engineManager.releaseUse()
             }
         }
     }
 
+    /**
+     * Non-blocking release safe to call from main-thread lifecycle callbacks (e.g. onCleared).
+     * If inference is currently running, actual close is deferred until the in-flight call finishes.
+     */
     fun release() {
-        runCatching { engine?.close() }
-        engine = null
+        engineManager.requestRelease()
+    }
+
+    /**
+     * Reference-counted engine lifecycle manager that prevents closing a native inference handle
+     * while a call is in flight and avoids blocking callers of [requestRelease].
+     */
+    internal class ManagedEngine<T : Any>(
+        private val create: () -> T,
+        private val close: (T) -> Unit
+    ) {
+        private val lock = Any()
+        private var instance: T? = null
+        private var inFlight = 0
+        private var pendingRelease = false
+
+        fun acquire(): T = synchronized(lock) {
+            pendingRelease = false
+            val current = instance ?: create().also { instance = it }
+            inFlight++
+            current
+        }
+
+        fun releaseUse() {
+            val toClose: T? = synchronized(lock) {
+                check(inFlight > 0) { "releaseUse called without matching acquire" }
+                inFlight--
+                if (inFlight == 0 && pendingRelease) {
+                    val detached = instance
+                    instance = null
+                    pendingRelease = false
+                    detached
+                } else {
+                    null
+                }
+            }
+            if (toClose != null) close(toClose)
+        }
+
+        fun requestRelease() {
+            val toClose: T? = synchronized(lock) {
+                if (inFlight > 0) {
+                    pendingRelease = true
+                    null
+                } else {
+                    val detached = instance
+                    instance = null
+                    pendingRelease = false
+                    detached
+                }
+            }
+            if (toClose != null) close(toClose)
+        }
     }
 
     companion object {

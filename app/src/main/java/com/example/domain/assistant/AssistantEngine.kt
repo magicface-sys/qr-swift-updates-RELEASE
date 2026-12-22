@@ -3,6 +3,7 @@ package com.example.domain.assistant
 import android.graphics.Bitmap
 import com.example.domain.container.ContainerIdParser
 import com.example.domain.product.MlKitProductAnalyzer
+import com.example.security.AiSafetyGuard
 
 /**
  * The assistant brain. Everything runs on the phone: rules and ML Kit for QR, container and product
@@ -51,7 +52,7 @@ class AssistantEngine(
         if (llm.isInstalled) {
             val result = llm.generate(text)
             return result.fold(
-                onSuccess = { AssistantReply(it.ifBlank { "Mujhe iska jawab nahi mila." }) },
+                onSuccess = { AssistantReply(AiSafetyGuard.sanitizeAssistantOutput(it).ifBlank { "Mujhe iska jawab nahi mila." }) },
                 onFailure = { AssistantReply("AI model chalane mein dikkat aayi: ${it.message ?: "unknown"}. Model file check karein.") }
             )
         }

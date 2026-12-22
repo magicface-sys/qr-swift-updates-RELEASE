@@ -103,18 +103,19 @@ class AssistantViewModel(
             )
         }
         job = viewModelScope.launch {
-            val reply = runCatching { engine.handle(text, photo) }
-            val message = reply.fold(
-                onSuccess = { r ->
-                    val qr = r.qrContent?.let { content ->
-                        withContext(Dispatchers.Default) {
-                            renderer.render(content, ContainerQrStyle(sizePx = 384, showCaption = false)).getOrNull()
-                        }
+            val message = try {
+                val r = engine.handle(text, photo)
+                val qr = r.qrContent?.let { content ->
+                    withContext(Dispatchers.Default) {
+                        renderer.render(content, ContainerQrStyle(sizePx = 384, showCaption = false)).getOrNull()
                     }
-                    ChatMessage(nextId++, false, r.text, actions = r.actions, qrPreview = qr?.asImageBitmap())
-                },
-                onFailure = { ChatMessage(nextId++, false, "Kuch gadbad ho gayi: ${it.message ?: "unknown error"}") }
-            )
+                }
+                ChatMessage(nextId++, false, r.text, actions = r.actions, qrPreview = qr?.asImageBitmap())
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                ChatMessage(nextId++, false, "Kuch gadbad ho gayi: ${e.message ?: "unknown error"}")
+            }
             _state.update { it.copy(messages = it.messages + message, isThinking = false, thinkingLabel = "") }
         }
     }
