@@ -2,6 +2,7 @@ package com.example.data.product
 
 import android.graphics.Bitmap
 import android.util.Log
+import com.example.BuildConfig
 import com.example.domain.product.LocalScanExtraction
 import com.example.domain.product.MatchConfidence
 import com.example.domain.product.MlKitProductAnalyzer
@@ -28,7 +29,7 @@ import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 
 private const val TAG = "ProductFinderRepo"
-private const val USER_AGENT = "QRSwift/1.1.0 (Android; support: muviz@hotmail.com)"
+private val USER_AGENT = "QRSwift/${BuildConfig.VERSION_NAME} (Android; support: muviz@hotmail.com)"
 private const val AI_TIMEOUT_MS = 60_000L
 
 /**

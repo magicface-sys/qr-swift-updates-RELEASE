@@ -142,7 +142,7 @@
     <string name="product_consent_allow">Allow Visual Search</string>
     <string name="product_consent_local_only">Use Detected Text Only</string>
     <string name="product_lens_unavailable_note">Google Lens app is not installed on this device. Built-in Visual Search (ML Kit + Google AI) is ready and active.</string>
-    <string name="product_lens_available_note">Google Lens is installed for optional external handoff. Built-in in-app Visual Search returns structured matches directly here.</string>
+    <string name="product_lens_available_note">Google Lens is installed for optional external handoff. Built-in Visual Search returns structured matches directly here.</string>
     <string name="product_permission_body">Grant camera permission to capture products directly with Scan to Select, or choose an existing photo from your gallery with zero storage permissions.</string>
 
     <!-- Version 2.0.0: Authentication, Profile, Theme Customization & Import/Export -->
