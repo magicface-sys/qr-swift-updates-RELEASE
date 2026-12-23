@@ -95,6 +95,7 @@ fun ImportExportScreen(
     onBack: () -> Unit,
     onShowMessage: (String) -> Unit,
     initialTab: TransferTab = TransferTab.IMPORT,
+    googleSheetsEnabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val colors = QrSwiftTokens.colors
@@ -106,6 +107,18 @@ fun ImportExportScreen(
 
     LaunchedEffect(initialTab) {
         activeTab = initialTab
+    }
+
+    // Remote kill switch: hide the Google Sheets tab and never render it when disabled
+    val visibleTabs = if (googleSheetsEnabled) {
+        TransferTab.entries
+    } else {
+        TransferTab.entries.filter { it != TransferTab.GOOGLE_SHEETS }
+    }
+    val effectiveTab = if (!googleSheetsEnabled && activeTab == TransferTab.GOOGLE_SHEETS) {
+        TransferTab.IMPORT
+    } else {
+        activeTab
     }
 
     BackHandler(onBack = onBack)
@@ -213,8 +226,8 @@ fun ImportExportScreen(
             }
 
             IosSegmentedControl(
-                items = TransferTab.entries,
-                selectedItem = activeTab,
+                items = visibleTabs,
+                selectedItem = effectiveTab,
                 itemLabel = { it.label },
                 onItemSelected = { activeTab = it },
                 itemTestTagPrefix = "transfer_tab"
@@ -260,7 +273,7 @@ fun ImportExportScreen(
                 }
             }
 
-            when (activeTab) {
+            when (effectiveTab) {
                 TransferTab.IMPORT -> {
                     Premium3DCard(
                         cornerRadius = 20.dp,

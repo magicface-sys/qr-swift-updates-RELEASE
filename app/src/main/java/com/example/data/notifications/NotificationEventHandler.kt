@@ -1,5 +1,7 @@
 package com.example.data.notifications
 
+import com.example.data.push.AdminPushPayload
+import com.example.data.push.displayMessage
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -265,6 +267,24 @@ class NotificationEventHandler(
             dedupeKey = "app_update_v$versionCode",
             dedupeWindowMs = 7L * 24L * 60L * 60L * 1000L
         )
+    }
+
+    /**
+     * Records and shows a validated admin push (FCM). Suspends until stored and dispatched so a
+     * short-lived messaging service can wait for it. Honors the Tips & Updates / master toggles
+     * (the store returns null when the category is disabled).
+     */
+    suspend fun onAdminPush(payload: AdminPushPayload) {
+        val saved = store.recordNotification(
+            title = payload.title,
+            message = payload.displayMessage(),
+            type = NotificationType.TIPS_APP_UPDATE,
+            navigationTarget = NotificationTarget.NONE,
+            dedupeKey = "admin_push_${payload.kind.name}_${payload.title.hashCode()}_${payload.sentAt}",
+            dedupeWindowMs = 24L * 60L * 60L * 1000L
+        ) ?: return
+        val prefs = store.currentPreferences()
+        systemDispatcher.dispatch(saved, prefs)
     }
 
     private fun sanitizeSchemeLabel(raw: String): String {

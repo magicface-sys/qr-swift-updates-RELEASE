@@ -29,6 +29,61 @@ service cloud.firestore {
       return resource.data;
     }
 
+    // ---- Admin system (admin app + appConfig) ----
+    // Admin authority = an existing admins/{uid} doc (created by hand in the console;
+    // clients can never write it) AND a verified e-mail on the auth token.
+    function isAdmin() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isShortString(value, maxLen) {
+      return value is string && value.size() <= maxLen;
+    }
+
+    function isValidFeatureFlags(features) {
+      return features is map &&
+             features.keys().hasOnly([
+               'productFinder', 'websiteStudio', 'googleSheets', 'bulkStudio', 'containerGenerator'
+             ]) &&
+             (!('productFinder' in features) || features.productFinder is bool) &&
+             (!('websiteStudio' in features) || features.websiteStudio is bool) &&
+             (!('googleSheets' in features) || features.googleSheets is bool) &&
+             (!('bulkStudio' in features) || features.bulkStudio is bool) &&
+             (!('containerGenerator' in features) || features.containerGenerator is bool);
+    }
+
+    function isValidAppConfig(data) {
+      return data.keys().hasOnly([
+               'maintenanceEnabled', 'maintenanceMessage', 'minVersionCode',
+               'forceUpdateMessage', 'updateUrl', 'latestVersionName',
+               'features', 'updatedAt', 'updatedBy'
+             ]) &&
+             data.keys().hasAll(['updatedAt', 'updatedBy']) &&
+             (!('maintenanceEnabled' in data) || data.maintenanceEnabled is bool) &&
+             (!('maintenanceMessage' in data) || isShortString(data.maintenanceMessage, 300)) &&
+             (!('minVersionCode' in data) || (data.minVersionCode is int && data.minVersionCode >= 0)) &&
+             (!('forceUpdateMessage' in data) || isShortString(data.forceUpdateMessage, 300)) &&
+             (!('updateUrl' in data) || (isShortString(data.updateUrl, 300) &&
+                (data.updateUrl == '' || data.updateUrl.matches('^https://github\\.com/magicface-sys/.*')))) &&
+             (!('latestVersionName' in data) || isShortString(data.latestVersionName, 32)) &&
+             (!('features' in data) || isValidFeatureFlags(data.features)) &&
+             data.updatedAt is timestamp &&
+             data.updatedAt == request.time &&
+             data.updatedBy is string &&
+             data.updatedBy == request.auth.uid;
+    }
+
+    function isValidAdminAudit(data) {
+      return data.keys().hasAll(['action', 'summary', 'uid', 'createdAt']) &&
+             data.keys().hasOnly(['action', 'summary', 'uid', 'createdAt']) &&
+             data.action is string && data.action.size() >= 1 && data.action.size() <= 40 &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 240 &&
+             data.uid == request.auth.uid &&
+             data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
     function isValidUserAccountProfile(data) {
       return data.userId is string &&
              data.userId == request.auth.uid &&
@@ -144,6 +199,29 @@ service cloud.firestore {
              data.createdAt is timestamp && data.createdAt <= request.time &&
              data.updatedAt is timestamp && data.updatedAt <= request.time;
     }
+
+    // Remote config for the Switz app (maintenance, force update, feature flags).
+    // Public single-doc read by design (never store secrets here); no list.
+    match /appConfig/{docId} {
+      allow get: if docId == 'global';
+      allow list: if false;
+      allow create, update: if docId == 'global' && isAdmin() && isValidAppConfig(incoming());
+      allow delete: if false;
+    }
+
+    // Admin allowlist: a user may only check their own entry; written in the console only.
+    match /admins/{uid} {
+      allow get: if isSignedIn() && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+
+    // Append-only admin audit trail
+    match /adminAudit/{id} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidAdminAudit(incoming());
+      allow update, delete: if false;
+    }
+
 
     // Strictly owner-isolated user account profile & cloud theme preferences
     // No collection list access (prevents user enumeration / PII scraping)

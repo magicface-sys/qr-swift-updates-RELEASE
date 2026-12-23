@@ -14,6 +14,9 @@ import com.example.data.notifications.SystemNotificationDispatcher
 import com.example.data.product.ProductFinderRepository
 import com.example.data.product.ProductIntelligenceRepository
 import com.example.data.product.RoomProductStore
+import com.example.data.push.PushTopicManager
+import com.example.data.remote.RemoteConfigRepository
+import com.example.data.remote.RemoteConfigSource
 import com.example.data.sheets.GoogleSheetsGateway
 import com.example.data.sheets.GoogleSheetsRepository
 import com.example.data.updates.UpdateScheduler
@@ -44,7 +47,8 @@ class QrSwiftContainer(
     websiteAiGatewayOverride: WebsiteAiGateway? = null,
     websiteCloudGatewayOverride: WebsiteCloudSyncGateway? = null,
     websiteHostingGatewayOverride: WebsiteHostingGateway? = null,
-    systemNotificationDispatcherOverride: SystemNotificationDispatcher? = null
+    systemNotificationDispatcherOverride: SystemNotificationDispatcher? = null,
+    remoteConfigSourceOverride: RemoteConfigSource? = null
 ) {
     val database: AppDatabase = AppDatabase.getInstance(application)
     val historyRepository: HistoryRepository = HistoryRepository(database.historyDao())
@@ -61,6 +65,9 @@ class QrSwiftContainer(
         store = notificationRepository,
         systemDispatcher = androidNotificationManager
     )
+    val remoteConfigSource: RemoteConfigSource =
+        remoteConfigSourceOverride ?: RemoteConfigRepository(application)
+    val pushTopicManager: PushTopicManager = PushTopicManager()
     val qrCodeEngine: QrCodeEngine = QrCodeEngine()
     val qrExportManager: QrExportManager = QrExportManager(application, qrCodeEngine)
     val qrDataTransferManager: QrDataTransferManager = QrDataTransferManager(application, qrExportManager)
@@ -100,12 +107,20 @@ class QrSwiftApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         container = QrSwiftContainer(this)
+        appScope.launch { container.remoteConfigSource.start() }
         // Daily release check runs only while the user keeps Tips & Updates notifications enabled.
         appScope.launch {
             container.userPreferencesRepository.notificationPreferences
                 .map { it.isCategoryEnabled(NotificationCategory.TIPS_UPDATES) }
                 .distinctUntilChanged()
                 .collect { enabled -> UpdateScheduler.sync(this@QrSwiftApplication, enabled) }
+        }
+        // Keep the FCM topic subscription in sync with the Tips & Updates preferences
+        appScope.launch {
+            container.userPreferencesRepository.notificationPreferences
+                .map { PushTopicManager.shouldSubscribe(it) }
+                .distinctUntilChanged()
+                .collect { wantsTopic -> container.pushTopicManager.sync(wantsTopic) }
         }
         // Clean stale temporary share/export/lens cache files and initialize notification channels off main thread
         appScope.launch {

@@ -5,6 +5,9 @@ const {
 } = require("@firebase/rules-unit-testing");
 const { test, before, after, beforeEach } = require("node:test");
 const fs = require("node:fs");
+const firebaseCompat = require("firebase/compat/app");
+require("firebase/compat/firestore");
+const serverTimestamp = () => firebaseCompat.firestore.FieldValue.serverTimestamp();
 
 let testEnv;
 const PROJECT_ID = process.env.GCP_PROJECT || "demo-no-project";
@@ -304,3 +307,126 @@ test("AI Website Studio projects enforce owner-only CRUD, strict schema, immutab
   await assertSucceeds(siteRef.delete());
 });
 
+
+// ---------------------------------------------------------------------------
+// Admin system: appConfig/global, admins/{uid}, adminAudit/{id}
+// ---------------------------------------------------------------------------
+const ADMIN_UID = "admin_789";
+
+async function seedAdmin(uid = ADMIN_UID) {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().collection("admins").doc(uid).set({ createdBy: "console" });
+  });
+}
+
+function adminDb(emailVerified = true) {
+  return testEnv.authenticatedContext(ADMIN_UID, { email_verified: emailVerified }).firestore();
+}
+
+function validConfig(overrides = {}) {
+  return {
+    maintenanceEnabled: false,
+    maintenanceMessage: "Back soon",
+    minVersionCode: 10,
+    forceUpdateMessage: "Please update",
+    updateUrl: "https://github.com/magicface-sys/qr-swift-updates-release/releases/latest",
+    latestVersionName: "2.5.0",
+    features: { productFinder: true, websiteStudio: false },
+    updatedAt: serverTimestamp(),
+    updatedBy: ADMIN_UID,
+    ...overrides,
+  };
+}
+
+test("appConfig/global: guest can get but cannot list or write", async () => {
+  await seedAdmin();
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().collection("appConfig").doc("global").set({ maintenanceEnabled: false });
+  });
+  const guestDb = testEnv.unauthenticatedContext().firestore();
+  await assertSucceeds(guestDb.collection("appConfig").doc("global").get());
+  await assertFails(guestDb.collection("appConfig").get());
+  await assertFails(guestDb.collection("appConfig").doc("global").set(validConfig()));
+  await assertFails(guestDb.collection("appConfig").doc("other").get());
+});
+
+test("appConfig/global: signed-in non-admin cannot write", async () => {
+  await seedAdmin();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID, { email_verified: true }).firestore();
+  await assertFails(
+    aliceDb.collection("appConfig").doc("global").set(validConfig({ updatedBy: ALICE_UID }))
+  );
+});
+
+test("appConfig/global: admin with verified email can create and update a valid config", async () => {
+  await seedAdmin();
+  const ref = adminDb().collection("appConfig").doc("global");
+  await assertSucceeds(ref.set(validConfig()));
+  await assertSucceeds(ref.update({ maintenanceEnabled: true, updatedAt: serverTimestamp(), updatedBy: ADMIN_UID }));
+  await assertSucceeds(ref.set({ updatedAt: serverTimestamp(), updatedBy: ADMIN_UID, updateUrl: "" }));
+  await assertFails(ref.delete());
+});
+
+test("appConfig/global: admin with unverified email is denied", async () => {
+  await seedAdmin();
+  await assertFails(adminDb(false).collection("appConfig").doc("global").set(validConfig()));
+});
+
+test("appConfig/global: invalid shapes are denied even for admins", async () => {
+  await seedAdmin();
+  const ref = adminDb().collection("appConfig").doc("global");
+  await assertFails(ref.set(validConfig({ unknownKey: 1 })));
+  await assertFails(ref.set(validConfig({ maintenanceMessage: "x".repeat(301) })));
+  await assertFails(ref.set(validConfig({ forceUpdateMessage: "x".repeat(301) })));
+  await assertFails(ref.set(validConfig({ latestVersionName: "x".repeat(33) })));
+  await assertFails(ref.set(validConfig({ updateUrl: "https://evil.example.com/magicface-sys/" })));
+  await assertFails(ref.set(validConfig({ updateUrl: "http://github.com/magicface-sys/x" })));
+  await assertFails(ref.set(validConfig({ updateUrl: "https://github.com/other-org/x" })));
+  await assertFails(ref.set(validConfig({ features: { productFinder: true, evilFlag: true } })));
+  await assertFails(ref.set(validConfig({ features: { productFinder: "yes" } })));
+  await assertFails(ref.set(validConfig({ updatedAt: new Date() })));
+  await assertFails(ref.set(validConfig({ updatedBy: ALICE_UID })));
+  await assertFails(ref.set(validConfig({ minVersionCode: -1 })));
+  await assertFails(ref.set(validConfig({ minVersionCode: "10" })));
+  await assertFails(ref.set(validConfig({ maintenanceEnabled: "true" })));
+});
+
+test("admins/{uid}: readable only by its owner, never writable or listable", async () => {
+  await seedAdmin();
+  const ownerDb = testEnv.authenticatedContext(ADMIN_UID, { email_verified: true }).firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID, { email_verified: true }).firestore();
+  const guestDb = testEnv.unauthenticatedContext().firestore();
+  await assertSucceeds(ownerDb.collection("admins").doc(ADMIN_UID).get());
+  await assertFails(aliceDb.collection("admins").doc(ADMIN_UID).get());
+  await assertFails(guestDb.collection("admins").doc(ADMIN_UID).get());
+  await assertFails(ownerDb.collection("admins").get());
+  await assertFails(ownerDb.collection("admins").doc(ADMIN_UID).set({ x: 1 }));
+  await assertFails(aliceDb.collection("admins").doc(ALICE_UID).set({ x: 1 }));
+  await assertFails(ownerDb.collection("admins").doc(ADMIN_UID).delete());
+});
+
+test("adminAudit: admin-only append-only log with strict shape", async () => {
+  await seedAdmin();
+  const db = adminDb();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID, { email_verified: true }).firestore();
+  const entry = () => ({ action: "config.update", summary: "Enabled maintenance", uid: ADMIN_UID, createdAt: serverTimestamp() });
+
+  const ref = db.collection("adminAudit").doc("a1");
+  await assertSucceeds(ref.set(entry()));
+  await assertSucceeds(ref.get());
+  await assertSucceeds(db.collection("adminAudit").get());
+
+  await assertFails(aliceDb.collection("adminAudit").doc("a2").set({ ...entry(), uid: ALICE_UID }));
+  await assertFails(aliceDb.collection("adminAudit").get());
+  await assertFails(testEnv.unauthenticatedContext().firestore().collection("adminAudit").get());
+  await assertFails(adminDb(false).collection("adminAudit").doc("a3").set(entry()));
+
+  await assertFails(db.collection("adminAudit").doc("b1").set({ ...entry(), extra: true }));
+  await assertFails(db.collection("adminAudit").doc("b2").set({ ...entry(), uid: ALICE_UID }));
+  await assertFails(db.collection("adminAudit").doc("b3").set({ ...entry(), createdAt: new Date() }));
+  await assertFails(db.collection("adminAudit").doc("b4").set({ ...entry(), action: "" }));
+  await assertFails(db.collection("adminAudit").doc("b5").set({ ...entry(), summary: "x".repeat(241) }));
+
+  await assertFails(ref.update({ summary: "tampered" }));
+  await assertFails(ref.delete());
+});
