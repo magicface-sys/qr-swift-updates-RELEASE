@@ -161,7 +161,7 @@ class QrExportManager(
         errorCorrection: QrErrorCorrection = QrErrorCorrection.MEDIUM,
         onProgress: (ExportProgress) -> Unit = {}
     ): Result<BulkExportResult> = withContext(Dispatchers.IO) {
-        runCatching {
+        try {
             val total = entries.size
             var exported = 0
             var failed = 0
@@ -221,11 +221,17 @@ class QrExportManager(
                 zipOut.closeEntry()
             }
 
-            BulkExportResult(
-                exportedCount = exported,
-                failedCount = failed,
-                fileName = "QRSwift_Bulk_${total}.zip"
+            Result.success(
+                BulkExportResult(
+                    exportedCount = exported,
+                    failedCount = failed,
+                    fileName = "QRSwift_Bulk_${total}.zip"
+                )
             )
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Result.failure(e)
         }
     }
 
@@ -260,6 +266,9 @@ class QrExportManager(
             }.onFailure {
                 runCatching { outFile.delete() }
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            runCatching { outFile.delete() }
+            throw e
         } catch (t: Throwable) {
             runCatching { outFile.delete() }
             Result.failure(t)
@@ -278,7 +287,7 @@ class QrExportManager(
         errorCorrection: QrErrorCorrection = QrErrorCorrection.MEDIUM,
         onProgress: (ExportProgress) -> Unit = {}
     ): Result<BulkExportResult> = withContext(Dispatchers.IO) {
-        runCatching {
+        try {
             val total = entries.size
             var exported = 0
             var failed = 0
@@ -500,11 +509,17 @@ class QrExportManager(
             writeAscii("startxref\n$xrefOffset\n%%EOF\n")
             buffered.flush()
 
-            BulkExportResult(
-                exportedCount = exported,
-                failedCount = failed,
-                fileName = "QRSwift_Bulk_${total}.pdf"
+            Result.success(
+                BulkExportResult(
+                    exportedCount = exported,
+                    failedCount = failed,
+                    fileName = "QRSwift_Bulk_${total}.pdf"
+                )
             )
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Result.failure(e)
         }
     }
 
@@ -560,6 +575,9 @@ class QrExportManager(
             }.onFailure {
                 runCatching { outFile.delete() }
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            runCatching { outFile.delete() }
+            throw e
         } catch (t: Throwable) {
             runCatching { outFile.delete() }
             Result.failure(t)

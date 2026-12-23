@@ -30,6 +30,7 @@ import java.io.OutputStream
 
 data class ImportExportUiState(
     val savedHistory: List<HistoryEntity> = emptyList(),
+    val totalHistoryCount: Int = 0,
     val pendingImport: DataImportResult? = null,
     val isImporting: Boolean = false,
     val isExporting: Boolean = false,
@@ -61,7 +62,17 @@ class ImportExportViewModel(
     init {
         viewModelScope.launch {
             historyRepository.observeHistory().collect { items ->
-                _uiState.update { it.copy(savedHistory = items) }
+                _uiState.update {
+                    it.copy(
+                        savedHistory = items,
+                        totalHistoryCount = maxOf(it.totalHistoryCount, items.size)
+                    )
+                }
+            }
+        }
+        viewModelScope.launch {
+            historyRepository.observeCount().collect { count ->
+                _uiState.update { it.copy(totalHistoryCount = count) }
             }
         }
         viewModelScope.launch {
@@ -161,10 +172,15 @@ class ImportExportViewModel(
 
         viewModelScope.launch {
             _uiState.update { it.copy(isSyncingSheets = true, errorMessage = null, statusMessage = null) }
+            val allRecords = if (state.includeQrRecords) {
+                historyRepository.getAllForExport()
+            } else {
+                emptyList()
+            }
             val request = SheetsExportRequest(
                 user = user,
                 themeCustomization = themeCustomization,
-                qrRecords = state.savedHistory,
+                qrRecords = allRecords,
                 includeAccountSummary = state.includeAccountSummary,
                 includeQrRecords = state.includeQrRecords,
                 existingSpreadsheetIdOrUrl = state.targetSpreadsheetInput.trim(),
@@ -207,11 +223,13 @@ class ImportExportViewModel(
     fun previewImportFromStream(inputStream: InputStream, fileNameHint: String) {
         viewModelScope.launch {
             _uiState.update { it.copy(isImporting = true, errorMessage = null, statusMessage = null) }
-            val result = transferManager.importFromStream(
-                inputStream = inputStream,
-                fileNameHint = fileNameHint,
-                skipDuplicates = _uiState.value.skipDuplicates
-            )
+            val result = inputStream.use { stream ->
+                transferManager.importFromStream(
+                    inputStream = stream,
+                    fileNameHint = fileNameHint,
+                    skipDuplicates = _uiState.value.skipDuplicates
+                )
+            }
             result.onSuccess { imported ->
                 if (imported.records.isEmpty()) {
                     _uiState.update {
@@ -246,7 +264,7 @@ class ImportExportViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isImporting = true, errorMessage = null) }
             val existingSet = if (_uiState.value.skipDuplicates) {
-                _uiState.value.savedHistory.map { it.content }.toHashSet()
+                historyRepository.getAllContents()
             } else {
                 emptySet()
             }
@@ -284,18 +302,40 @@ class ImportExportViewModel(
         outputStream: OutputStream,
         onFinished: (String) -> Unit
     ) {
-        val items = _uiState.value.savedHistory
-        if (items.isEmpty()) {
-            _uiState.update { it.copy(errorMessage = "No QR records available to export yet.") }
-            return
-        }
         viewModelScope.launch {
             _uiState.update { it.copy(isExporting = true, errorMessage = null) }
-            val result = when (format) {
-                ExportDataFormat.CSV -> transferManager.exportCsvToStream(items, outputStream)
-                ExportDataFormat.EXCEL -> transferManager.exportXlsxToStream(items, outputStream)
-                ExportDataFormat.PDF -> transferManager.exportPdfToStream(items, outputStream)
-                ExportDataFormat.PNG_IMAGES -> transferManager.exportPngBundleToStream(items, outputStream)
+            val items = try {
+                historyRepository.getAllForExport()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                runCatching { outputStream.close() }
+                throw e
+            } catch (e: Throwable) {
+                runCatching { outputStream.close() }
+                _uiState.update {
+                    it.copy(
+                        isExporting = false,
+                        errorMessage = e.localizedMessage ?: "Failed to load QR records for export."
+                    )
+                }
+                return@launch
+            }
+            if (items.isEmpty()) {
+                runCatching { outputStream.close() }
+                _uiState.update {
+                    it.copy(
+                        isExporting = false,
+                        errorMessage = "No QR records available to export yet."
+                    )
+                }
+                return@launch
+            }
+            val result = outputStream.use { out ->
+                when (format) {
+                    ExportDataFormat.CSV -> transferManager.exportCsvToStream(items, out)
+                    ExportDataFormat.EXCEL -> transferManager.exportXlsxToStream(items, out)
+                    ExportDataFormat.PDF -> transferManager.exportPdfToStream(items, out)
+                    ExportDataFormat.PNG_IMAGES -> transferManager.exportPngBundleToStream(items, out)
+                }
             }
             result.onSuccess { artifact ->
                 when (format) {
@@ -331,13 +371,30 @@ class ImportExportViewModel(
         format: ExportDataFormat,
         onReadyToShare: (Uri, String, String) -> Unit
     ) {
-        val items = _uiState.value.savedHistory
-        if (items.isEmpty()) {
-            _uiState.update { it.copy(errorMessage = "No QR records available to share yet.") }
-            return
-        }
         viewModelScope.launch {
             _uiState.update { it.copy(isExporting = true, errorMessage = null) }
+            val items = try {
+                historyRepository.getAllForExport()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                _uiState.update {
+                    it.copy(
+                        isExporting = false,
+                        errorMessage = e.localizedMessage ?: "Failed to load QR records to share."
+                    )
+                }
+                return@launch
+            }
+            if (items.isEmpty()) {
+                _uiState.update {
+                    it.copy(
+                        isExporting = false,
+                        errorMessage = "No QR records available to share yet."
+                    )
+                }
+                return@launch
+            }
             val result = transferManager.createShareableExport(items, format)
             result.onSuccess { artifact ->
                 _uiState.update {

@@ -543,13 +543,24 @@ class QrDataTransferManager(
     private val fileProviderAuthority: String
         get() = "${context.packageName}.fileprovider"
 
+    suspend fun cleanupStaleTempFiles() = withContext(Dispatchers.IO) {
+        val dir = File(context.cacheDir, TRANSFER_DIR)
+        if (!dir.exists() || !dir.isDirectory) return@withContext
+        val cutoff = System.currentTimeMillis() - 60 * 60 * 1000L
+        dir.listFiles()?.forEach { file ->
+            if (file.isFile && file.lastModified() < cutoff) {
+                runCatching { file.delete() }
+            }
+        }
+    }
+
     suspend fun importFromStream(
         inputStream: InputStream,
         fileNameHint: String = "",
         skipDuplicates: Boolean = true
     ): Result<DataImportResult> = withContext(Dispatchers.IO) {
-        runCatching {
-            val rawBytes = readBoundedEntry(inputStream, MAX_FILE_BYTES)
+        try {
+            val rawBytes = inputStream.use { readBoundedEntry(it, MAX_FILE_BYTES) }
             val isZipMagic = rawBytes.size >= 4 &&
                 rawBytes[0] == 0x50.toByte() &&
                 rawBytes[1] == 0x4B.toByte() &&
@@ -557,7 +568,7 @@ class QrDataTransferManager(
                 rawBytes[3] == 0x04.toByte()
 
             val lowerName = fileNameHint.lowercase(Locale.US)
-            when {
+            val result = when {
                 isZipMagic || lowerName.endsWith(".xlsx") -> {
                     decodeXlsxBytes(rawBytes, skipDuplicates).getOrThrow()
                 }
@@ -584,6 +595,11 @@ class QrDataTransferManager(
                     decodeCsv(rawBytes.toString(Charsets.UTF_8), skipDuplicates)
                 }
             }
+            Result.success(result)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Result.failure(e)
         }
     }
 
@@ -591,16 +607,22 @@ class QrDataTransferManager(
         entities: List<HistoryEntity>,
         outputStream: OutputStream
     ): Result<DataExportArtifact> = withContext(Dispatchers.IO) {
-        runCatching {
+        try {
             val records = entities.map { it.toTransferRecord() }
             val bytes = encodeCsvBytes(records)
             outputStream.write(bytes)
             outputStream.flush()
-            DataExportArtifact(
-                fileName = timestampedName("QRSwift_Data", "csv"),
-                mimeType = "text/csv",
-                recordCount = records.size
+            Result.success(
+                DataExportArtifact(
+                    fileName = timestampedName("QRSwift_Data", "csv"),
+                    mimeType = "text/csv",
+                    recordCount = records.size
+                )
             )
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Result.failure(e)
         }
     }
 
@@ -608,16 +630,22 @@ class QrDataTransferManager(
         entities: List<HistoryEntity>,
         outputStream: OutputStream
     ): Result<DataExportArtifact> = withContext(Dispatchers.IO) {
-        runCatching {
+        try {
             val records = entities.map { it.toTransferRecord() }
             val bytes = encodeXlsxBytes(records)
             outputStream.write(bytes)
             outputStream.flush()
-            DataExportArtifact(
-                fileName = timestampedName("QRSwift_Data", "xlsx"),
-                mimeType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                recordCount = records.size
+            Result.success(
+                DataExportArtifact(
+                    fileName = timestampedName("QRSwift_Data", "xlsx"),
+                    mimeType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    recordCount = records.size
+                )
             )
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Result.failure(e)
         }
     }
 
@@ -653,10 +681,10 @@ class QrDataTransferManager(
         entities: List<HistoryEntity>,
         format: ExportDataFormat
     ): Result<DataExportArtifact> = withContext(Dispatchers.IO) {
-        runCatching {
-            val dir = File(context.cacheDir, TRANSFER_DIR).apply { if (!exists()) mkdirs() }
-            val fileName = timestampedName("QRSwift_Export", format.extension)
-            val target = File(dir, fileName)
+        val dir = File(context.cacheDir, TRANSFER_DIR).apply { if (!exists()) mkdirs() }
+        val fileName = timestampedName("QRSwift_Export", format.extension)
+        val target = File(dir, fileName)
+        try {
             val artifact = when (format) {
                 ExportDataFormat.CSV -> {
                     FileOutputStream(target).use { exportCsvToStream(entities, it).getOrThrow() }
@@ -672,7 +700,13 @@ class QrDataTransferManager(
                 }
             }
             val uri = FileProvider.getUriForFile(context, fileProviderAuthority, target)
-            artifact.copy(fileName = fileName, shareUri = uri)
+            Result.success(artifact.copy(fileName = fileName, shareUri = uri))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            runCatching { target.delete() }
+            throw e
+        } catch (e: Throwable) {
+            runCatching { target.delete() }
+            Result.failure(e)
         }
     }
 

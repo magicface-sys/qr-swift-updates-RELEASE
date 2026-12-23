@@ -254,6 +254,40 @@ class QrSwiftRobolectricIntegrationTest {
     }
 
     @Test
+    fun `getAllForExport and getAllContents return all records beyond 500 row UI limit`() = runTest {
+        val total = 625
+        val dao = database.historyDao()
+        for (i in 1..total) {
+            dao.insert(
+                com.example.data.local.HistoryEntity(
+                    content = "record-$i",
+                    contentType = "TEXT",
+                    source = HistorySource.GENERATED.name,
+                    createdAt = if (i <= 10) 5_000L else i.toLong() * 100L, // tie-break test on createdAt
+                    title = "",
+                    isFavorite = false,
+                    barcodeFormat = "QR_CODE"
+                )
+            )
+        }
+
+        // UI Flow remains capped at 500 rows
+        assertEquals(500, historyRepository.observeHistory().first().size)
+        assertEquals(total, historyRepository.observeCount().first())
+
+        // Complete export pagination returns all 625 unique rows (even with tied timestamps)
+        val exported = historyRepository.getAllForExport(pageSize = 200)
+        assertEquals(total, exported.size)
+        assertEquals(total, exported.map { it.content }.toSet().size)
+
+        // Duplicate-detection set covers records older than 500
+        val contents = historyRepository.getAllContents()
+        assertEquals(total, contents.size)
+        assertTrue(contents.contains("record-1"))
+        assertTrue(contents.contains("record-$total"))
+    }
+
+    @Test
     fun `scanner viewmodel prevents rapid duplicate scans`() = runTest {
         val vm = ScannerViewModel(qrEngine, historyRepository)
         vm.onCameraQrDetected("https://example.com/same", nowMillis = 10_000L)

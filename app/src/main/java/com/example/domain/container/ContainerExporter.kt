@@ -41,7 +41,7 @@ class ContainerExporter(
         out: OutputStream,
         onProgress: (ExportProgress) -> Unit
     ): Result<ContainerExportResult> = withContext(Dispatchers.IO) {
-        runCatching {
+        try {
             var exported = 0
             var failed = 0
             val manifest = StringBuilder("Switz Container QR Export\nContainers: ${ids.size}\n---\n")
@@ -70,7 +70,11 @@ class ContainerExporter(
                 zip.write(manifest.toString().toByteArray(Charsets.UTF_8))
                 zip.closeEntry()
             }
-            ContainerExportResult(exported, failed, "Switz_Containers_${ids.size}.zip")
+            Result.success(ContainerExportResult(exported, failed, "Switz_Containers_${ids.size}.zip"))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Result.failure(e)
         }
     }
 
@@ -81,7 +85,7 @@ class ContainerExporter(
         out: OutputStream,
         onProgress: (ExportProgress) -> Unit
     ): Result<ContainerExportResult> = withContext(Dispatchers.IO) {
-        runCatching {
+        try {
             val pageW = 595
             val pageH = 842
             val cols = 3
@@ -124,7 +128,11 @@ class ContainerExporter(
             } finally {
                 doc.close()
             }
-            ContainerExportResult(exported, failed, "Switz_Containers_${ids.size}.pdf")
+            Result.success(ContainerExportResult(exported, failed, "Switz_Containers_${ids.size}.pdf"))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Result.failure(e)
         }
     }
 
@@ -137,17 +145,25 @@ class ContainerExporter(
         dir.mkdirs()
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
         val file = File(dir, "Switz_Containers_${ids.size}_$stamp.zip")
-        val result = file.outputStream().use { writeZip(ids, style, it, onProgress) }
-        result.fold(
-            onSuccess = {
-                val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-                Result.success(it.copy(shareUri = uri, fileName = file.name))
-            },
-            onFailure = {
-                runCatching { file.delete() }
-                Result.failure(it)
-            }
-        )
+        try {
+            val result = file.outputStream().use { writeZip(ids, style, it, onProgress) }
+            result.fold(
+                onSuccess = {
+                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                    Result.success(it.copy(shareUri = uri, fileName = file.name))
+                },
+                onFailure = {
+                    runCatching { file.delete() }
+                    Result.failure(it)
+                }
+            )
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            runCatching { file.delete() }
+            throw e
+        } catch (e: Throwable) {
+            runCatching { file.delete() }
+            Result.failure(e)
+        }
     }
 
     companion object {

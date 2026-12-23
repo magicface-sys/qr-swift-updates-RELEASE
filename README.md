@@ -26,6 +26,15 @@ Home > **Generate Container** turns container IDs into QR codes, 500+ at a time 
 - **View QR codes here** shows every QR as a list inside the app (searchable, tap to enlarge), so nothing has to be downloaded.
 - Export as a ZIP of PNGs, a printable A4 PDF sheet, or share the ZIP.
 
+## Product lookup by barcode (phase 1)
+
+Product Finder > **Barcode / SKU** looks products up locally first, then in the free Open Food / Beauty / Products / Pet Food Facts databases (one at a time, no paid or AI service).
+- Barcodes are validated (EAN-8, EAN-13, UPC-A, UPC-E, GTIN-14, check digit, leading zeros kept). A valid barcode that no database has shows **Product Not Found**, never "invalid".
+- Results are saved on the phone (Room) and work offline. Each source's answer is kept separately. Manufacturer and MRP are never guessed; missing values show "Not listed".
+- Results are labelled **Community database result**, **Offline cached** or **User-entered**. Nothing is labelled GS1 verified. Open Facts data is under ODbL; images CC BY-SA.
+- Not found: **Add product manually** (saved on this phone only, never overwritten by community data) or add it to Open Facts.
+- Not in this phase: Google Sheets product sync, WorkManager background sync, product image picker.
+
 ## Build
 Requires JDK 17+ and the Android SDK.
 
@@ -43,6 +52,10 @@ Release builds need `KEYSTORE_PATH`, `STORE_PASSWORD`, `KEY_PASSWORD` and `app/g
 1. Bump `versionCode` and `versionName` in `app/build.gradle.kts`, merge to `main`.
 2. Push a matching tag: `git tag v2.2.0 && git push origin v2.2.0`. `.github/workflows/release.yml` builds the signed APK and creates a **draft** GitHub Release with it attached. Releases are immutable, so check the draft and then press **Publish release** (files cannot be added after publishing).
 3. Installed apps check `releases/latest` about once a day (WorkManager, `data/updates/`) and show a "Switz X is available" notification in the bell inbox and, if enabled, the status bar. Tapping it opens the release page. Pre-releases and drafts are ignored. Users can turn this off under Settings > Notifications > New app versions.
+
+## Remote control (admin app)
+
+Maintenance mode, forced updates, per-feature switches and push announcements are controlled from a separate admin app. See [docs/ADMIN_SETUP.md](docs/ADMIN_SETUP.md).
 
 ## Firebase
 Security rules are in `firestore.rules` (default deny, owner-only, validated schemas). Rules tests: `firestore.test.js` (run with the Firebase emulator). Enforce App Check for Firestore and AI Logic in the Firebase console and set a production `recaptcha_site_key`.

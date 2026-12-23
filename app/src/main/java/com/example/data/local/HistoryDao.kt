@@ -17,6 +17,12 @@ interface HistoryDao {
     @Query("SELECT * FROM qr_history ORDER BY createdAt DESC LIMIT :limit")
     suspend fun getAllSnapshot(limit: Int = 2000): List<HistoryEntity>
 
+    @Query("SELECT * FROM qr_history ORDER BY createdAt DESC, id DESC LIMIT :limit OFFSET :offset")
+    suspend fun getPage(limit: Int, offset: Int): List<HistoryEntity>
+
+    @Query("SELECT content FROM qr_history")
+    suspend fun getAllContents(): List<String>
+
     @Query("SELECT * FROM qr_history WHERE id = :id LIMIT 1")
     suspend fun getById(id: Long): HistoryEntity?
 

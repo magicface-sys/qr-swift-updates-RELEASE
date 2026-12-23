@@ -30,6 +30,7 @@ debug.keystore
 *firebase-adminsdk*.json
 *credentials*.json
 firebase-applet-config.json
+app/google-services.json
 *-debug.log
 /app/release/
 *.apk

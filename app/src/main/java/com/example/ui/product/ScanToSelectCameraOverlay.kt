@@ -280,20 +280,23 @@ fun ScanToSelectCameraOverlay(
                                 captureExecutor,
                                 object : ImageCapture.OnImageCapturedCallback() {
                                     override fun onCaptureSuccess(image: ImageProxy) {
-                                        val bmp = runCatching {
-                                            val raw = image.toBitmap()
-                                            val rotation = image.imageInfo.rotationDegrees
-                                            val oriented = if (rotation != 0) {
-                                                val m = Matrix().apply { postRotate(rotation.toFloat()) }
-                                                Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, m, true).also {
-                                                    if (it !== raw) raw.recycle()
-                                                }
-                                            } else raw
-                                            MlKitProductAnalyzer.scaleBitmapIfNeeded(oriented, 1280)
-                                        }.onFailure { e ->
-                                            Log.e(TAG, "Failed to convert captured frame", e)
-                                        }.getOrNull()
-                                        image.close()
+                                        val bmp = try {
+                                            runCatching {
+                                                val raw = image.toBitmap()
+                                                val rotation = image.imageInfo.rotationDegrees
+                                                val oriented = if (rotation != 0) {
+                                                    val m = Matrix().apply { postRotate(rotation.toFloat()) }
+                                                    Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, m, true).also {
+                                                        if (it !== raw) raw.recycle()
+                                                    }
+                                                } else raw
+                                                MlKitProductAnalyzer.scaleBitmapIfNeeded(oriented, 1280)
+                                            }.onFailure { e ->
+                                                Log.e(TAG, "Failed to convert captured frame", e)
+                                            }.getOrNull()
+                                        } finally {
+                                            image.close()
+                                        }
 
                                         mainExecutor.execute {
                                             isCapturing = false
@@ -540,10 +543,13 @@ private fun ProductCaptureCameraViewport(
         val providerFuture = ProcessCameraProvider.getInstance(context)
         val mainExecutor = ContextCompat.getMainExecutor(context)
         var providerRef: ProcessCameraProvider? = null
+        var disposed = false
 
         val listener = Runnable {
+            if (disposed) return@Runnable
             try {
                 val cameraProvider = providerFuture.get()
+                if (disposed) return@Runnable
                 providerRef = cameraProvider
 
                 val preview = Preview.Builder().build().also {
@@ -578,6 +584,7 @@ private fun ProductCaptureCameraViewport(
         providerFuture.addListener(listener, mainExecutor)
 
         onDispose {
+            disposed = true
             runCatching { boundCamera?.cameraControl?.enableTorch(false) }
             runCatching { providerRef?.unbindAll() }
             boundCamera = null

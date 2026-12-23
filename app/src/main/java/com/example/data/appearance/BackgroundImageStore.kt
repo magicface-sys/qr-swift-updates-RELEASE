@@ -22,19 +22,26 @@ class BackgroundImageStore(private val context: Context) {
 
     /** Imports [uri]; returns a non-zero version stamp on success or null on failure. */
     suspend fun import(uri: Uri): Long? = withContext(Dispatchers.IO) {
+        val tmp = File(dir, "$FILE_NAME.tmp")
         runCatching {
             val bitmap = decodeDownsampled(uri) ?: return@runCatching null
             dir.mkdirs()
-            val tmp = File(dir, "$FILE_NAME.tmp")
-            tmp.outputStream().use { out ->
-                bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out)
+            try {
+                tmp.outputStream().use { out ->
+                    check(bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out)) {
+                        "Failed to compress wallpaper image."
+                    }
+                }
+            } finally {
+                if (!bitmap.isRecycled) bitmap.recycle()
             }
-            bitmap.recycle()
             if (!tmp.renameTo(file)) {
                 tmp.copyTo(file, overwrite = true)
                 tmp.delete()
             }
             System.currentTimeMillis().coerceAtLeast(1L)
+        }.onFailure {
+            runCatching { tmp.delete() }
         }.getOrNull()
     }
 

@@ -7,6 +7,7 @@ import com.example.domain.product.MlKitProductAnalyzer
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -20,7 +21,7 @@ class ContainerTextRecognizer {
     private val decoder = MlKitProductAnalyzer()
 
     suspend fun recognize(context: Context, uri: Uri): Result<String> = withContext(Dispatchers.Default) {
-        runCatching {
+        try {
             // Container plates are small print: decode larger than the product finder does.
             val bitmap = decoder.decodeGalleryBitmap(context, uri, maxDimension = 3000)
                 ?: error("Could not read this image.")
@@ -30,14 +31,22 @@ class ContainerTextRecognizer {
                     recognizer.process(image)
                         .addOnSuccessListener { if (cont.isActive) cont.resume(it) }
                         .addOnFailureListener { if (cont.isActive) cont.resumeWithException(it) }
+                        .addOnCanceledListener { if (cont.isActive) cont.cancel() }
                 }
-                text.textBlocks
-                    .flatMap { block -> block.lines.map { it.text.trim() } }
-                    .filter { it.isNotEmpty() }
-                    .joinToString("\n")
+                Result.success(
+                    text.textBlocks
+                        .flatMap { block -> block.lines.map { it.text.trim() } }
+                        .filter { it.isNotEmpty() }
+                        .joinToString("\n")
+                )
             } finally {
                 if (!bitmap.isRecycled) bitmap.recycle()
             }
-        }.onFailure { Log.w("ContainerOcr", "OCR failed", it) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Log.w("ContainerOcr", "OCR failed", e)
+            Result.failure(e)
+        }
     }
 }

@@ -1,0 +1,19 @@
+# Copy to wrangler.admin.toml (do not commit real values) and deploy with:
+#   cd cloudflare-worker && npx wrangler deploy -c wrangler.admin.toml
+name = "switz-admin-api"
+main = "admin-api-worker.js"
+compatibility_date = "2024-11-01"
+
+[vars]
+# Firebase project id (Firebase console > Project settings > General)
+FIREBASE_PROJECT_ID = "your-firebase-project-id"
+# Comma separated Firebase Auth UIDs allowed to use the API (same people as admins/<uid> docs)
+ADMIN_UIDS = "uid1,uid2"
+# owner/repo that holds the GitHub Releases
+GITHUB_REPO = "magicface-sys/qr-swift-updates-release"
+# FCM topic the Switz app subscribes to
+FCM_TOPIC = "switz-all"
+
+# Secrets are NOT stored in this file. Set each one with:
+#   npx wrangler secret put FCM_SERVICE_ACCOUNT_JSON -c wrangler.admin.toml   (paste the whole service-account JSON)
+#   npx wrangler secret put GITHUB_TOKEN -c wrangler.admin.toml               (fine-grained PAT, Contents: read/write, this repo only)

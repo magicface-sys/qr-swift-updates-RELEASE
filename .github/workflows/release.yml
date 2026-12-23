@@ -80,3 +80,8 @@ jobs:
           else
             echo "::notice::Release $GITHUB_REF_NAME is already published; files cannot be added to an immutable release. Skipping."
           fi
+
+      - name: Cleanup Temporary Keystore
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/qr-swift-release-new.jks" app/google-services.json

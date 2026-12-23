@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.label.ImageLabeling
 import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -17,14 +18,19 @@ class PhotoLabeler {
 
     /** Labels such as "Bottle", "Food", "Shoe" with confidence 0..1, best first. */
     suspend fun label(bitmap: Bitmap): List<Pair<String, Float>> = withContext(Dispatchers.Default) {
-        runCatching {
+        try {
             suspendCancellableCoroutine<List<Pair<String, Float>>> { cont ->
                 labeler.process(InputImage.fromBitmap(bitmap, 0))
                     .addOnSuccessListener { labels ->
                         if (cont.isActive) cont.resume(labels.map { it.text to it.confidence }.sortedByDescending { it.second })
                     }
                     .addOnFailureListener { if (cont.isActive) cont.resume(emptyList()) }
+                    .addOnCanceledListener { if (cont.isActive) cont.cancel() }
             }
-        }.getOrDefault(emptyList())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            emptyList()
+        }
     }
 }

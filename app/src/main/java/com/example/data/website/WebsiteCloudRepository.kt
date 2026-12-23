@@ -77,8 +77,11 @@ class FirestoreWebsiteCloudGateway(
         return try {
             val uid = requireSignedInOwner(userId)
             val json = project.copy(isGuestDraft = false, cloudSyncedAtMs = System.currentTimeMillis()).toJsonString()
-            require(json.length <= MAX_PAYLOAD_BYTES) {
+            require(json.toByteArray(Charsets.UTF_8).size <= MAX_PAYLOAD_BYTES) {
                 "Website project exceeds cloud document limit. Trim embedded images before cloud sync."
+            }
+            val safePublishedUrl = project.publishedUrl.trim().take(300).let { url ->
+                if (url.startsWith("https://")) url else ""
             }
             val docRef = firestoreProvider()
                 .collection(USERS_COLLECTION)
@@ -96,7 +99,7 @@ class FirestoreWebsiteCloudGateway(
                     "category" to project.category.name,
                     "deploymentStatus" to project.deploymentStatus.name,
                     "hostingProvider" to project.hostingProvider.name,
-                    "publishedUrl" to project.publishedUrl.take(300),
+                    "publishedUrl" to safePublishedUrl,
                     "payloadJson" to json,
                     "createdAt" to FieldValue.serverTimestamp(),
                     "updatedAt" to FieldValue.serverTimestamp()
@@ -109,7 +112,7 @@ class FirestoreWebsiteCloudGateway(
                     "category" to project.category.name,
                     "deploymentStatus" to project.deploymentStatus.name,
                     "hostingProvider" to project.hostingProvider.name,
-                    "publishedUrl" to project.publishedUrl.take(300),
+                    "publishedUrl" to safePublishedUrl,
                     "payloadJson" to json,
                     "updatedAt" to FieldValue.serverTimestamp()
                 )

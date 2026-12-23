@@ -24,9 +24,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.outlined.Verified
@@ -258,7 +258,7 @@ fun ProductDetailSheet(
             // Primary Actions: Open Source Website, Create QR, Copy Details
             Premium3DButton(
                 text = "Open on ${match.sourceWebsiteName}",
-                icon = Icons.Outlined.OpenInNew,
+                icon = Icons.AutoMirrored.Outlined.OpenInNew,
                 style = Premium3DButtonStyle.PRIMARY,
                 onClick = {
                     val opened = AndroidIntentHelper.openVerifiedHttpUrl(context, match.sourceUrl)

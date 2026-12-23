@@ -13,6 +13,30 @@ class HistoryRepository(private val historyDao: HistoryDao) {
 
     suspend fun getAllSnapshot(): List<HistoryEntity> = historyDao.getAllSnapshot()
 
+    /**
+     * Reads the complete history table in deterministic pages so exports and Sheets sync
+     * never silently omit records beyond UI display limits (500/2000).
+     */
+    suspend fun getAllForExport(pageSize: Int = EXPORT_PAGE_SIZE): List<HistoryEntity> {
+        require(pageSize > 0) { "pageSize must be positive" }
+        val result = ArrayList<HistoryEntity>()
+        var offset = 0
+        while (true) {
+            val page = historyDao.getPage(limit = pageSize, offset = offset)
+            if (page.isEmpty()) break
+            result.addAll(page)
+            if (page.size < pageSize) break
+            offset += page.size
+        }
+        return result
+    }
+
+    suspend fun getAllContents(): Set<String> = historyDao.getAllContents().toHashSet()
+
+    companion object {
+        const val EXPORT_PAGE_SIZE = 500
+    }
+
     suspend fun saveEntry(
         content: String,
         source: HistorySource,

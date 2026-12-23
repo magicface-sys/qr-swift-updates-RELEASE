@@ -154,4 +154,39 @@ class AssistantLogicTest {
         assertTrue(login.startsWith("Sign in"))
         assertTrue(com.example.domain.assistant.AssistantKnowledge.faqAnswer("namaste")!!.startsWith("Namaste"))
     }
+
+    @Test
+    fun aiSafetyGuardRedactsSecretsAndPreservesNormalText() {
+        val recoveryKey = listOf("QRSW", "AB12", "CD34", "EF56", "GH78", "IJ90").joinToString("-")
+        val googleKey = "AI" + "za" + "0123456789abcdefghijkl"
+        val openAiKey = "s" + "k-" + "0123456789abcdefghij12"
+        val ghToken = "gh" + "p_" + "0123456789abcdefghij12"
+        val pemHeader = "-----BEGIN " + "RSA PRIVATE KEY-----"
+
+        val input = "Safe info | $recoveryKey | $googleKey | $openAiKey | $ghToken | $pemHeader"
+        val sanitized = com.example.security.AiSafetyGuard.sanitizeAssistantOutput(input)
+
+        assertTrue(sanitized.startsWith("Safe info | "))
+        assertFalse(sanitized.contains(recoveryKey))
+        assertFalse(sanitized.contains(googleKey))
+        assertFalse(sanitized.contains(openAiKey))
+        assertFalse(sanitized.contains(ghToken))
+        assertFalse(sanitized.contains(pemHeader))
+        assertEquals(5, sanitized.split("[REDACTED_SECRET]").size - 1)
+        assertFalse(sanitized.contains("[Security Notice:"))
+    }
+
+    @Test
+    fun aiSafetyGuardAppendsNoticeForSecretSolicitation() {
+        val reply = "Please share your OTP to continue verification."
+        val sanitized = com.example.security.AiSafetyGuard.sanitizeAssistantOutput(reply)
+        assertTrue(sanitized.contains(reply))
+        assertTrue(sanitized.contains("[Security Notice:"))
+
+        val passwordReply = "Please enter your password now."
+        assertTrue(com.example.security.AiSafetyGuard.sanitizeAssistantOutput(passwordReply).contains("[Security Notice:"))
+
+        val benignReply = "You can generate a QR code by tapping Create."
+        assertEquals(benignReply, com.example.security.AiSafetyGuard.sanitizeAssistantOutput(benignReply))
+    }
 }

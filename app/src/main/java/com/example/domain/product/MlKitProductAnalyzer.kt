@@ -56,7 +56,7 @@ class MlKitProductAnalyzer {
         val height = bitmap.height.coerceAtLeast(1).toFloat()
         val inputImage = InputImage.fromBitmap(bitmap, 0)
 
-        val textBlocks = runCatching {
+        val textBlocks = try {
             val visionText = textRecognizer.process(inputImage).awaitTask()
             visionText.textBlocks.mapNotNull { block ->
                 val clean = block.text.trim()
@@ -66,11 +66,14 @@ class MlKitProductAnalyzer {
                     bounds = block.boundingBox?.toNormalizedRect(width, height)
                 )
             }
-        }.onFailure { e ->
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Throwable) {
             Log.w(TAG, "ML Kit text recognition failed", e)
-        }.getOrDefault(emptyList())
+            emptyList()
+        }
 
-        val barcodes = runCatching {
+        val barcodes = try {
             val rawBarcodes = barcodeScanner.process(inputImage).awaitTask()
             rawBarcodes.mapNotNull { barcode ->
                 val value = barcode.rawValue?.trim().orEmpty()
@@ -85,9 +88,12 @@ class MlKitProductAnalyzer {
                     )
                 }
             }
-        }.onFailure { e ->
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Throwable) {
             Log.w(TAG, "ML Kit barcode scanning failed", e)
-        }.getOrDefault(emptyList())
+            emptyList()
+        }
 
         val primaryBarcode = barcodes.firstOrNull { it.isProductCode } ?: barcodes.firstOrNull()
         val ocrCombined = textBlocks.joinToString("\n") { it.text }

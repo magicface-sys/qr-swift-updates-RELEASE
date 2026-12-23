@@ -34,12 +34,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Refresh
@@ -90,6 +90,7 @@ import com.example.domain.product.MatchConfidence
 import com.example.domain.product.ProductMatch
 import com.example.domain.product.ProductSearchMode
 import com.example.domain.product.VisualIdentificationSummary
+import com.example.ui.components.AndroidIntentHelper
 import com.example.ui.components.IosSegmentedControl
 import com.example.ui.components.Premium3DButton
 import com.example.ui.components.Premium3DButtonStyle
@@ -274,7 +275,14 @@ fun ProductFinderScreen(
                 ProductSearchResultsSection(
                     searchState = uiState.searchState,
                     capturedBitmap = uiState.capturedBitmap,
-                    onSelectMatch = viewModel::openMatchDetails
+                    onSelectMatch = viewModel::openMatchDetails,
+                    onAddManually = viewModel::openManualEntry,
+                    onContribute = { barcode ->
+                        val opened = AndroidIntentHelper.openVerifiedHttpUrl(
+                            context, "https://world.openfoodfacts.org/product/$barcode"
+                        )
+                        if (!opened) onShowMessage("Could not open the Open Facts page.")
+                    }
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -311,6 +319,15 @@ fun ProductFinderScreen(
             onDismiss = viewModel::dismissMatchDetails,
             onCreateQrForProduct = onCreateQrForProduct,
             onFeedbackMessage = onShowMessage
+        )
+    }
+
+    uiState.manualEntryBarcode?.let { barcode ->
+        ManualProductDialog(
+            barcode = barcode,
+            isSaving = uiState.isSavingManualEntry,
+            onSave = viewModel::saveManualProduct,
+            onDismiss = viewModel::dismissManualEntry
         )
     }
 }
@@ -693,7 +710,7 @@ private fun ScanToSelectPanel(
             if (uiState.lensAvailability.isAvailable) {
                 Premium3DButton(
                     text = "Google Lens",
-                    icon = Icons.Outlined.OpenInNew,
+                    icon = Icons.AutoMirrored.Outlined.OpenInNew,
                     style = Premium3DButtonStyle.SECONDARY,
                     enabled = !isSearching,
                     onClick = onOpenGoogleLens,
@@ -978,7 +995,9 @@ private fun ManualProductNamePanel(
 private fun ProductSearchResultsSection(
     searchState: ProductSearchUiState,
     capturedBitmap: Bitmap?,
-    onSelectMatch: (ProductMatch) -> Unit
+    onSelectMatch: (ProductMatch) -> Unit,
+    onAddManually: (String) -> Unit,
+    onContribute: (String) -> Unit
 ) {
     val colors = QrSwiftTokens.colors
 
@@ -1053,6 +1072,44 @@ private fun ProductSearchResultsSection(
                         )
                     }
                 }
+            }
+        }
+
+        is ProductSearchUiState.NotFound -> {
+            Premium3DCard(
+                cornerRadius = 20.dp,
+                elevation = 5.dp,
+                contentPadding = PaddingValues(20.dp),
+                testTag = "product_not_found_card"
+            ) {
+                Text(
+                    text = "Product Not Found",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.textPrimary
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "${searchState.formatLabel} ${searchState.barcode} is a valid barcode, but none of the " +
+                        "free product databases (Open Food, Beauty, Products and Pet Food Facts) has it yet.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+                Premium3DButton(
+                    text = "Add product manually",
+                    style = Premium3DButtonStyle.PRIMARY,
+                    onClick = { onAddManually(searchState.barcode) },
+                    testTag = "product_add_manual_button",
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Premium3DButton(
+                    text = "Add it to Open Facts",
+                    style = Premium3DButtonStyle.SECONDARY,
+                    onClick = { onContribute(searchState.barcode) },
+                    testTag = "product_contribute_button",
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
 
