@@ -12,6 +12,8 @@ import com.example.data.notifications.NotificationEventHandler
 import com.example.data.notifications.NotificationRepository
 import com.example.data.notifications.SystemNotificationDispatcher
 import com.example.data.product.ProductFinderRepository
+import com.example.data.product.ProductIntelligenceRepository
+import com.example.data.product.RoomProductStore
 import com.example.data.sheets.GoogleSheetsGateway
 import com.example.data.sheets.GoogleSheetsRepository
 import com.example.data.updates.UpdateScheduler
@@ -63,6 +65,10 @@ class QrSwiftContainer(
     val qrExportManager: QrExportManager = QrExportManager(application, qrCodeEngine)
     val qrDataTransferManager: QrDataTransferManager = QrDataTransferManager(application, qrExportManager)
     val mlKitProductAnalyzer: MlKitProductAnalyzer = MlKitProductAnalyzer()
+    val productIntelligenceRepository: ProductIntelligenceRepository =
+        ProductIntelligenceRepository(store = RoomProductStore(database.productDao()))
+    val productFinderRepository: ProductFinderRepository =
+        ProductFinderRepository(intelligence = productIntelligenceRepository)
     val assistantBridge: com.example.domain.assistant.AssistantBridge = com.example.domain.assistant.AssistantBridge()
     val assistantPreferences: com.example.data.assistant.AssistantPreferences =
         com.example.data.assistant.AssistantPreferences(application)
@@ -72,7 +78,6 @@ class QrSwiftContainer(
         labeler = com.example.domain.assistant.PhotoLabeler(),
         llm = localLlm
     )
-    val productFinderRepository: ProductFinderRepository = ProductFinderRepository()
     val googleSheetsGateway: GoogleSheetsGateway = googleSheetsGatewayOverride ?: GoogleSheetsRepository()
     val websiteCredentialVault: WebsiteCredentialVault = WebsiteCredentialVault(application)
     val websiteAiGateway: WebsiteAiGateway = websiteAiGatewayOverride ?: FirebaseWebsiteAiEngine()

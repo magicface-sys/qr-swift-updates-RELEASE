@@ -9,6 +9,7 @@ import com.example.domain.product.MlKitProductAnalyzer
 import com.example.domain.product.ProductMatch
 import com.example.domain.product.ProductSearchResult
 import com.example.domain.product.VisualIdentificationSummary
+import com.example.domain.product.barcode.BarcodeSymbology
 import com.google.firebase.Firebase
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.Schema
@@ -44,7 +45,8 @@ class ProductFinderRepository(
         .connectTimeout(12, TimeUnit.SECONDS)
         .readTimeout(18, TimeUnit.SECONDS)
         .writeTimeout(12, TimeUnit.SECONDS)
-        .build()
+        .build(),
+    private val intelligence: ProductIntelligenceRepository? = null
 ) {
 
     // Lazily initialized Firebase AI Logic model (never evaluated at class construction time)
@@ -106,48 +108,21 @@ class ProductFinderRepository(
     }
 
     /**
-     * Mode 1: Direct lookup by Barcode / EAN / UPC / GTIN / SKU.
-     * Queries real online barcode databases first, then enriches with Gemini product identification
-     * if needed (e.g., electronics SKUs or regional products not listed in public barcode DBs).
+     * Mode 1: Direct lookup by barcode (EAN-8/13, UPC-A/E, GTIN-14).
+     * Uses the local-first engine: saved copy on the phone, then the free Open Food / Beauty / Products / Pet Food
+     * Facts databases one at a time. No paid or AI service is involved.
      */
-    suspend fun lookupByBarcodeOrSku(rawCode: String): ProductSearchResult {
-        val cleanCode = rawCode.trim()
-        require(cleanCode.isNotEmpty()) { "Please enter a barcode, EAN, UPC, GTIN, or SKU." }
+    suspend fun lookupBarcode(rawCode: String, hint: BarcodeSymbology? = null): ProductLookupOutcome {
+        val engine = intelligence
+            ?: return ProductLookupOutcome.Unavailable("The product database is not available on this device.")
+        return engine.lookup(rawCode, hint)
+    }
 
-        val catalogMatches = lookupBarcodeCatalogs(cleanCode)
-        if (catalogMatches.isNotEmpty()) {
-            val top = catalogMatches.first()
-            return ProductSearchResult(
-                summary = VisualIdentificationSummary(
-                    detectedName = top.name,
-                    brand = top.brand,
-                    model = top.model,
-                    category = top.category,
-                    extractedCode = top.code ?: cleanCode,
-                    confidenceLabel = "Exact Barcode Match",
-                    recommendedQuery = "${top.brand} ${top.name}".trim(),
-                    usedVisualCloud = false,
-                    usedLocalOcr = false
-                ),
-                matches = catalogMatches,
-                sourceNote = "Verified from live online product barcode catalogs."
-            )
-        }
-
-        // Fall back to Gemini structured identification for non-grocery SKUs / model numbers
-        val aiResult = queryGeminiByText(
-            prompt = """
-                Identify the product associated with this barcode, EAN, UPC, GTIN, or SKU: "$cleanCode".
-                Provide accurate product details and visually or functionally matching products if identifiable.
-                Always use safe https:// official manufacturer or Google Shopping/Search links for sourceUrl.
-                If the code is an unrecognized internal SKU, mark confidence as LOW and state clearly in the description.
-            """.trimIndent(),
-            fallbackCode = cleanCode
-        )
-
-        return aiResult.copy(
-            sourceNote = "No exact entry in public barcode catalogs; identified via Google AI product lookup."
-        )
+    /** Saves a product the user typed in for a barcode that no database knows. */
+    suspend fun saveManualProduct(rawBarcode: String, input: UserProductInput): Result<ProductEntity> {
+        val engine = intelligence
+            ?: return Result.failure(IllegalStateException("The product database is not available on this device."))
+        return engine.saveUserProduct(rawBarcode, input)
     }
 
     /**

@@ -8,16 +8,28 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.data.notifications.NotificationDao
 import com.example.data.notifications.NotificationEntity
+import com.example.data.product.ProductDao
+import com.example.data.product.ProductEntity
+import com.example.data.product.ProductScanHistoryEntity
+import com.example.data.product.ProductSourceEntity
 
 @Database(
-    entities = [HistoryEntity::class, WebsiteDraftEntity::class, NotificationEntity::class],
-    version = 4,
+    entities = [
+        HistoryEntity::class,
+        WebsiteDraftEntity::class,
+        NotificationEntity::class,
+        ProductEntity::class,
+        ProductSourceEntity::class,
+        ProductScanHistoryEntity::class
+    ],
+    version = 5,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun historyDao(): HistoryDao
     abstract fun websiteDraftDao(): WebsiteDraftDao
     abstract fun notificationDao(): NotificationDao
+    abstract fun productDao(): ProductDao
 
     companion object {
         @Volatile
@@ -83,6 +95,77 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `products` (
+                        `barcode` TEXT NOT NULL,
+                        `barcodeFormat` TEXT NOT NULL,
+                        `productName` TEXT NOT NULL,
+                        `brand` TEXT,
+                        `manufacturer` TEXT,
+                        `imageUrl` TEXT,
+                        `category` TEXT,
+                        `quantity` TEXT,
+                        `countryOfOrigin` TEXT,
+                        `mrp` TEXT,
+                        `source` TEXT NOT NULL,
+                        `sourceUrl` TEXT,
+                        `license` TEXT,
+                        `lastFetchedAt` INTEGER NOT NULL,
+                        `lastUpdatedAt` INTEGER NOT NULL,
+                        `syncStatus` TEXT NOT NULL,
+                        `verification` TEXT NOT NULL,
+                        `userEdited` INTEGER NOT NULL,
+                        PRIMARY KEY(`barcode`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `product_sources` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `barcode` TEXT NOT NULL,
+                        `source` TEXT NOT NULL,
+                        `productName` TEXT NOT NULL,
+                        `brand` TEXT,
+                        `imageUrl` TEXT,
+                        `category` TEXT,
+                        `quantity` TEXT,
+                        `countryOfOrigin` TEXT,
+                        `sourceUrl` TEXT,
+                        `license` TEXT,
+                        `fetchedAt` INTEGER NOT NULL,
+                        `remoteUpdatedAt` INTEGER
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_product_sources_barcode_source` " +
+                        "ON `product_sources` (`barcode`, `source`)"
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `product_scan_history` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `barcode` TEXT NOT NULL,
+                        `barcodeFormat` TEXT NOT NULL,
+                        `scannedAt` INTEGER NOT NULL,
+                        `found` INTEGER NOT NULL,
+                        `source` TEXT
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_product_scan_history_scannedAt` ON `product_scan_history` (`scannedAt`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_product_scan_history_barcode` ON `product_scan_history` (`barcode`)"
+                )
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -90,7 +173,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "qr_swift_local.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                     .also { INSTANCE = it }
             }

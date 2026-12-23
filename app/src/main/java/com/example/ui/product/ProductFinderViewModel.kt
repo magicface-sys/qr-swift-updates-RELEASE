@@ -10,6 +10,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.local.UserPreferencesRepository
 import com.example.data.notifications.NotificationEventHandler
 import com.example.data.product.ProductFinderRepository
+import com.example.data.product.ProductLookupOutcome
+import com.example.data.product.ProductMatchMapper
+import com.example.data.product.UserProductInput
 import com.example.domain.product.GoogleLensAvailability
 import com.example.domain.product.GoogleLensLauncher
 import com.example.domain.product.LocalScanExtraction
@@ -17,6 +20,9 @@ import com.example.domain.product.MlKitProductAnalyzer
 import com.example.domain.product.ProductMatch
 import com.example.domain.product.ProductSearchMode
 import com.example.domain.product.VisualIdentificationSummary
+import com.example.domain.product.barcode.BarcodeCheck
+import com.example.domain.product.barcode.BarcodeValidator
+import com.example.domain.product.barcode.ScanDeduplicator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,6 +47,8 @@ sealed interface ProductSearchUiState {
         val sourceNote: String?
     ) : ProductSearchUiState
     data class Error(val message: String) : ProductSearchUiState
+    /** A valid barcode that none of the free databases has. The person can add it themselves. */
+    data class NotFound(val barcode: String, val formatLabel: String) : ProductSearchUiState
 }
 
 data class ProductFinderUiState(
@@ -59,6 +67,9 @@ data class ProductFinderUiState(
     val hasUploadConsent: Boolean = false,
     val pendingConsentAction: PendingConsentAction? = null,
     val lensAvailability: GoogleLensAvailability = GoogleLensAvailability.UNAVAILABLE,
+    /** Barcode being added by hand; non-null while the "Add product" form is open. */
+    val manualEntryBarcode: String? = null,
+    val isSavingManualEntry: Boolean = false,
     val snackbarMessage: String? = null
 )
 
@@ -73,6 +84,7 @@ class ProductFinderViewModel(
     val uiState: StateFlow<ProductFinderUiState> = _uiState.asStateFlow()
 
     private var activeSearchJob: Job? = null
+    private val scanDeduplicator = ScanDeduplicator()
 
     init {
         viewModelScope.launch {
@@ -325,28 +337,36 @@ class ProductFinderViewModel(
     }
 
     private fun runBarcodeLookup(code: String) {
+        // Ignore the same barcode arriving twice in a row (double tap, repeated detection).
+        val key = (BarcodeValidator.check(code) as? BarcodeCheck.Valid)?.canonical ?: code.trim()
+        val busy = _uiState.value.searchState is ProductSearchUiState.Loading
+        if (!scanDeduplicator.accept(key, System.currentTimeMillis()) && busy) return
+
         activeSearchJob?.cancel()
         activeSearchJob = viewModelScope.launch {
             _uiState.update {
-                it.copy(searchState = ProductSearchUiState.Loading("Looking up barcode $code…"))
+                it.copy(searchState = ProductSearchUiState.Loading("Looking up barcode ${code.trim()}…"))
             }
             try {
-                val result = repository.lookupByBarcodeOrSku(code)
-                if (result.matches.isNotEmpty()) {
-                    notificationEventHandler?.onProductFinderCompleted(
-                        matchCount = result.matches.size,
-                        searchModeLabel = "Barcode lookup"
-                    )
-                }
-                _uiState.update {
-                    it.copy(
-                        searchState = ProductSearchUiState.Success(
+                val next: ProductSearchUiState = when (val outcome = repository.lookupBarcode(code)) {
+                    is ProductLookupOutcome.Found -> {
+                        notificationEventHandler?.onProductFinderCompleted(
+                            matchCount = 1,
+                            searchModeLabel = "Barcode lookup"
+                        )
+                        val result = ProductMatchMapper.toSearchResult(outcome)
+                        ProductSearchUiState.Success(
                             summary = result.summary,
                             matches = result.matches,
                             sourceNote = result.sourceNote
                         )
-                    )
+                    }
+                    is ProductLookupOutcome.NotFound ->
+                        ProductSearchUiState.NotFound(outcome.barcode, outcome.symbology.label)
+                    is ProductLookupOutcome.InvalidBarcode -> ProductSearchUiState.Error(outcome.reason)
+                    is ProductLookupOutcome.Unavailable -> ProductSearchUiState.Error(outcome.message)
                 }
+                _uiState.update { it.copy(searchState = next) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -359,6 +379,48 @@ class ProductFinderViewModel(
                     )
                 }
             }
+        }
+    }
+
+    fun openManualEntry(barcode: String) {
+        _uiState.update { it.copy(manualEntryBarcode = barcode) }
+    }
+
+    fun dismissManualEntry() {
+        _uiState.update { it.copy(manualEntryBarcode = null, isSavingManualEntry = false) }
+    }
+
+    /** Saves a hand-typed product on this phone (Room) and shows it like any other result. */
+    fun saveManualProduct(input: UserProductInput) {
+        val barcode = _uiState.value.manualEntryBarcode ?: return
+        if (_uiState.value.isSavingManualEntry) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSavingManualEntry = true) }
+            repository.saveManualProduct(barcode, input)
+                .onSuccess { product ->
+                    val found = ProductLookupOutcome.Found(product, emptyList(), fromCache = true)
+                    val result = ProductMatchMapper.toSearchResult(found)
+                    _uiState.update {
+                        it.copy(
+                            manualEntryBarcode = null,
+                            isSavingManualEntry = false,
+                            searchState = ProductSearchUiState.Success(
+                                summary = result.summary,
+                                matches = result.matches,
+                                sourceNote = result.sourceNote
+                            ),
+                            snackbarMessage = "Saved on this phone."
+                        )
+                    }
+                }
+                .onFailure { e ->
+                    _uiState.update {
+                        it.copy(
+                            isSavingManualEntry = false,
+                            snackbarMessage = e.message ?: "Could not save the product."
+                        )
+                    }
+                }
         }
     }
 
