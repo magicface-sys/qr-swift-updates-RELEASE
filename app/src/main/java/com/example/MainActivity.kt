@@ -42,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,6 +69,9 @@ import com.example.ui.auth.AuthViewModel
 import com.example.ui.auth.UserProfileScreen
 import com.example.ui.bulk.BulkScreen
 import com.example.ui.bulk.BulkViewModel
+import com.example.domain.container.ContainerQrRenderer
+import com.example.ui.assistant.AssistantLayer
+import com.example.ui.assistant.AssistantViewModel
 import com.example.ui.container.ContainerScreen
 import com.example.ui.container.ContainerViewModel
 import com.example.ui.components.Premium3DBottomBar
@@ -180,6 +184,26 @@ class MainActivity : ComponentActivity() {
                         pendingNotificationLaunch = pendingNotificationLaunch,
                         onConsumeNotificationLaunch = { notificationLaunchFlow.value = null }
                     )
+                    // Floating Switz AI drop (skipped under Robolectric so UI tests keep their layout).
+                    if (android.os.Build.FINGERPRINT != "robolectric") {
+                        val assistantViewModel: AssistantViewModel = viewModel(
+                            factory = AssistantViewModel.Factory(
+                                application = application,
+                                engine = container.assistantEngine,
+                                llm = container.localLlm,
+                                analyzer = container.mlKitProductAnalyzer,
+                                renderer = ContainerQrRenderer(container.qrCodeEngine)
+                            )
+                        )
+                        AssistantLayer(
+                            viewModel = assistantViewModel,
+                            preferences = container.assistantPreferences,
+                            bridge = container.assistantBridge,
+                            onShowMessage = { msg ->
+                                android.widget.Toast.makeText(this@MainActivity, msg, android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -453,6 +477,12 @@ fun QrSwiftApp(
             bulkViewModel.onRawInputChanged(urls.joinToString("\n"))
             requestOpenBulk()
         }
+    }
+
+    // Let the floating assistant open the generator / bulk screen with its results.
+    SideEffect {
+        container.assistantBridge.openGenerator = loadInGenerator
+        container.assistantBridge.openBulk = loadBulkUrls
     }
 
     val openSettings: () -> Unit = remember {

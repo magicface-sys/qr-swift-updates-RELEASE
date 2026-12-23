@@ -27,3 +27,16 @@
 
 # Kotlin Coroutines
 -dontwarn kotlinx.coroutines.**
+
+# MediaPipe LLM Inference (optional on-device language model) and its protobuf runtime
+-keep class com.google.mediapipe.** { *; }
+-keep class com.google.protobuf.** { *; }
+-dontwarn com.google.mediapipe.proto.**
+-dontwarn javax.lang.model.**
+-dontwarn autovalue.shaded.**
+-dontwarn com.google.auto.value.**
+-dontwarn org.checkerframework.**
+
+# R8 reported optional MediaPipe image / protobuf annotation classes as missing (release build).
+-dontwarn com.google.mediapipe.**
+-dontwarn com.google.protobuf.**

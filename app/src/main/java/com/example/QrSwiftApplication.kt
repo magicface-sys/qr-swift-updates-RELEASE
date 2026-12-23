@@ -65,6 +65,15 @@ class QrSwiftContainer(
         ProductIntelligenceRepository(store = RoomProductStore(database.productDao()))
     val productFinderRepository: ProductFinderRepository =
         ProductFinderRepository(intelligence = productIntelligenceRepository)
+    val assistantBridge: com.example.domain.assistant.AssistantBridge = com.example.domain.assistant.AssistantBridge()
+    val assistantPreferences: com.example.data.assistant.AssistantPreferences =
+        com.example.data.assistant.AssistantPreferences(application)
+    val localLlm: com.example.domain.assistant.LocalLlm = com.example.domain.assistant.LocalLlm(application)
+    val assistantEngine: com.example.domain.assistant.AssistantEngine = com.example.domain.assistant.AssistantEngine(
+        analyzer = mlKitProductAnalyzer,
+        labeler = com.example.domain.assistant.PhotoLabeler(),
+        llm = localLlm
+    )
     val googleSheetsGateway: GoogleSheetsGateway = googleSheetsGatewayOverride ?: GoogleSheetsRepository()
     val websiteCredentialVault: WebsiteCredentialVault = WebsiteCredentialVault(application)
     val websiteAiGateway: WebsiteAiGateway = websiteAiGatewayOverride ?: FirebaseWebsiteAiEngine()
