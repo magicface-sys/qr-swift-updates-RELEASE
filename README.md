@@ -26,6 +26,15 @@ Home > **Generate Container** turns container IDs into QR codes, 500+ at a time 
 - **View QR codes here** shows every QR as a list inside the app (searchable, tap to enlarge), so nothing has to be downloaded.
 - Export as a ZIP of PNGs, a printable A4 PDF sheet, or share the ZIP.
 
+## Product lookup by barcode (phase 1)
+
+Product Finder > **Barcode / SKU** looks products up locally first, then in the free Open Food / Beauty / Products / Pet Food Facts databases (one at a time, no paid or AI service).
+- Barcodes are validated (EAN-8, EAN-13, UPC-A, UPC-E, GTIN-14, check digit, leading zeros kept). A valid barcode that no database has shows **Product Not Found**, never "invalid".
+- Results are saved on the phone (Room) and work offline. Each source's answer is kept separately. Manufacturer and MRP are never guessed; missing values show "Not listed".
+- Results are labelled **Community database result**, **Offline cached** or **User-entered**. Nothing is labelled GS1 verified. Open Facts data is under ODbL; images CC BY-SA.
+- Not found: **Add product manually** (saved on this phone only, never overwritten by community data) or add it to Open Facts.
+- Not in this phase: Google Sheets product sync, WorkManager background sync, product image picker.
+
 ## Build
 Requires JDK 17+ and the Android SDK.
 
