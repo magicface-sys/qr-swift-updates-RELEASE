@@ -69,6 +69,8 @@ class FirebaseAuthRepository(
         private const val TAG = "Auth"
         private const val USERS_COLLECTION = "users"
         private const val MAX_DISPLAY_NAME_LEN = 80
+        private const val DELETE_PAGE_SIZE = 500L
+        private const val MAX_DELETE_PAGES = 200
     }
 
     private val auth: FirebaseAuth
@@ -210,9 +212,16 @@ class FirebaseAuthRepository(
                 val subcollections = listOf("devices", "securityEvents", "backups", "websites")
                 for (sub in subcollections) {
                     runCatching {
-                        val snap = userDoc.collection(sub).limit(500).get().await()
-                        snap.documents.forEach { doc -> doc.reference.delete().await() }
+                        // Page through the whole subcollection so nothing beyond the first 500 documents is left behind.
+                        var pages = 0
+                        while (pages < MAX_DELETE_PAGES) {
+                            val snap = userDoc.collection(sub).limit(DELETE_PAGE_SIZE).get().await()
+                            if (snap.isEmpty) break
+                            snap.documents.forEach { doc -> doc.reference.delete().await() }
+                            pages++
+                        }
                     }.onFailure { err ->
+                        if (err is CancellationException) throw err
                         handleFirestoreError(err, OperationType.DELETE, "$docPath/$sub")
                     }
                 }
