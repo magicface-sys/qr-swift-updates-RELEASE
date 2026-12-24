@@ -23,7 +23,7 @@ class SkuSeedLoader(
     suspend fun ensureSeeded(): Int = try {
         val parsed = SkuSeedParser.parse(readSeedText(), now())
         if (parsed.rejectedLines.isNotEmpty()) {
-            Log.w(TAG, "Ignored ${parsed.rejectedLines.size} unreadable seed lines")
+            warn("Ignored ${parsed.rejectedLines.size} unreadable seed lines", null)
         }
         if (store.countBySource(SkuSource.SEED) >= parsed.items.size) {
             0
@@ -35,8 +35,13 @@ class SkuSeedLoader(
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        Log.w(TAG, "SKU seed could not be loaded", e)
+        warn("SKU seed could not be loaded", e)
         0
+    }
+
+    // Logging must never be the reason the seed fails (it is unavailable in plain JVM tests).
+    private fun warn(message: String, error: Throwable?) {
+        runCatching { if (error != null) Log.w(TAG, message, error) else Log.w(TAG, message) }
     }
 
     companion object {

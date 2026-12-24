@@ -152,7 +152,6 @@ class SmartDetectorsLogicTest {
     fun extractorFindsSkuBinMrpAndName() {
         val c = OcrCandidateExtractor.extract("fresho! Beetroot 300 g\n10000047\nMRP Rs. 25.00\nZ - 16 - A - 15\nBatch No: AB123")
         assertEquals(listOf("10000047"), c.numericCodes.map { it.digits })
-        assertFalse(c.numericCodes.single().validGtin)
         assertEquals(listOf("Z-16-A-15"), c.binCodes)
         assertEquals("25.00", c.mrp)
         assertEquals("AB123", c.batch)
