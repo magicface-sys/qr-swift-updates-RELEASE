@@ -1,0 +1,592 @@
+package com.example.ui.detectors
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CameraAlt
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.QrCode2
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.sku.BinAssignmentEntity
+import com.example.data.sku.BinItemKind
+import com.example.data.sku.SkuCategory
+import com.example.data.sku.SkuItemView
+import com.example.data.sku.SkuLookupRepository
+import com.example.data.sku.SkuLookupResult
+import com.example.domain.sku.DetectorMode
+import com.example.ui.components.AndroidIntentHelper
+import com.example.ui.components.Premium3DButton
+import com.example.ui.components.Premium3DButtonStyle
+import com.example.ui.components.Premium3DCard
+import com.example.ui.components.atmosphericBackdrop
+import com.example.ui.components.swiftTextFieldColors
+import com.example.ui.theme.QrSwiftMono
+import com.example.ui.theme.QrSwiftTokens
+import java.io.File
+
+/** What the hub was opened with from outside (the Android share sheet). */
+data class SharedToDetectors(val text: String? = null, val image: Uri? = null, val nonce: Long = System.nanoTime())
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun SmartDetectorsScreen(
+    viewModel: SmartDetectorsViewModel,
+    shared: SharedToDetectors?,
+    onSharedHandled: () -> Unit,
+    onBack: () -> Unit,
+    onCreateQr: (String) -> Unit,
+    onOpenContainerGenerator: (List<String>) -> Unit,
+    onShowMessage: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = QrSwiftTokens.colors
+    val context = LocalContext.current
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    BackHandler { onBack() }
+
+    LaunchedEffect(state.message) {
+        state.message?.let {
+            onShowMessage(it)
+            viewModel.consumeMessage()
+        }
+    }
+    LaunchedEffect(shared?.nonce) {
+        if (shared != null) {
+            shared.image?.let { viewModel.analyzeImage(context, it) }
+            shared.text?.let { viewModel.onSharedText(it) }
+            onSharedHandled()
+        }
+    }
+
+    val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) viewModel.analyzeImage(context, uri)
+    }
+    var cameraUri by remember { mutableStateOf<Uri?>(null) }
+    val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val uri = cameraUri
+        if (ok && uri != null) viewModel.analyzeImage(context, uri)
+    }
+    fun launchCamera() {
+        val dir = File(context.cacheDir, "container_capture").apply { mkdirs() }
+        val file = File.createTempFile("detect_", ".jpg", dir)
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        cameraUri = uri
+        takePicture.launch(uri)
+    }
+    val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) launchCamera() else onShowMessage("Camera permission is needed to photograph labels.")
+    }
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize().atmosphericBackdrop(colors).testTag("detectors_screen"),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack, modifier = Modifier.testTag("detectors_back")) {
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text("Smart Detectors", style = MaterialTheme.typography.headlineSmall, color = colors.textPrimary)
+                    Text(
+                        "SKU, EAN, product name and bin lookup. Works offline.",
+                        style = MaterialTheme.typography.bodySmall, color = colors.textSecondary
+                    )
+                }
+            }
+        }
+
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                DetectorMode.entries.forEach { mode ->
+                    FilterChip(
+                        selected = state.mode == mode,
+                        onClick = { viewModel.setMode(mode) },
+                        label = { Text(mode.label, maxLines = 1) },
+                        modifier = Modifier.weight(1f).testTag("detector_mode_${mode.name.lowercase()}")
+                    )
+                }
+            }
+        }
+
+        item {
+            Premium3DCard(cornerRadius = 20.dp, contentPadding = PaddingValues(16.dp)) {
+                Text(modeHint(state.mode), style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = state.query,
+                    onValueChange = viewModel::onQueryChange,
+                    label = { Text(queryLabel(state.mode)) },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = QrSwiftMono),
+                    colors = swiftTextFieldColors(),
+                    modifier = Modifier.fillMaxWidth().testTag("detector_query")
+                )
+                Spacer(Modifier.height(10.dp))
+                Premium3DButton(
+                    text = "Search", icon = Icons.Outlined.Search, enabled = !state.isBusy && state.query.isNotBlank(),
+                    onClick = viewModel::search, modifier = Modifier.fillMaxWidth(), testTag = "detector_search"
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Premium3DButton(
+                        text = "Camera", icon = Icons.Outlined.CameraAlt, enabled = !state.isBusy,
+                        style = Premium3DButtonStyle.SECONDARY,
+                        onClick = {
+                            if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                                PackageManager.PERMISSION_GRANTED
+                            ) launchCamera() else cameraPermission.launch(Manifest.permission.CAMERA)
+                        },
+                        modifier = Modifier.weight(1f), testTag = "detector_camera"
+                    )
+                    Premium3DButton(
+                        text = "Photo / Screenshot", icon = Icons.Outlined.Image, enabled = !state.isBusy,
+                        style = Premium3DButtonStyle.SECONDARY,
+                        onClick = {
+                            galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        },
+                        modifier = Modifier.weight(1f), testTag = "detector_photo"
+                    )
+                }
+                if (state.isBusy) {
+                    Spacer(Modifier.height(10.dp))
+                    LinearProgressIndicator(Modifier.fillMaxWidth(), color = colors.accent)
+                    Text(state.busyLabel ?: "Working...", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
+                }
+            }
+        }
+
+        state.activeBin?.let { bin ->
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Working in bin $bin. Found items can be saved here.",
+                        style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = viewModel::clearActiveBin) { Text("Done") }
+                }
+            }
+        }
+
+        state.detected?.takeIf { !it.isEmpty }?.let { d ->
+            item {
+                Premium3DCard(cornerRadius = 20.dp, contentPadding = PaddingValues(16.dp)) {
+                    Text("Found in the image", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+                    state.routeReason?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        d.numericCodes.take(8).forEach { c ->
+                            AssistChip(
+                                onClick = { viewModel.searchFor(c.digits) },
+                                label = { Text(if (c.validGtin) "${c.digits} (barcode)" else c.digits, fontFamily = QrSwiftMono) }
+                            )
+                        }
+                        d.binCodes.take(6).forEach { b ->
+                            AssistChip(onClick = { viewModel.searchFor(b) }, label = { Text("Bin $b", fontFamily = QrSwiftMono) })
+                        }
+                        d.nameLines.take(4).forEach { n ->
+                            AssistChip(onClick = { viewModel.searchFor(n) }, label = { Text(n, maxLines = 1) })
+                        }
+                    }
+                    if (d.mrp != null || d.batch != null || d.pack.packSize != null) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            listOfNotNull(
+                                d.mrp?.let { "MRP $it" }, d.pack.packSize?.let { "Pack $it" }, d.batch?.let { "Batch $it" }
+                            ).joinToString("  |  "),
+                            style = MaterialTheme.typography.bodySmall, color = colors.textSecondary
+                        )
+                    }
+                    if (d.containerIds.isNotEmpty()) {
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            "${d.containerIds.size} container ID(s) found.",
+                            style = MaterialTheme.typography.bodySmall, color = colors.textSecondary
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Premium3DButton(
+                                text = "Container Generator", icon = Icons.Outlined.QrCode2,
+                                style = Premium3DButtonStyle.SECONDARY,
+                                onClick = { onOpenContainerGenerator(d.containerIds) },
+                                modifier = Modifier.weight(1f), testTag = "detector_to_container"
+                            )
+                            val bin = state.activeBin ?: d.binCodes.firstOrNull()
+                            if (bin != null) {
+                                Premium3DButton(
+                                    text = "Save to bin $bin",
+                                    style = Premium3DButtonStyle.SECONDARY,
+                                    onClick = { viewModel.putContainersInBin(bin, d.containerIds) },
+                                    modifier = Modifier.weight(1f), testTag = "detector_containers_to_bin"
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            ResultSection(
+                result = state.result,
+                onOpen = viewModel::selectItem,
+                onAdd = { viewModel.openEditor(it) },
+                onRemoveFromBin = viewModel::removeFromBin,
+                onBrowser = { url ->
+                    if (!AndroidIntentHelper.openVerifiedHttpUrl(context, url)) onShowMessage("No browser available.")
+                }
+            )
+        }
+
+        item {
+            TextButton(onClick = { viewModel.openEditor(null) }, modifier = Modifier.testTag("detector_add_item")) {
+                Icon(Icons.Outlined.Add, contentDescription = null)
+                Spacer(Modifier.padding(horizontal = 4.dp))
+                Text("Add an item to the catalogue")
+            }
+        }
+    }
+
+    state.selected?.let { item ->
+        ItemSheet(
+            item = item,
+            activeBin = state.activeBin,
+            onDismiss = viewModel::dismissSelected,
+            onPutInBin = viewModel::putSelectedInBin,
+            onEdit = viewModel::editSelected,
+            onCreateQr = { onCreateQr(item.key) },
+            onCopy = { text ->
+                if (AndroidIntentHelper.copyTextToClipboard(context, "Code", text)) onShowMessage("Copied.")
+            },
+            onBrowser = {
+                AndroidIntentHelper.openVerifiedHttpUrl(context, SkuLookupRepository.browserSearchUrl(item.name))
+            }
+        )
+    }
+
+    state.editor?.let { editor ->
+        EditorDialog(
+            editor = editor,
+            onChange = viewModel::updateEditor,
+            onSave = viewModel::saveEditor,
+            onDismiss = viewModel::dismissEditor
+        )
+    }
+}
+
+private fun modeHint(mode: DetectorMode) = when (mode) {
+    DetectorMode.FRUIT_VEG ->
+        "Fresh produce. Enter an 8 digit SKU such as 10000047, or a name such as tomato 500 g. Shows weight and stacking group."
+    DetectorMode.FMCG ->
+        "Packaged goods. Enter or scan an EAN/UPC barcode, or a product or brand name. Unknown barcodes are looked up online."
+    DetectorMode.BIN ->
+        "Warehouse bins. Enter a bin such as Z-16-A-15 to see what is in it, then look up items and save them there."
+}
+
+private fun queryLabel(mode: DetectorMode) = when (mode) {
+    DetectorMode.FRUIT_VEG -> "SKU or product name"
+    DetectorMode.FMCG -> "EAN / barcode or product name"
+    DetectorMode.BIN -> "Bin code, SKU or EAN"
+}
+
+@Composable
+private fun ResultSection(
+    result: SkuLookupResult?,
+    onOpen: (SkuItemView) -> Unit,
+    onAdd: (String) -> Unit,
+    onRemoveFromBin: (String, String, String) -> Unit,
+    onBrowser: (String) -> Unit
+) {
+    val colors = QrSwiftTokens.colors
+    when (result) {
+        null -> Unit
+        is SkuLookupResult.Found -> ItemRow(result.item, onOpen)
+        is SkuLookupResult.Candidates -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                "${result.matches.size} match(es) for \"${result.query}\"",
+                style = MaterialTheme.typography.titleSmall, color = colors.textPrimary
+            )
+            result.matches.take(40).forEach { ItemRow(it.item, onOpen) }
+        }
+        is SkuLookupResult.BinContents -> Premium3DCard(cornerRadius = 20.dp, contentPadding = PaddingValues(16.dp)) {
+            Text("Bin ${result.binCode}", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+            if (result.items.isEmpty()) {
+                Text(
+                    "Nothing saved in this bin yet. Look up an item, then save it here.",
+                    style = MaterialTheme.typography.bodySmall, color = colors.textSecondary
+                )
+            }
+            result.items.forEach { a -> BinRow(result.binCode, a, onRemoveFromBin) }
+        }
+        is SkuLookupResult.NotFound -> Premium3DCard(cornerRadius = 20.dp, contentPadding = PaddingValues(16.dp)) {
+            Text("Not found", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+            Text(
+                result.note ?: "\"${result.query}\" is not in the catalogue and no online record was found.",
+                style = MaterialTheme.typography.bodySmall, color = colors.textSecondary
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Premium3DButton(
+                    text = "Add it", icon = Icons.Outlined.Add, onClick = { onAdd(result.query) },
+                    modifier = Modifier.weight(1f), testTag = "detector_not_found_add"
+                )
+                Premium3DButton(
+                    text = "View in browser", icon = Icons.AutoMirrored.Outlined.OpenInNew,
+                    style = Premium3DButtonStyle.SECONDARY, onClick = { onBrowser(result.browserSearchUrl) },
+                    modifier = Modifier.weight(1f), testTag = "detector_not_found_browser"
+                )
+            }
+        }
+        is SkuLookupResult.Invalid -> Text(result.message, style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
+        is SkuLookupResult.Unavailable -> Premium3DCard(cornerRadius = 20.dp, contentPadding = PaddingValues(16.dp)) {
+            Text("Could not check online", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+            Text(result.message, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
+            Spacer(Modifier.height(10.dp))
+            Premium3DButton(
+                text = "View in browser", icon = Icons.AutoMirrored.Outlined.OpenInNew,
+                style = Premium3DButtonStyle.SECONDARY, onClick = { onBrowser(result.browserSearchUrl) },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+@Composable
+private fun ItemRow(item: SkuItemView, onOpen: (SkuItemView) -> Unit) {
+    val colors = QrSwiftTokens.colors
+    Premium3DCard(
+        cornerRadius = 16.dp, contentPadding = PaddingValues(14.dp), onClick = { onOpen(item) },
+        testTag = "detector_result_${item.key}"
+    ) {
+        Text(item.name, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary, fontWeight = FontWeight.SemiBold)
+        Text(
+            listOfNotNull(
+                "${item.keyKind} ${item.key}", item.packSize, item.stackingGroup, item.brand?.takeIf { it != "fresho!" }
+            ).joinToString("  |  "),
+            style = MaterialTheme.typography.bodySmall, color = colors.textSecondary
+        )
+    }
+}
+
+@Composable
+private fun BinRow(bin: String, a: BinAssignmentEntity, onRemove: (String, String, String) -> Unit) {
+    val colors = QrSwiftTokens.colors
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f)) {
+            Text(a.label ?: a.itemKey, style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
+            Text("${a.itemKind} ${a.itemKey}", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
+        }
+        TextButton(onClick = { onRemove(bin, a.itemKind, a.itemKey) }) { Text("Remove") }
+    }
+    HorizontalDivider(color = colors.border)
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun ItemSheet(
+    item: SkuItemView,
+    activeBin: String?,
+    onDismiss: () -> Unit,
+    onPutInBin: (String) -> Unit,
+    onEdit: () -> Unit,
+    onCreateQr: () -> Unit,
+    onCopy: (String) -> Unit,
+    onBrowser: () -> Unit
+) {
+    val colors = QrSwiftTokens.colors
+    var binText by remember(item.key) { mutableStateOf(activeBin.orEmpty()) }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = colors.elevatedSurface
+    ) {
+        Column(
+            Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 8.dp).testTag("detector_item_sheet"),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(item.name, style = MaterialTheme.typography.titleLarge, color = colors.textPrimary)
+            DetailLine("${item.keyKind}", item.key, mono = true)
+            DetailLine("Brand", item.brand)
+            DetailLine("Weight / pack", item.packSize)
+            DetailLine("Stacking group", item.stackingGroup)
+            DetailLine("Category", item.category)
+            DetailLine("Organic", if (item.organic) "Yes" else null)
+            DetailLine("MRP", item.mrp)
+            DetailLine("Source", item.origin.label)
+            DetailLine("Bins", item.bins.takeIf { it.isNotEmpty() }?.joinToString(", "))
+            if (item.relatedEans.isEmpty()) {
+                DetailLine("Related EANs", "None linked yet")
+            } else {
+                Text("Related EANs", style = MaterialTheme.typography.labelMedium, color = colors.textSecondary)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    item.relatedEans.forEach { e ->
+                        AssistChip(
+                            onClick = { onCopy(e) },
+                            label = { Text(e, fontFamily = QrSwiftMono) },
+                            trailingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = "Copy $e") },
+                            border = BorderStroke(1.dp, colors.border)
+                        )
+                    }
+                }
+            }
+            HorizontalDivider(color = colors.border)
+            OutlinedTextField(
+                value = binText,
+                onValueChange = { binText = it.uppercase().take(16) },
+                label = { Text("Bin location (e.g. Z-16-A-15)") },
+                singleLine = true,
+                colors = swiftTextFieldColors(),
+                modifier = Modifier.fillMaxWidth().testTag("detector_bin_input")
+            )
+            Premium3DButton(
+                text = "Save to bin", onClick = { onPutInBin(binText) }, enabled = binText.isNotBlank(),
+                modifier = Modifier.fillMaxWidth(), testTag = "detector_save_bin"
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Premium3DButton(
+                    text = "Create QR", icon = Icons.Outlined.QrCode2, style = Premium3DButtonStyle.SECONDARY,
+                    onClick = onCreateQr, modifier = Modifier.weight(1f), testTag = "detector_create_qr"
+                )
+                Premium3DButton(
+                    text = "Edit", style = Premium3DButtonStyle.SECONDARY, onClick = onEdit,
+                    modifier = Modifier.weight(1f), testTag = "detector_edit"
+                )
+            }
+            Premium3DButton(
+                text = "View in browser", icon = Icons.AutoMirrored.Outlined.OpenInNew,
+                style = Premium3DButtonStyle.SECONDARY, onClick = onBrowser,
+                modifier = Modifier.fillMaxWidth(), testTag = "detector_view_browser"
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun DetailLine(label: String, value: String?, mono: Boolean = false) {
+    if (value.isNullOrBlank()) return
+    val colors = QrSwiftTokens.colors
+    Row(Modifier.fillMaxWidth()) {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, modifier = Modifier.weight(0.4f))
+        Text(
+            value, style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary,
+            fontFamily = if (mono) QrSwiftMono else null, modifier = Modifier.weight(0.6f)
+        )
+    }
+}
+
+@Composable
+private fun EditorDialog(
+    editor: ItemEditorState,
+    onChange: ((ItemEditorState) -> ItemEditorState) -> Unit,
+    onSave: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (editor.skuLocked) "Edit item" else "Add item") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = editor.sku, onValueChange = { v -> onChange { it.copy(sku = v.filter { c -> c.isLetterOrDigit() }.take(20)) } },
+                    label = { Text("SKU") }, singleLine = true, enabled = !editor.skuLocked,
+                    modifier = Modifier.fillMaxWidth().testTag("editor_sku")
+                )
+                OutlinedTextField(
+                    value = editor.name, onValueChange = { v -> onChange { it.copy(name = v.take(120)) } },
+                    label = { Text("Product name") }, modifier = Modifier.fillMaxWidth().testTag("editor_name")
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = editor.category == SkuCategory.FRUIT_VEG,
+                        onClick = { onChange { it.copy(category = SkuCategory.FRUIT_VEG) } },
+                        label = { Text("F/V") }
+                    )
+                    FilterChip(
+                        selected = editor.category == SkuCategory.FMCG,
+                        onClick = { onChange { it.copy(category = SkuCategory.FMCG) } },
+                        label = { Text("FMCG / CF") }
+                    )
+                }
+                OutlinedTextField(
+                    value = editor.group, onValueChange = { v -> onChange { it.copy(group = v.take(20)) } },
+                    label = { Text("Stacking group (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = editor.brand, onValueChange = { v -> onChange { it.copy(brand = v.take(60)) } },
+                    label = { Text("Brand (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = editor.eans, onValueChange = { v -> onChange { it.copy(eans = v.take(200)) } },
+                    label = { Text("Related EANs, comma separated") }, modifier = Modifier.fillMaxWidth().testTag("editor_eans")
+                )
+                OutlinedTextField(
+                    value = editor.mrp, onValueChange = { v -> onChange { it.copy(mrp = v.take(12)) } },
+                    label = { Text("MRP (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth()
+                )
+                editor.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
+        },
+        confirmButton = { TextButton(onClick = onSave, modifier = Modifier.testTag("editor_save")) { Text("Save") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}

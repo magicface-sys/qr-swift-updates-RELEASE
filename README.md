@@ -68,3 +68,13 @@ Security rules are in `firestore.rules` (default deny, owner-only, validated sch
 - `firebase-appcheck-debug` is an `implementation` dependency because `AppCheckHelper.kt` references it from main sources; moving it to `debugImplementation` requires a debug/release source split.
 - Several screens exceed 800 lines (`ProductFinderScreen`, `BulkScreen`, `HomeScreen`, `MainActivity`) and are candidates for splitting.
 - Dependency versions (Compose BOM, OkHttp, Room) are behind current releases.
+
+## Smart Detectors hub
+
+Home > **Smart Detectors** (works for guests too). One screen, three detectors:
+
+- **F/V SKU**: fresh produce SKUs (8 digit), pack weight, stacking group (`FV_FM`, `FV_SM`, `FV_Bulk`, `Leafy_HV`, `CutVeg`). 100 SKUs are built in (`app/src/main/assets/sku_seed.txt`, `SKU | name | group`).
+- **FMCG / CF SKU**: EAN/UPC barcodes and product names. Unknown valid barcodes are looked up once in the free Open Facts databases and saved for offline use.
+- **Bin**: bin codes such as `Z-16-A-15`. Save SKUs, EANs and container IDs into a bin; container IDs found in a photo can be sent to the Container Generator.
+
+Lookup works both ways: a code returns the name, pack size, brand, group and linked EANs; a name returns every matching SKU/EAN (case-insensitive, partial, typo tolerant). Input can be typed, a camera photo, a gallery photo or screenshot, or text/links/images shared to QR Swift from other apps. Text is read on the phone with ML Kit. Data lives in the `sku_items` and `bin_assignments` tables (database version 6).

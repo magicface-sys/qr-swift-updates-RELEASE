@@ -14,6 +14,10 @@ import com.example.data.notifications.SystemNotificationDispatcher
 import com.example.data.product.ProductFinderRepository
 import com.example.data.product.ProductIntelligenceRepository
 import com.example.data.product.RoomProductStore
+import com.example.data.sku.IntelligenceEanSource
+import com.example.data.sku.RoomSkuStore
+import com.example.data.sku.SkuLookupRepository
+import com.example.data.sku.SkuSeedLoader
 import com.example.data.push.PushTopicManager
 import com.example.data.remote.RemoteConfigRepository
 import com.example.data.remote.RemoteConfigSource
@@ -76,6 +80,12 @@ class QrSwiftContainer(
         ProductIntelligenceRepository(store = RoomProductStore(database.productDao()))
     val productFinderRepository: ProductFinderRepository =
         ProductFinderRepository(intelligence = productIntelligenceRepository)
+    private val skuStore = RoomSkuStore(database.skuDao())
+    val skuSeedLoader: SkuSeedLoader = SkuSeedLoader(application, skuStore)
+    val skuLookupRepository: SkuLookupRepository = SkuLookupRepository(
+        store = skuStore,
+        eans = IntelligenceEanSource(productIntelligenceRepository, database.productDao())
+    )
     val assistantBridge: com.example.domain.assistant.AssistantBridge = com.example.domain.assistant.AssistantBridge()
     val assistantPreferences: com.example.data.assistant.AssistantPreferences =
         com.example.data.assistant.AssistantPreferences(application)
@@ -108,6 +118,8 @@ class QrSwiftApplication : Application() {
         super.onCreate()
         container = QrSwiftContainer(this)
         appScope.launch { container.remoteConfigSource.start() }
+        // Built-in SKU catalogue for the Smart Detectors hub (adds only missing rows; user edits are kept).
+        appScope.launch { container.skuSeedLoader.ensureSeeded() }
         // Daily release check runs only while the user keeps Tips & Updates notifications enabled.
         appScope.launch {
             container.userPreferencesRepository.notificationPreferences

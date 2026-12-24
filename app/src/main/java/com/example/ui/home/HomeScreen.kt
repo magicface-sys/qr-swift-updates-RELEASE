@@ -113,6 +113,7 @@ fun HomeScreen(
     onOpenHistory: () -> Unit,
     onOpenProductFinder: (launchCamera: Boolean) -> Unit,
     onOpenGenerateContainer: () -> Unit,
+    onOpenSmartDetectors: () -> Unit = {},
     onOpenImportExport: () -> Unit,
     onOpenCustomizeThemes: () -> Unit,
     onOpenProfileOrSignIn: () -> Unit,
@@ -321,6 +322,9 @@ fun HomeScreen(
 
             // B1b. Generate Container Card (Guest Mode & Account Mode)
             GenerateContainerHomeCard(onOpen = onOpenGenerateContainer)
+
+            // B1c. Smart Detectors hub (F/V SKU, FMCG SKU, Bin) - Guest Mode & Account Mode
+            SmartDetectorsHomeCard(onOpen = onOpenSmartDetectors)
 
             // B2. Product Finder & Scan to Select Card (Login-Required — Lock badge shown for Guests)
             ProductFinderHomeCard(
@@ -911,6 +915,53 @@ private fun QuickAccessTile(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+        }
+    }
+}
+
+@Composable
+private fun SmartDetectorsHomeCard(onOpen: () -> Unit) {
+    val colors = QrSwiftTokens.colors
+    Premium3DCard(
+        cornerRadius = 20.dp,
+        elevation = 6.dp,
+        contentPadding = PaddingValues(16.dp),
+        onClick = onOpen,
+        testTag = "home_smart_detectors_card"
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Brush.verticalGradient(listOf(FeatureSkyEnd, FeatureVioletStart)))
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.CenterFocusStrong,
+                    contentDescription = stringResource(R.string.smart_detectors_title),
+                    tint = PureWhite,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.smart_detectors_title),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = colors.textPrimary
+                )
+                Text(
+                    text = stringResource(R.string.smart_detectors_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }

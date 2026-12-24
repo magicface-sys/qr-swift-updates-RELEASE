@@ -77,6 +77,9 @@ import com.example.ui.assistant.AssistantLayer
 import com.example.ui.assistant.AssistantViewModel
 import com.example.ui.container.ContainerScreen
 import com.example.ui.container.ContainerViewModel
+import com.example.ui.detectors.SharedToDetectors
+import com.example.ui.detectors.SmartDetectorsScreen
+import com.example.ui.detectors.SmartDetectorsViewModel
 import com.example.ui.components.Premium3DBottomBar
 import com.example.ui.generator.GeneratorMode
 import com.example.ui.generator.GeneratorScreen
@@ -110,6 +113,7 @@ import kotlinx.coroutines.launch
 private enum class ActiveOverlayScreen {
     NONE,
     GENERATE_CONTAINER,
+    SMART_DETECTORS,
     PRODUCT_FINDER,
     IMPORT_EXPORT,
     CUSTOMIZE_THEMES,
@@ -125,6 +129,7 @@ data class NotificationLaunchRequest(
 class MainActivity : ComponentActivity() {
 
     private val notificationLaunchFlow = MutableStateFlow<NotificationLaunchRequest?>(null)
+    private val sharedInputFlow = MutableStateFlow<SharedToDetectors?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -133,6 +138,7 @@ class MainActivity : ComponentActivity() {
         // Configure Firebase App Check with launch intent before any UI, ViewModels, or Firebase calls
         configureAppCheck(this, intent)
         parseNotificationIntent(intent)
+        parseShareIntent(intent)
 
         enableEdgeToEdge()
 
@@ -144,6 +150,7 @@ class MainActivity : ComponentActivity() {
             val skipBulkDuplicates by container.userPreferencesRepository.skipBulkDuplicates
                 .collectAsStateWithLifecycle(initialValue = true)
             val pendingNotificationLaunch by notificationLaunchFlow.collectAsStateWithLifecycle()
+            val pendingShare by sharedInputFlow.collectAsStateWithLifecycle()
             val remoteConfig by container.remoteConfigSource.config.collectAsStateWithLifecycle()
             val gateState = RemoteConfigPolicy.evaluate(remoteConfig, BuildConfig.VERSION_CODE)
 
@@ -189,7 +196,9 @@ class MainActivity : ComponentActivity() {
                             themeCustomization = themeCustomization,
                             skipBulkDuplicates = skipBulkDuplicates,
                             pendingNotificationLaunch = pendingNotificationLaunch,
-                            onConsumeNotificationLaunch = { notificationLaunchFlow.value = null }
+                            onConsumeNotificationLaunch = { notificationLaunchFlow.value = null },
+                            pendingShare = pendingShare,
+                            onConsumeShare = { sharedInputFlow.value = null }
                         )
                         // Floating Switz AI drop (skipped under Robolectric so UI tests keep their layout).
                         if (android.os.Build.FINGERPRINT != "robolectric") {
@@ -225,6 +234,25 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         parseNotificationIntent(intent)
+        parseShareIntent(intent)
+    }
+
+    /** Text, links or pictures shared from another app open the Smart Detectors hub. Nothing is fetched here. */
+    private fun parseShareIntent(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_SEND) return
+        // A share that was already handled (for example after a screen rotation) is not handled twice.
+        if (intent.getBooleanExtra(EXTRA_SHARE_HANDLED, false)) return
+        val type = intent.type.orEmpty()
+        val text = if (type.startsWith("text/")) intent.getStringExtra(Intent.EXTRA_TEXT)?.take(2000) else null
+        @Suppress("DEPRECATION")
+        val image = if (type.startsWith("image/")) intent.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM) else null
+        if (text.isNullOrBlank() && image == null) return
+        intent.putExtra(EXTRA_SHARE_HANDLED, true)
+        sharedInputFlow.value = SharedToDetectors(text = text?.takeIf { it.isNotBlank() }, image = image)
+    }
+
+    private companion object {
+        const val EXTRA_SHARE_HANDLED = "com.example.EXTRA_SHARE_HANDLED"
     }
 
     private fun parseNotificationIntent(intent: Intent?) {
@@ -245,7 +273,9 @@ fun QrSwiftApp(
     themeCustomization: ThemeCustomization,
     skipBulkDuplicates: Boolean,
     pendingNotificationLaunch: NotificationLaunchRequest? = null,
-    onConsumeNotificationLaunch: () -> Unit = {}
+    onConsumeNotificationLaunch: () -> Unit = {},
+    pendingShare: SharedToDetectors? = null,
+    onConsumeShare: () -> Unit = {}
 ) {
     val colors = QrSwiftTokens.colors
     val context = LocalContext.current
@@ -310,6 +340,12 @@ fun QrSwiftApp(
         factory = ContainerViewModel.Factory(
             application = context.applicationContext as android.app.Application,
             qrEngine = container.qrCodeEngine
+        )
+    )
+    val smartDetectorsViewModel: SmartDetectorsViewModel = viewModel(
+        factory = SmartDetectorsViewModel.Factory(
+            repository = container.skuLookupRepository,
+            analyzer = container.mlKitProductAnalyzer
         )
     )
     val historyViewModel: HistoryViewModel = viewModel(
@@ -379,6 +415,7 @@ fun QrSwiftApp(
         if (!authState.isSignedIn) {
             if (activeOverlay != ActiveOverlayScreen.NONE &&
                 activeOverlay != ActiveOverlayScreen.GENERATE_CONTAINER &&
+                activeOverlay != ActiveOverlayScreen.SMART_DETECTORS &&
                 activeOverlay != ActiveOverlayScreen.NOTIFICATION_SETTINGS
             ) {
                 activeOverlay = ActiveOverlayScreen.NONE
@@ -501,6 +538,33 @@ fun QrSwiftApp(
                 authViewModel.closeProfileScreen()
                 activeOverlay = ActiveOverlayScreen.GENERATE_CONTAINER
             }
+        }
+    }
+
+    val openSmartDetectors: () -> Unit = remember(authViewModel) {
+        {
+            authViewModel.dismissAuthGate()
+            authViewModel.closeProfileScreen()
+            activeOverlay = ActiveOverlayScreen.SMART_DETECTORS
+        }
+    }
+
+    // Container IDs found by a detector open in the Container Generator, ready to turn into QR codes.
+    val openContainerWithIds: (List<String>) -> Unit = remember(authViewModel, containerViewModel) {
+        { ids ->
+            authViewModel.dismissAuthGate()
+            authViewModel.closeProfileScreen()
+            containerViewModel.onTextChanged(ids.joinToString("\n"))
+            activeOverlay = ActiveOverlayScreen.GENERATE_CONTAINER
+        }
+    }
+
+    // Something shared into the app from another app opens the hub.
+    LaunchedEffect(pendingShare?.nonce) {
+        if (pendingShare != null) {
+            authViewModel.dismissAuthGate()
+            authViewModel.closeProfileScreen()
+            activeOverlay = ActiveOverlayScreen.SMART_DETECTORS
         }
     }
 
@@ -717,6 +781,11 @@ fun QrSwiftApp(
                         productFinderViewModel = productFinderViewModel,
                         importExportViewModel = importExportViewModel,
                         containerViewModel = containerViewModel,
+                        smartDetectorsViewModel = smartDetectorsViewModel,
+                        sharedInput = pendingShare,
+                        onSharedHandled = onConsumeShare,
+                        onOpenContainerWithIds = openContainerWithIds,
+                        onOpenSmartDetectors = openSmartDetectors,
                         notificationViewModel = notificationViewModel,
                         unreadNotificationBadge = notificationState.badgeLabel,
                         container = container,
@@ -797,6 +866,11 @@ fun QrSwiftApp(
                         productFinderViewModel = productFinderViewModel,
                         importExportViewModel = importExportViewModel,
                         containerViewModel = containerViewModel,
+                        smartDetectorsViewModel = smartDetectorsViewModel,
+                        sharedInput = pendingShare,
+                        onSharedHandled = onConsumeShare,
+                        onOpenContainerWithIds = openContainerWithIds,
+                        onOpenSmartDetectors = openSmartDetectors,
                         notificationViewModel = notificationViewModel,
                         unreadNotificationBadge = notificationState.badgeLabel,
                         container = container,
@@ -891,6 +965,11 @@ private fun QrSwiftContentHost(
     productFinderViewModel: ProductFinderViewModel,
     importExportViewModel: ImportExportViewModel,
     containerViewModel: ContainerViewModel,
+    smartDetectorsViewModel: SmartDetectorsViewModel,
+    sharedInput: SharedToDetectors?,
+    onSharedHandled: () -> Unit,
+    onOpenContainerWithIds: (List<String>) -> Unit,
+    onOpenSmartDetectors: () -> Unit,
     notificationViewModel: NotificationViewModel,
     unreadNotificationBadge: String?,
     container: QrSwiftContainer,
@@ -923,6 +1002,7 @@ private fun QrSwiftContentHost(
     val attemptedRestrictedDirectAccess = !authState.isSignedIn && (
         (activeOverlay != ActiveOverlayScreen.NONE &&
             activeOverlay != ActiveOverlayScreen.GENERATE_CONTAINER &&
+            activeOverlay != ActiveOverlayScreen.SMART_DETECTORS &&
             activeOverlay != ActiveOverlayScreen.NOTIFICATION_SETTINGS) ||
             destination == QrSwiftDestination.BULK
         )
@@ -977,6 +1057,21 @@ private fun QrSwiftContentHost(
         ContainerScreen(
             viewModel = containerViewModel,
             onBack = onCloseOverlay,
+            onShowMessage = onShowMessage,
+            modifier = modifier
+        )
+        return
+    }
+
+    // 2B3. Smart Detectors hub (available to both Guests and Signed-In Users)
+    if (activeOverlay == ActiveOverlayScreen.SMART_DETECTORS) {
+        SmartDetectorsScreen(
+            viewModel = smartDetectorsViewModel,
+            shared = sharedInput,
+            onSharedHandled = onSharedHandled,
+            onBack = onCloseOverlay,
+            onCreateQr = onLoadInGenerator,
+            onOpenContainerGenerator = onOpenContainerWithIds,
             onShowMessage = onShowMessage,
             modifier = modifier
         )
@@ -1069,6 +1164,7 @@ private fun QrSwiftContentHost(
                 return
             }
             ActiveOverlayScreen.GENERATE_CONTAINER,
+            ActiveOverlayScreen.SMART_DETECTORS,
             ActiveOverlayScreen.NOTIFICATION_SETTINGS,
             ActiveOverlayScreen.NONE -> Unit
         }
@@ -1090,7 +1186,8 @@ private fun QrSwiftContentHost(
                 onOpenBulk = onOpenBulk,
                 onOpenHistory = onOpenHistory,
                 onOpenProductFinder = onOpenProductFinder,
-                    onOpenGenerateContainer = onOpenGenerateContainer,
+                onOpenGenerateContainer = onOpenGenerateContainer,
+                onOpenSmartDetectors = onOpenSmartDetectors,
                 onOpenImportExport = onOpenImportExport,
                 onOpenCustomizeThemes = onOpenCustomizeThemes,
                 onOpenProfileOrSignIn = { authViewModel.openProfileOrSignIn() },

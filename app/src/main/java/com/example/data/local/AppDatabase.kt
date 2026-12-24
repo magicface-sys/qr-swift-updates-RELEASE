@@ -12,6 +12,9 @@ import com.example.data.product.ProductDao
 import com.example.data.product.ProductEntity
 import com.example.data.product.ProductScanHistoryEntity
 import com.example.data.product.ProductSourceEntity
+import com.example.data.sku.BinAssignmentEntity
+import com.example.data.sku.SkuDao
+import com.example.data.sku.SkuItemEntity
 
 @Database(
     entities = [
@@ -20,9 +23,11 @@ import com.example.data.product.ProductSourceEntity
         NotificationEntity::class,
         ProductEntity::class,
         ProductSourceEntity::class,
-        ProductScanHistoryEntity::class
+        ProductScanHistoryEntity::class,
+        SkuItemEntity::class,
+        BinAssignmentEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -30,6 +35,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun websiteDraftDao(): WebsiteDraftDao
     abstract fun notificationDao(): NotificationDao
     abstract fun productDao(): ProductDao
+    abstract fun skuDao(): SkuDao
 
     companion object {
         @Volatile
@@ -166,6 +172,54 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `sku_items` (
+                        `sku` TEXT NOT NULL,
+                        `productName` TEXT NOT NULL,
+                        `normalizedName` TEXT NOT NULL,
+                        `brand` TEXT,
+                        `category` TEXT NOT NULL,
+                        `stackingGroup` TEXT,
+                        `packSize` TEXT,
+                        `packValue` REAL,
+                        `packUnit` TEXT,
+                        `organic` INTEGER NOT NULL,
+                        `relatedEans` TEXT NOT NULL,
+                        `mrp` TEXT,
+                        `source` TEXT NOT NULL,
+                        `syncStatus` TEXT NOT NULL,
+                        `sourceUrl` TEXT,
+                        `createdAt` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`sku`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_sku_items_normalizedName` ON `sku_items` (`normalizedName`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_sku_items_stackingGroup` ON `sku_items` (`stackingGroup`)")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `bin_assignments` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `binCode` TEXT NOT NULL,
+                        `itemKind` TEXT NOT NULL,
+                        `itemKey` TEXT NOT NULL,
+                        `label` TEXT,
+                        `assignedAt` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_bin_assignments_binCode_itemKind_itemKey` " +
+                        "ON `bin_assignments` (`binCode`, `itemKind`, `itemKey`)"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_bin_assignments_itemKey` ON `bin_assignments` (`itemKey`)")
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -173,7 +227,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "qr_swift_local.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .build()
                     .also { INSTANCE = it }
             }
