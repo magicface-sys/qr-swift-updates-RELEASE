@@ -84,6 +84,64 @@ service cloud.firestore {
              data.createdAt is timestamp && data.createdAt == request.time;
     }
 
+    // ---- Opt-in insights and shared product links (admin web dashboard) ----
+    function isShortText(data, field, maxLen) {
+      return data[field] is string && data[field].size() <= maxLen;
+    }
+
+    function isValidInsightProfile(data, uid) {
+      return data.uid == uid &&
+             isShortText(data, 'email', 160) &&
+             isShortText(data, 'displayName', 80) &&
+             isShortText(data, 'deviceName', 80) &&
+             isShortText(data, 'deviceModel', 80) &&
+             isShortText(data, 'osVersion', 40) &&
+             isShortText(data, 'appVersion', 20) &&
+             data.appVersionCode is int &&
+             data.lastSeen is timestamp && data.lastSeen == request.time;
+    }
+
+    function isValidInsightEvent(data) {
+      return data.keys().hasOnly(['uid', 'type', 'mode', 'outcome', 'source', 'appVersion', 'ts']) &&
+             data.keys().hasAll(['uid', 'type', 'ts']) &&
+             data.uid == request.auth.uid &&
+             data.type in ['app_open', 'lookup', 'photo_scan', 'share_in', 'learned_hit', 'error', 'consent_on'] &&
+             (!('mode' in data) || data.mode in ['', 'FRUIT_VEG', 'FMCG', 'BIN']) &&
+             (!('outcome' in data) || data.outcome in ['', 'found', 'candidates', 'not_found', 'unavailable', 'invalid', 'bin', 'error']) &&
+             (!('source' in data) || data.source in ['', 'text', 'photo', 'share']) &&
+             (!('appVersion' in data) || isShortText(data, 'appVersion', 20)) &&
+             data.ts is timestamp && data.ts == request.time;
+    }
+
+    function isValidMappingSubmission(data) {
+      return data.keys().hasOnly(['uid', 'queryKey', 'itemKey', 'itemKind', 'itemName', 'packSize', 'brand', 'ean', 'status', 'createdAt']) &&
+             data.keys().hasAll(['uid', 'queryKey', 'itemKey', 'itemKind', 'itemName', 'status', 'createdAt']) &&
+             data.uid == request.auth.uid &&
+             data.queryKey is string && data.queryKey.size() >= 3 && data.queryKey.size() <= 60 &&
+             data.itemKey is string && data.itemKey.size() >= 1 && data.itemKey.size() <= 20 &&
+             data.itemKind in ['SKU', 'EAN'] &&
+             data.itemName is string && data.itemName.size() >= 1 && data.itemName.size() <= 120 &&
+             (!('packSize' in data) || isShortText(data, 'packSize', 30)) &&
+             (!('brand' in data) || isShortText(data, 'brand', 60)) &&
+             (!('ean' in data) || isShortText(data, 'ean', 14)) &&
+             data.status == 'pending' &&
+             data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    function isValidApprovedMapping(data) {
+      return data.keys().hasOnly(['queryKey', 'itemKey', 'itemKind', 'itemName', 'packSize', 'brand', 'ean', 'approvedAt', 'approvedBy']) &&
+             data.keys().hasAll(['queryKey', 'itemKey', 'itemKind', 'itemName', 'approvedAt', 'approvedBy']) &&
+             data.queryKey is string && data.queryKey.size() >= 3 && data.queryKey.size() <= 60 &&
+             data.itemKey is string && data.itemKey.size() >= 1 && data.itemKey.size() <= 20 &&
+             data.itemKind in ['SKU', 'EAN'] &&
+             data.itemName is string && data.itemName.size() >= 1 && data.itemName.size() <= 120 &&
+             (!('packSize' in data) || isShortText(data, 'packSize', 30)) &&
+             (!('brand' in data) || isShortText(data, 'brand', 60)) &&
+             (!('ean' in data) || isShortText(data, 'ean', 14)) &&
+             data.approvedAt is timestamp && data.approvedAt == request.time &&
+             data.approvedBy == request.auth.uid;
+    }
+
     function isValidUserAccountProfile(data) {
       return data.userId is string &&
              data.userId == request.auth.uid &&
@@ -222,6 +280,52 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+
+    // Opt-in profile shown to the admin: Google name/e-mail, device name, app version. Owner writes and may delete it
+    // at any time; only admins can list or read other people's profiles.
+    match /insightProfiles/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(uid) && isValidInsightProfile(incoming(), uid) &&
+                       incoming().keys().hasOnly(['uid', 'email', 'displayName', 'deviceName', 'deviceModel', 'osVersion',
+                                                   'appVersion', 'appVersionCode', 'firstSeen', 'consentAt', 'lastSeen']) &&
+                       incoming().firstSeen == request.time && incoming().consentAt == request.time;
+      allow update: if isOwner(uid) && isValidInsightProfile(incoming(), uid) &&
+                       incoming().firstSeen == existing().firstSeen && incoming().consentAt == existing().consentAt &&
+                       incoming().keys().hasOnly(['uid', 'email', 'displayName', 'deviceName', 'deviceModel', 'osVersion',
+                                                   'appVersion', 'appVersionCode', 'firstSeen', 'consentAt', 'lastSeen']);
+      allow delete: if isOwner(uid) || isAdmin();
+    }
+
+    // Activity log lines: what kind of thing happened, never search text, photos or codes. Append-only for the app;
+    // the owner may delete their own lines (switching sharing off does this).
+    match /insightEvents/{eventId} {
+      allow get: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow list: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isSignedIn() && isValidInsightEvent(incoming());
+      allow update: if false;
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+    }
+
+    // "This text meant that product" suggestions from opted-in users, waiting for admin review.
+    match /mappingSubmissions/{subId} {
+      allow get, list: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(subId) && subId.matches('^' + request.auth.uid + '_.*') &&
+                       isValidMappingSubmission(incoming());
+      // The owner may re-send a suggestion that is still pending (retry after a lost connection).
+      allow update: if (isSignedIn() && resource.data.uid == request.auth.uid && resource.data.status == 'pending' &&
+                        isValidId(subId) && isValidMappingSubmission(incoming())) ||
+                       (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status']) &&
+                        incoming().status in ['approved', 'rejected']);
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+    }
+
+    // Admin-approved links every phone downloads. Contains no personal data.
+    match /approvedMappings/{mapId} {
+      allow get, list: if isSignedIn();
+      allow create, update: if isAdmin() && isValidId(mapId) && isValidApprovedMapping(incoming());
+      allow delete: if isAdmin();
+    }
 
     // Strictly owner-isolated user account profile & cloud theme preferences
     // No collection list access (prevents user enumeration / PII scraping)

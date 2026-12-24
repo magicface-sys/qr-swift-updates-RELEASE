@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self'; img-src 'self' data: https://lh3.googleusercontent.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com; frame-src https://*.firebaseapp.com https://*.web.app https://accounts.google.com; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Switz Admin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Switz Admin</h1>
+    <div id="whoami" class="muted"></div>
+    <button id="signout" hidden>Sign out</button>
+  </header>
+
+  <main id="gate">
+    <p id="gate-msg">Sign in with the Google account that is listed as an admin.</p>
+    <button id="signin">Sign in with Google</button>
+  </main>
+
+  <main id="app" hidden>
+    <nav id="tabs">
+      <button data-tab="overview" class="active">Overview</button>
+      <button data-tab="users">Users</button>
+      <button data-tab="logs">Logs</button>
+      <button data-tab="learning">Learning queue</button>
+      <button id="refresh" title="Reload data">Refresh</button>
+    </nav>
+    <p id="status" class="muted" role="status"></p>
+    <section id="tab-overview"></section>
+    <section id="tab-users" hidden></section>
+    <section id="tab-logs" hidden></section>
+    <section id="tab-learning" hidden></section>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

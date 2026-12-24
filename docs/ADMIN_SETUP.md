@@ -118,3 +118,22 @@ The APK is in `admin-app/app/build/outputs/apk/debug/`. Install it on your phone
 - The daily GitHub poll in Switz still exists as a fallback for updates.
 - Switz reads `appConfig` fail-open: if the doc or network is unavailable, there is no restriction (so a kill switch cannot reach offline users).
 - Firestore rules tests (`firestore.test.js`) need the Firestore emulator (Java 25+ with current firebase-tools): `firebase emulators:exec --only firestore "node --test firestore.test.js"`.
+
+## M. Web dashboard (users, devices, logs, insights, learning queue)
+
+A static page in `admin-web/` for a browser. It reads what users **opted in** to share and lets you approve product links.
+
+**What users share (only after they switch it on in Smart Detectors > Learning and privacy):**
+- Switch 1, usage insights: Google name and e-mail, phone name and model, Android and app version, and log lines (type of action, detector, found / not found, text / photo / share). Never photos, search text or barcodes. Switching it off deletes it, and so does deleting the account.
+- Switch 2, help improve results: the text of matches the user confirmed (for example "red root veg" meant SKU 10000047). Nothing reaches other users until you approve it here.
+
+**Setup**
+1. Publish the rules: `firebase deploy --only firestore:rules` (adds `insightProfiles`, `insightEvents`, `mappingSubmissions`, `approvedMappings`).
+2. Firebase console > Project settings > Your apps > **Add app > Web**. Copy `apiKey` and `appId` into `admin-web/config.js` (they are public settings, not secrets).
+3. Authentication > Settings > **Authorized domains**: add the domain where you host the page.
+4. Host the folder. Cloudflare Pages is the simplest: `npx wrangler pages deploy admin-web --project-name switz-admin`. Firebase Hosting or any static host also works.
+5. Open the page and sign in with the Google account whose uid is in `admins/<uid>` (section B step 6). Anyone else is refused, and the Firestore rules refuse them too.
+
+**Tabs:** Overview (users, activity, not-found rate, errors, versions, devices, per-day chart), Users (searchable, CSV export, click a user for their logs), Logs (filters, CSV export), Learning queue (approve or reject grouped suggestions, revoke approved links). Approvals are written to `adminAudit`.
+
+**Limits to know:** the dashboard loads the newest 1000 profiles and 2000 log lines and computes the charts in the browser. Revoking a link stops new downloads; phones that already have it keep it. Log lines are not deleted automatically; delete old ones in the console or ask for a retention job.

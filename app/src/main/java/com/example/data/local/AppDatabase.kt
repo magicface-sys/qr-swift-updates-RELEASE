@@ -13,6 +13,7 @@ import com.example.data.product.ProductEntity
 import com.example.data.product.ProductScanHistoryEntity
 import com.example.data.product.ProductSourceEntity
 import com.example.data.sku.BinAssignmentEntity
+import com.example.data.sku.LearnedQueryEntity
 import com.example.data.sku.SkuDao
 import com.example.data.sku.SkuItemEntity
 
@@ -25,7 +26,8 @@ import com.example.data.sku.SkuItemEntity
         ProductSourceEntity::class,
         ProductScanHistoryEntity::class,
         SkuItemEntity::class,
-        BinAssignmentEntity::class
+        BinAssignmentEntity::class,
+        LearnedQueryEntity::class
     ],
     version = 6,
     exportSchema = false
@@ -217,6 +219,27 @@ abstract class AppDatabase : RoomDatabase() {
                         "ON `bin_assignments` (`binCode`, `itemKind`, `itemKey`)"
                 )
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_bin_assignments_itemKey` ON `bin_assignments` (`itemKey`)")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `learned_queries` (
+                        `queryKey` TEXT NOT NULL,
+                        `itemKey` TEXT NOT NULL,
+                        `itemKind` TEXT NOT NULL,
+                        `itemName` TEXT NOT NULL,
+                        `packSize` TEXT,
+                        `brand` TEXT,
+                        `ean` TEXT,
+                        `origin` TEXT NOT NULL,
+                        `shareState` TEXT NOT NULL,
+                        `hits` INTEGER NOT NULL,
+                        `lastUsedAt` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`queryKey`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_learned_queries_shareState` ON `learned_queries` (`shareState`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_learned_queries_updatedAt` ON `learned_queries` (`updatedAt`)")
             }
         }
 

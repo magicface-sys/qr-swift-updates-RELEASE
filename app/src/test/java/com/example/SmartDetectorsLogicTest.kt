@@ -7,6 +7,8 @@ import com.example.data.product.Verification
 import com.example.data.sku.BinAssignmentEntity
 import com.example.data.sku.BinItemKind
 import com.example.data.sku.EanSource
+import com.example.data.sku.LearnedQueryEntity
+import com.example.data.sku.ShareState
 import com.example.data.sku.ResultOrigin
 import com.example.data.sku.SkuCategory
 import com.example.data.sku.SkuItemEntity
@@ -30,9 +32,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-private fun seedText(): String = File("src/main/assets/sku_seed.txt").readText(Charsets.UTF_8)
+internal fun seedText(): String = File("src/main/assets/sku_seed.txt").readText(Charsets.UTF_8)
 
-private class FakeSkuStore : SkuStore {
+internal class FakeSkuStore : SkuStore {
     val items = LinkedHashMap<String, SkuItemEntity>()
     val bins = ArrayList<BinAssignmentEntity>()
     override suspend fun findBySku(sku: String) = items[sku]
@@ -52,9 +54,17 @@ private class FakeSkuStore : SkuStore {
     }
     override suspend fun itemsInBin(binCode: String) = bins.filter { it.binCode == binCode }
     override suspend fun binsForItem(key: String) = bins.filter { it.itemKey == key }
+    val learned = LinkedHashMap<String, LearnedQueryEntity>()
+    override suspend fun findLearned(queryKey: String) = learned[queryKey]
+    override suspend fun upsertLearned(entry: LearnedQueryEntity) { learned[entry.queryKey] = entry }
+    override suspend fun pendingLearned(limit: Int) = learned.values.filter { it.shareState == ShareState.PENDING }.take(limit)
+    override suspend fun markLearnedSubmitted(queryKeys: List<String>) {
+        queryKeys.forEach { k -> learned[k]?.let { learned[k] = it.copy(shareState = ShareState.SUBMITTED) } }
+    }
+    override suspend fun learnedCount() = learned.size
 }
 
-private class FakeEanSource(var outcome: ProductLookupOutcome) : EanSource {
+internal class FakeEanSource(var outcome: ProductLookupOutcome) : EanSource {
     var calls = 0
     override suspend fun lookup(raw: String): ProductLookupOutcome { calls++; return outcome }
     override suspend fun searchByName(query: String, limit: Int): List<ProductEntity> = emptyList()
