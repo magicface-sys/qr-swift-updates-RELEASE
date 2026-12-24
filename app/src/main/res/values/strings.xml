@@ -191,6 +191,8 @@
 
     <!-- AI Website Studio -->
     <string name="generate_container_title">Generate Container</string>
+    <string name="smart_detectors_title">Smart Detectors</string>
+    <string name="smart_detectors_subtitle">Find a SKU, EAN, product name or bin location from text, a photo or a screenshot</string>
     <string name="generate_container_subtitle">Photo or text of container IDs to 500+ custom QR codes at once</string>
 
     <!-- Notifications -->

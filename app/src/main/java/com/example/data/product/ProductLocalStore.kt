@@ -99,6 +99,13 @@ abstract class ProductDao {
     @Query("SELECT * FROM product_sources WHERE barcode = :barcode ORDER BY fetchedAt DESC")
     abstract suspend fun findSources(barcode: String): List<ProductSourceEntity>
 
+    /** Name or brand contains [token] (letters and digits only, so no LIKE wildcards can sneak in). */
+    @Query(
+        "SELECT * FROM products WHERE productName LIKE '%' || :token || '%' " +
+            "OR brand LIKE '%' || :token || '%' ORDER BY lastUpdatedAt DESC LIMIT :limit"
+    )
+    abstract suspend fun searchByName(token: String, limit: Int): List<ProductEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun upsertProduct(product: ProductEntity)
 

@@ -1,0 +1,101 @@
+# QR Swift seed catalogue: SKU | Product name | Stacking group
+10000047 | fresho! Beetroot 300 g | FV_FM
+10000068 | fresho! Capsicum - Green 250 g | FV_FM
+10000074 | fresho! Cauliflower 1 pc (approx. 400 to 600 g) | FV_FM
+10000103 | fresho! Cucumber 500 g | FV_FM
+10000117 | fresho! Ginger 100 g | FV_FM
+10000118 | fresho! Ginger 250 g | FV_FM
+10000166 | fresho! Radish - White 500 g | FV_FM
+10000201 | fresho! Tomato - Hybrid 500 g | FV_FM
+10000203 | fresho! Local Tomato 1 kg | FV_FM
+30000540 | fresho! Parwal 250 g | FV_FM
+40057966 | fresho! Tender Coconut 1 pc | FV_FM
+40179391 | fresho! Banana - Robusta, Small 500 g (Approx. 5-6 pcs) | FV_FM
+10000027 | fresho! Banana - Robusta 500 g (Approx. 3-4 pcs) | FV_Bulk
+10000148 | fresho! Onion 1 kg | FV_Bulk
+40022638 | fresho! Tomato - Local, Organically Grown 500 g | FV_Bulk
+40320936 | fresho! Potato - New 1 kg | FV_Bulk
+10000024 | fresho! Baby Potato 500 g | FV_SM
+10000025 | fresho! Banana - Robusta 1 kg (Approx. 6-8 pcs) | FV_SM
+10000037 | fresho! Broad Beans 250 g | FV_SM
+10000043 | fresho! French Ring Beans 250 g | FV_SM
+10000050 | fresho! Bitter Gourd 250 g | FV_SM
+10000063 | fresho! Broccoli 1 pc (Approx. 250g-500g) | FV_SM
+10000066 | fresho! Cabbage 1 pc (approx. 450 to 700 g) | FV_SM
+10000069 | fresho! Capsicum - Green 500 g | FV_SM
+10000081 | fresho! Chilli - Green, Long, Medium 100 g | FV_SM
+10000090 | fresho! Coccinia 250 g | FV_SM
+10000108 | fresho! Drumstick/Moringa 100 g | FV_SM
+10000109 | fresho! Drumstick/Moringa 250 g | FV_SM
+10000126 | fresho! Lemon 150 g | FV_SM
+10000127 | fresho! Lemon 250 g | FV_SM
+10000143 | fresho! Ladies' Fingers 250 g | FV_SM
+10000144 | fresho! Ladies' Fingers 500 g | FV_SM
+10000156 | fresho! Pineapple 1 pc (approx 800g - 1kg) | FV_SM
+10000194 | fresho! Sweet Potato 500 g | FV_SM
+10000200 | fresho! Tomato - Hybrid 1 kg | FV_SM
+10000267 | fresho! Nagpur Orange - Regular 500 g | FV_SM
+10000274 | fresho! Beans - Cowpea 250 g | FV_SM
+10000280 | fresho! Disco Pumpkin 250 g | FV_SM
+10000281 | fresho! Disco Pumpkin 500 g | FV_SM
+10000370 | fresho! Guava 500 g | FV_SM
+10000381 | fresho! Carrot - Red 1 kg | FV_SM
+10000592 | fresho! Sugarcane 1 pc | FV_SM
+10000599 | fresho! English Cucumber 500 g | FV_SM
+20000745 | fresho! Bottle Gourd 1 pc (Approx. 500 g - 800 g) | FV_SM
+20000920 | fresho! Capsicum - Red 1 pc | FV_SM
+20000921 | fresho! Yellow Capsicum 1 pc | FV_SM
+20000923 | fresho! Green Lettuce 1 pc (Approx. 100 g - 250 g) | FV_SM
+20003958 | fresho! Ber/Apple 500 g | FV_SM
+30000434 | fresho! Brinjal - Purple, Bharta 500 g | FV_SM
+30000480 | fresho! Premium Grapes Red Globe 250 g | FV_SM
+30002337 | fresho! Persimmon/Amarphal 500 g | FV_SM
+30007398 | fresho! Picador Chilli 250 g | FV_SM
+30007411 | fresho! Onion - White 250 g | FV_SM
+30007413 | fresho! Raw Papaya 500 g | FV_SM
+40004344 | fresho! Tamarind - Sweet 225 g | FV_SM
+40004383 | fresho! Amla 100 g | FV_SM
+40012866 | fresho! Thompson Seedless Grapes 500 g | FV_SM
+40018523 | fresho! English Cucumber 250 g | FV_SM
+40020040 | fresho! Fresh Turmeric 100 g | FV_SM
+40023472 | fresho! Onion - Organically Grown 1 kg | FV_SM
+40023476 | fresho! Potato - Organically Grown 1 kg | FV_SM
+40047591 | fresho! Mustard Leaves - Organically Grown 250 g | FV_SM
+40049120 | fresho! Groundnut Roasted - In Shell 500 g | FV_SM
+40049426 | fresho! Red Carrot - Organically Grown 500 g | FV_SM
+40049427 | fresho! Red Carrot - Organically Grown 1 kg | FV_SM
+40050058 | fresho! English Cucumber - Organically grown 250 g | FV_SM
+40050063 | fresho! Methi Leaves - Organically Grown 250 g | FV_SM
+40050066 | fresho! Palak - Organically Grown 250 g | FV_SM
+40103496 | fresho! Chappan kaddu 500 g | FV_SM
+40113206 | fresho! Premium Shimla Apple 4 pcs (Approx. 680-780 g) | FV_SM
+40128140 | fresho! Pumpkin - Green 1 Pc 1.5 to 2.5 kg | FV_SM
+40134282 | fresho! Apple Shimla - Small 500 g (Approx. 5-6 pcs) | FV_SM
+40189515 | fresho! Carrot - Black 250 g | FV_SM
+40200232 | fresho! Chinese Cabbage 1 pc (Approx. 750 g - 1 kg) | FV_SM
+40218332 | fresho! Grapes Green Sonaka 1 Pack (Approx 500 g) | FV_SM
+40226801 | fresho! Apple - Shimla, Regular 4 pcs Approx. 560 to 720 g | FV_SM
+40310626 | fresho! Sweet Corn 1 pc | FV_SM
+50000482 | fresho! Cauliflower - Organically Grown 1 pc (Approx. 400 to 600 g) | FV_SM
+50000486 | fresho! Coriander Leaves Without Roots Organically Grown 100 g | FV_SM
+50000509 | fresho! Ginger - Organically Grown 100 g | FV_SM
+50000516 | fresho! Green Peas - Organically Grown 500 g | FV_SM
+10000097 | fresho! Coriander Leaves Without Roots 100 g | Leafy_HV
+10000104 | fresho! Curry Leaves 100 g | Leafy_HV
+10000112 | fresho! Cleaned Methi/Venthaya Keerai - Without Roots 250 g | Leafy_HV
+20000979 | fresho! Palak - Cleaned, Without Roots 250 g | Leafy_HV
+20001186 | fresho! Marigold Flower - Yellow, For Puja Purposes 100 g | Leafy_HV
+30000585 | fresho! Spring Onion 250 g | Leafy_HV
+40039720 | fresho! Coriander With Roots 1 pc (Approx. 80-100 g) | Leafy_HV
+40039722 | fresho! Mint Leaves 1 pc (approx. 80-100g) | Leafy_HV
+40040790 | fresho! Bel Patta - For Puja Purposes 50 g | Leafy_HV
+40052405 | fresho! Mustard Leaves (Sarso Saag) 250 g | Leafy_HV
+40068298 | fresho! Bathua Saag 250 g | Leafy_HV
+40149663 | fresho! Flower Garland - For Puja Purposes 2 ft | Leafy_HV
+40154539 | fresho! Spring Garlic 100 g | Leafy_HV
+40196765 | Hoovu Fresh Assorted Puja Flowers - For Puja Purposes 100 g | Leafy_HV
+40255791 | fresho! Curry Leaves 50 g | Leafy_HV
+10000263 | fresho! Strawberry 200 g | CutVeg
+10000273 | fresho! Mushroom - Button 1 Pack (Approx. 180 g - 200 g) | CutVeg
+40125216 | fresho! Potato - Red 1 kg | CutVeg
+40211818 | fresho! Zucchini - Yellow 2 pcs Approx (300-400g) | CutVeg
