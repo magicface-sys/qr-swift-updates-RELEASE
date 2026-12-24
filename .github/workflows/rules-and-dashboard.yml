@@ -36,5 +36,6 @@ jobs:
       - name: Install Firebase tooling
         run: npm install --no-save --no-audit --no-fund firebase-tools@13 @firebase/rules-unit-testing firebase
 
+      # Both files clear the same emulator database, so they must never run at the same time.
       - name: Firestore rules tests (emulator)
-        run: npx firebase emulators:exec --only firestore --project demo-rules-test "node --test firestore.test.js firestore-insights.test.js"
+        run: npx firebase emulators:exec --only firestore --project demo-rules-test "node --test --test-concurrency=1 firestore.test.js && node --test --test-concurrency=1 firestore-insights.test.js"
