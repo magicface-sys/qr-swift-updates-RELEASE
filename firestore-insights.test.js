@@ -20,15 +20,20 @@ before(async () => {
   });
 });
 after(async () => { if (testEnv) await testEnv.cleanup(); });
+let adminInstance = null;
 beforeEach(async () => {
   await testEnv.clearFirestore();
-  await testEnv.withSecurityRulesDisabled(async (ctx) => {
-    await ctx.firestore().collection("admins").doc(ADMIN).set({ note: "owner" });
-  });
+  adminInstance = null;
 });
 
-const user = (uid) => testEnv.authenticatedContext(uid, { email_verified: true, email: `${uid}@example.com` }).firestore();
-const admin = () => user(ADMIN);
+// Same pattern as firestore.test.js: seed the admin allowlist entry, one Firestore client per admin session.
+async function seedAdmin() {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().collection("admins").doc(ADMIN).set({ createdBy: "console" });
+  });
+}
+const user = (uid) => testEnv.authenticatedContext(uid, { email_verified: true }).firestore();
+const admin = () => (adminInstance ||= user(ADMIN));
 
 const profile = (uid, extra = {}) => ({
   uid, email: `${uid}@example.com`, displayName: "Asha", deviceName: "Asha's phone", deviceModel: "Google Pixel 8",
@@ -48,6 +53,7 @@ const approved = (extra = {}) => ({
 });
 
 test("profile: owner creates and updates, others and guests are denied, admin can list", async () => {
+  await seedAdmin();
   await assertSucceeds(user(ALICE).collection("insightProfiles").doc(ALICE).set(profile(ALICE)));
   await assertSucceeds(user(ALICE).collection("insightProfiles").doc(ALICE).update({ appVersion: "2.7.1", lastSeen: ts() }));
   await assertFails(user(BOB).collection("insightProfiles").doc(ALICE).get());
@@ -78,6 +84,7 @@ test("events: valid lines are accepted, search text and forged uid are not", asy
 });
 
 test("events: append-only; owner reads/deletes own, others cannot; admin reads all", async () => {
+  await seedAdmin();
   const ref = await user(ALICE).collection("insightEvents").add(event(ALICE));
   await assertFails(ref.update({ outcome: "error" }));
   await assertSucceeds(user(ALICE).collection("insightEvents").where("uid", "==", ALICE).get());
@@ -99,6 +106,7 @@ test("submissions: id must start with the uid, must be pending, owner can retry 
 });
 
 test("submissions: users cannot approve; admin approves; others cannot read", async () => {
+  await seedAdmin();
   await user(ALICE).collection("mappingSubmissions").doc(`${ALICE}_abc123`).set(submission(ALICE));
   await assertFails(user(ALICE).collection("mappingSubmissions").doc(`${ALICE}_abc123`).update({ status: "approved" }));
   await assertFails(user(BOB).collection("mappingSubmissions").doc(`${ALICE}_abc123`).get());
@@ -108,6 +116,7 @@ test("submissions: users cannot approve; admin approves; others cannot read", as
 });
 
 test("approvedMappings: signed-in users read, only admin writes", async () => {
+  await seedAdmin();
   await assertSucceeds(admin().collection("approvedMappings").doc("m1").set(approved()));
   await assertSucceeds(user(BOB).collection("approvedMappings").get());
   await assertFails(testEnv.unauthenticatedContext().firestore().collection("approvedMappings").get());
