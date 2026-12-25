@@ -1,17 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Switz keeps all data private to the app: nothing goes to cloud backup or another phone. -->
 <data-extraction-rules>
     <cloud-backup>
-        <exclude domain="sharedpref" path="qr_swift_hosting_vault_enc.xml"/>
-        <exclude domain="sharedpref" path="qr_swift_security_prefs.xml"/>
-        <exclude domain="database" path="qr_swift_local.db"/>
-        <exclude domain="database" path="qr_swift_local.db-wal"/>
-        <exclude domain="database" path="qr_swift_local.db-shm"/>
+        <exclude domain="root" path="."/>
+        <exclude domain="file" path="."/>
+        <exclude domain="database" path="."/>
+        <exclude domain="sharedpref" path="."/>
+        <exclude domain="external" path="."/>
+        <exclude domain="device_root" path="."/>
+        <exclude domain="device_file" path="."/>
+        <exclude domain="device_database" path="."/>
+        <exclude domain="device_sharedpref" path="."/>
     </cloud-backup>
     <device-transfer>
-        <exclude domain="sharedpref" path="qr_swift_hosting_vault_enc.xml"/>
-        <exclude domain="sharedpref" path="qr_swift_security_prefs.xml"/>
-        <exclude domain="database" path="qr_swift_local.db"/>
-        <exclude domain="database" path="qr_swift_local.db-wal"/>
-        <exclude domain="database" path="qr_swift_local.db-shm"/>
+        <exclude domain="root" path="."/>
+        <exclude domain="file" path="."/>
+        <exclude domain="database" path="."/>
+        <exclude domain="sharedpref" path="."/>
+        <exclude domain="external" path="."/>
+        <exclude domain="device_root" path="."/>
+        <exclude domain="device_file" path="."/>
+        <exclude domain="device_database" path="."/>
+        <exclude domain="device_sharedpref" path="."/>
     </device-transfer>
 </data-extraction-rules>

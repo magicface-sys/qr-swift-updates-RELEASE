@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.QrCode2
+import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -181,10 +182,18 @@ fun SmartDetectorsScreen(
                     modifier = Modifier.fillMaxWidth().testTag("detector_query")
                 )
                 Spacer(Modifier.height(10.dp))
-                Premium3DButton(
-                    text = "Search", icon = Icons.Outlined.Search, enabled = !state.isBusy && state.query.isNotBlank(),
-                    onClick = viewModel::search, modifier = Modifier.fillMaxWidth(), testTag = "detector_search"
-                )
+                val qrText = DetectorQrContent.build(state.query, state.result)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    Premium3DButton(
+                        text = "Search", icon = Icons.Outlined.Search, enabled = !state.isBusy && state.query.isNotBlank(),
+                        onClick = viewModel::search, modifier = Modifier.weight(1f), testTag = "detector_search"
+                    )
+                    Premium3DButton(
+                        text = "Generate QR", icon = Icons.Outlined.QrCode2, enabled = !state.isBusy && qrText != null,
+                        style = Premium3DButtonStyle.SECONDARY,
+                        onClick = { qrText?.let(onCreateQr) }, modifier = Modifier.weight(1f), testTag = "detector_generate_qr"
+                    )
+                }
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Premium3DButton(

@@ -7,10 +7,6 @@ object AssistantKnowledge {
 
     private val faqs = listOf(
         Faq(
-            listOf("namaste", "hello", "hi", "hey", "hii", "thanks", "thank", "shukriya", "dhanyavad"),
-            "Namaste! Main Switz ka assistant hoon. QR banwana ho, photo se container ID ya product data nikalna ho, ya app ka koi sawal ho \u2014 bataiye."
-        ),
-        Faq(
             listOf("crash", "band ho", "hang", "freeze", "slow", "bug", "error"),
             "App crash ya hang ho to: 1) App band karke dobara kholein. 2) Phone restart karein. 3) Settings mein latest version check karein. " +
                 "4) Phir bhi na chale to kya karte waqt problem aayi wo bataiye, main madad karunga."
@@ -90,6 +86,6 @@ object AssistantKnowledge {
         You are Switz Assistant, a helpful assistant inside the Switz Android app (QR code generator, scanner,
         bulk QR maker, container ID QR tool and product finder). Answer in the same language the user writes in
         (Hindi, Hinglish or English). Be short, practical and accurate. If you are not sure, say so instead of guessing.
-        Never invent product data: use only the facts given to you. Switz works offline and never uploads photos.
+        Reply in Hindi (Devanagari) if the user writes Devanagari, English for English, and Hinglish for Hinglish. If the user is abusive, sexual or asks for something harmful or illegal, politely say it is outside your limitations and do not help. Never invent product data: use only the facts given to you. Switz works offline and never uploads photos.
     """.trimIndent()
 }

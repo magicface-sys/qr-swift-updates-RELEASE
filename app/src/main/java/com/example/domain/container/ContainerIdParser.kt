@@ -49,9 +49,48 @@ object ContainerIdParser {
             "|(?<![0-9])[0-9]{1,2}-(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*-[0-9]{2,4}"
     )
 
+    /** A finished TMP reference ends in a long number part and a short counter, e.g. `...-115023-4`. */
+    private val tmpComplete = Regex("^TMP-\\d{6,}-[A-Z0-9]+(?:-[A-Z0-9 ]+)*-\\d{4,}-\\d{1,3}$")
+    private val tmpStart = Regex("^TMP-\\d{6,}-[A-Z0-9]", RegexOption.IGNORE_CASE)
+    private val continuationLine = Regex("^-?[A-Z0-9]{1,8}(?:-[A-Z0-9]{1,8}){0,3}$", RegexOption.IGNORE_CASE)
+
+    /**
+     * Handheld screens wrap long TMP IDs in the middle of a part (`...-FMCG-N` / `C-115023-4`,
+     * `...-SSL-M-2` / `15857-1`). The two lines are joined directly, with no space; only when that
+     * does not give a finished ID is a hyphen put between them.
+     */
+    private fun joinWrappedTmpLines(text: String): String {
+        val lines = text.lines()
+        val out = ArrayList<String>(lines.size)
+        var i = 0
+        while (i < lines.size) {
+            val first = lines[i].trim()
+            val next = lines.getOrNull(i + 1)?.trim().orEmpty()
+            if (tmpStart.containsMatchIn(first) && !tmpComplete.matches(first.uppercase()) &&
+                next.isNotEmpty() && continuationLine.matches(next) && next.any { it.isDigit() }
+            ) {
+                val direct = first + next
+                val hyphened = first + "-" + next.removePrefix("-")
+                val pick = when {
+                    tmpComplete.matches(direct.uppercase()) -> direct
+                    tmpComplete.matches(hyphened.uppercase()) -> hyphened
+                    else -> null
+                }
+                if (pick != null) {
+                    out.add(pick)
+                    i += 2
+                    continue
+                }
+            }
+            out.add(lines[i])
+            i++
+        }
+        return out.joinToString("\n")
+    }
+
     /** Rejoins IDs that were split across lines. */
     fun joinWrappedLines(text: String): String {
-        var out = text.replace(unicodeDashes, "-")
+        var out = joinWrappedTmpLines(text.replace(unicodeDashes, "-"))
         out = joinLeadingHyphenNextLine.replace(out, "-")
         out = joinTrailingHyphen.replace(out, "")
         return out
