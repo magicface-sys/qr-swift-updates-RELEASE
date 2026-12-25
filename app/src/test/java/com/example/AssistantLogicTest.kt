@@ -152,7 +152,7 @@ class AssistantLogicTest {
     fun loginAndGreetingFaqsPickTheRightAnswer() {
         val login = com.example.domain.assistant.AssistantKnowledge.faqAnswer("login nahi ho raha")!!
         assertTrue(login.startsWith("Sign in"))
-        assertTrue(com.example.domain.assistant.AssistantKnowledge.faqAnswer("namaste")!!.startsWith("Namaste"))
+        assertTrue(com.example.domain.assistant.SmallTalk.reply("namaste", com.example.domain.assistant.UserLanguage.HINGLISH)!!.startsWith("Namaste"))
     }
 
     @Test
