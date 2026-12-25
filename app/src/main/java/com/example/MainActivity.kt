@@ -345,7 +345,14 @@ fun QrSwiftApp(
     val smartDetectorsViewModel: SmartDetectorsViewModel = viewModel(
         factory = SmartDetectorsViewModel.Factory(
             repository = container.skuLookupRepository,
-            analyzer = container.mlKitProductAnalyzer
+            analyzer = container.mlKitProductAnalyzer,
+            preferences = container.userPreferencesRepository,
+            reporter = container.insightReporter,
+            consent = container.consentState,
+            sync = container.sharedLearningSync,
+            isSignedIn = {
+                runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser != null }.getOrDefault(false)
+            }
         )
     )
     val historyViewModel: HistoryViewModel = viewModel(

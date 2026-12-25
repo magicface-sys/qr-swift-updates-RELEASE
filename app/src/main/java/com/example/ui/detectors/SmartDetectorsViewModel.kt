@@ -5,7 +5,13 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.data.insights.InsightEvent
+import com.example.data.insights.InsightReporter
+import com.example.data.insights.InsightType
+import com.example.data.local.UserPreferencesRepository
 import com.example.data.sku.BinItemKind
+import com.example.data.sku.ConsentState
+import com.example.data.sku.SharedLearningSync
 import com.example.data.sku.SkuCategory
 import com.example.data.sku.SkuItemView
 import com.example.data.sku.SkuLookupRepository
@@ -49,18 +55,99 @@ data class DetectorsUiState(
     /** The bin the user is currently working in; scanned items can be put into it with one tap. */
     val activeBin: String? = null,
     val editor: ItemEditorState? = null,
-    val message: String? = null
+    val message: String? = null,
+    /** The two opt-in switches. [signedIn] is needed to turn either on. */
+    val insightsOn: Boolean = false,
+    val contributeOn: Boolean = false,
+    val signedIn: Boolean = false
 )
 
 class SmartDetectorsViewModel(
     private val repository: SkuLookupRepository,
-    private val analyzer: MlKitProductAnalyzer
+    private val analyzer: MlKitProductAnalyzer,
+    private val preferences: UserPreferencesRepository,
+    private val reporter: InsightReporter,
+    private val consent: ConsentState,
+    private val sync: SharedLearningSync,
+    private val isSignedIn: () -> Boolean
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(DetectorsUiState())
+    private val _state = MutableStateFlow(DetectorsUiState(signedIn = isSignedIn()))
     val state: StateFlow<DetectorsUiState> = _state.asStateFlow()
 
     private var job: Job? = null
+    private var lastSyncAt = 0L
+
+    init {
+        viewModelScope.launch {
+            preferences.insightsSharingEnabled.collect { on -> _state.update { it.copy(insightsOn = on) } }
+        }
+        viewModelScope.launch {
+            preferences.learningContributeEnabled.collect { on -> _state.update { it.copy(contributeOn = on) } }
+        }
+        reporter.touchProfile()
+        refreshSharedLinks()
+    }
+
+    /** Pulls admin-approved product links (and pushes this phone's, if opted in). At most every 15 minutes. */
+    private fun refreshSharedLinks() {
+        val t = System.currentTimeMillis()
+        if (t - lastSyncAt < SYNC_INTERVAL_MS) return
+        lastSyncAt = t
+        viewModelScope.launch {
+            try {
+                sync.sync(consent.contribute)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Offline or signed out: the phone keeps working with what it has.
+            }
+        }
+    }
+
+    fun refreshSignInState() = _state.update { it.copy(signedIn = isSignedIn()) }
+
+    fun setInsightsSharing(enabled: Boolean) {
+        if (enabled && !isSignedIn()) {
+            _state.update { it.copy(message = "Sign in with Google first to share usage insights.") }
+            return
+        }
+        consent.insights = enabled
+        viewModelScope.launch {
+            preferences.setInsightsSharingEnabled(enabled)
+            reporter.applyConsentChange(enabled)
+            _state.update {
+                it.copy(message = if (enabled) "Sharing is on." else "Sharing is off. Your shared data was deleted.")
+            }
+        }
+    }
+
+    fun setContributeLinks(enabled: Boolean) {
+        if (enabled && !isSignedIn()) {
+            _state.update { it.copy(message = "Sign in with Google first to contribute.") }
+            return
+        }
+        consent.contribute = enabled
+        viewModelScope.launch {
+            preferences.setLearningContributeEnabled(enabled)
+            _state.update {
+                it.copy(message = if (enabled) "Thanks. Future matches you confirm will be offered to the admin." else
+                    "Contributing is off. Nothing new is sent.")
+            }
+        }
+    }
+
+    private fun outcomeOf(result: SkuLookupResult): String = when (result) {
+        is SkuLookupResult.Found -> "found"
+        is SkuLookupResult.Candidates -> "candidates"
+        is SkuLookupResult.BinContents -> "bin"
+        is SkuLookupResult.NotFound -> "not_found"
+        is SkuLookupResult.Invalid -> "invalid"
+        is SkuLookupResult.Unavailable -> "unavailable"
+    }
+
+    private fun report(type: String, mode: DetectorMode, outcome: String, source: String) =
+        reporter.log(InsightEvent(type = type, mode = mode.name, outcome = outcome, source = source))
 
     fun setMode(mode: DetectorMode) = _state.update {
         if (it.mode == mode) it else it.copy(mode = mode, result = null, selected = null, detected = null, routeReason = null)
@@ -68,12 +155,12 @@ class SmartDetectorsViewModel(
 
     fun onQueryChange(text: String) = _state.update { it.copy(query = text.take(SkuLookupRepository.MAX_QUERY)) }
 
-    fun search() = runLookup(_state.value.query, clearDetected = true)
+    fun search() = runLookup(_state.value.query, clearDetected = true, source = "text")
 
     /** Tap on a detected code or name chip. */
     fun searchFor(text: String) {
         _state.update { it.copy(query = text) }
-        runLookup(text, clearDetected = false)
+        runLookup(text, clearDetected = false, source = "text")
     }
 
     /** Text or a link shared into the app from another app. */
@@ -84,7 +171,7 @@ class SmartDetectorsViewModel(
             return
         }
         _state.update { it.copy(query = q, routeReason = "Shared into QR Swift") }
-        runLookup(q, clearDetected = true)
+        runLookup(q, clearDetected = true, source = "share")
     }
 
     /** A photo, a screenshot or a camera picture. Everything is read on the phone. */
@@ -125,16 +212,18 @@ class SmartDetectorsViewModel(
                     )
                 }
                 val result = repository.lookup(route.query, mode)
-                applyResult(result)
+                applyResult(result, route.query)
+                report(InsightType.PHOTO_SCAN, mode, outcomeOf(result), "photo")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                report(InsightType.ERROR, mode, "error", "photo")
                 _state.update { it.copy(isBusy = false, busyLabel = null, message = "Could not read this image.") }
             }
         }
     }
 
-    private fun runLookup(raw: String, clearDetected: Boolean) {
+    private fun runLookup(raw: String, clearDetected: Boolean, source: String) {
         job?.cancel()
         val mode = _state.value.mode
         job = viewModelScope.launch {
@@ -146,16 +235,25 @@ class SmartDetectorsViewModel(
                 )
             }
             try {
-                applyResult(repository.lookup(raw, mode))
+                val result = repository.lookup(raw, mode)
+                applyResult(result, raw)
+                report(if (source == "share") InsightType.SHARE_IN else InsightType.LOOKUP, mode, outcomeOf(result), source)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                report(InsightType.ERROR, mode, "error", source)
                 _state.update { it.copy(isBusy = false, busyLabel = null, message = "Lookup failed. Please try again.") }
             }
         }
     }
 
-    private fun applyResult(result: SkuLookupResult) = _state.update {
+    /** [query] is what was looked up; a single confirmed match teaches the app that this text meant that item. */
+    private fun applyResult(result: SkuLookupResult, query: String) {
+        (result as? SkuLookupResult.Found)?.let { f -> viewModelScope.launch { repository.learn(query, f.item) } }
+        showResult(result)
+    }
+
+    private fun showResult(result: SkuLookupResult) = _state.update {
         it.copy(
             isBusy = false,
             busyLabel = null,
@@ -165,7 +263,12 @@ class SmartDetectorsViewModel(
         )
     }
 
-    fun selectItem(item: SkuItemView) = _state.update { it.copy(selected = item) }
+    /** Opening a match from the list is the person confirming it, so the app remembers that choice. */
+    fun selectItem(item: SkuItemView) {
+        _state.update { it.copy(selected = item) }
+        val q = _state.value.query
+        viewModelScope.launch { repository.learn(q, item) }
+    }
     fun dismissSelected() = _state.update { it.copy(selected = null) }
     fun clearActiveBin() = _state.update { it.copy(activeBin = null) }
     fun consumeMessage() = _state.update { it.copy(message = null) }
@@ -205,7 +308,7 @@ class SmartDetectorsViewModel(
 
     private suspend fun refreshBinIfShown(binCode: String) {
         val shown = (_state.value.result as? SkuLookupResult.BinContents)?.binCode
-        if (shown == binCode) applyResult(repository.lookupBin(binCode))
+        if (shown == binCode) showResult(repository.lookupBin(binCode))
     }
 
     // ---- add / edit ----
@@ -260,16 +363,26 @@ class SmartDetectorsViewModel(
                 _state.update { it.copy(editor = e.copy(error = error)) }
             } else {
                 _state.update { it.copy(editor = null, message = "Saved. It now works offline.") }
-                runLookup(e.sku.trim(), clearDetected = false)
+                runLookup(e.sku.trim(), clearDetected = false, source = "text")
             }
         }
     }
 
     class Factory(
         private val repository: SkuLookupRepository,
-        private val analyzer: MlKitProductAnalyzer
+        private val analyzer: MlKitProductAnalyzer,
+        private val preferences: UserPreferencesRepository,
+        private val reporter: InsightReporter,
+        private val consent: ConsentState,
+        private val sync: SharedLearningSync,
+        private val isSignedIn: () -> Boolean
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T = SmartDetectorsViewModel(repository, analyzer) as T
+        override fun <T : ViewModel> create(modelClass: Class<T>): T =
+            SmartDetectorsViewModel(repository, analyzer, preferences, reporter, consent, sync, isSignedIn) as T
+    }
+
+    private companion object {
+        const val SYNC_INTERVAL_MS = 15 * 60 * 1000L
     }
 }

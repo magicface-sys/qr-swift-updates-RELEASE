@@ -78,3 +78,7 @@ Home > **Smart Detectors** (works for guests too). One screen, three detectors:
 - **Bin**: bin codes such as `Z-16-A-15`. Save SKUs, EANs and container IDs into a bin; container IDs found in a photo can be sent to the Container Generator.
 
 Lookup works both ways: a code returns the name, pack size, brand, group and linked EANs; a name returns every matching SKU/EAN (case-insensitive, partial, typo tolerant). Input can be typed, a camera photo, a gallery photo or screenshot, or text/links/images shared to QR Swift from other apps. Text is read on the phone with ML Kit. Data lives in the `sku_items` and `bin_assignments` tables (database version 6).
+
+### Learning and admin dashboard
+
+The hub remembers which product you picked for a photo or text, so the same text resolves first next time (on the phone, text only). Two opt-in switches (off by default, sign-in needed) share usage insights with the admin or offer confirmed matches for approval. Approved links are downloaded by every phone. The admin web dashboard lives in `admin-web/` and is set up in `docs/ADMIN_SETUP.md`, section M.

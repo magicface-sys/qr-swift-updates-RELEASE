@@ -43,6 +43,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -98,6 +99,7 @@ fun SmartDetectorsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     BackHandler { onBack() }
+    LaunchedEffect(Unit) { viewModel.refreshSignInState() }
 
     LaunchedEffect(state.message) {
         state.message?.let {
@@ -297,6 +299,16 @@ fun SmartDetectorsScreen(
         }
 
         item {
+            PrivacyCard(
+                insightsOn = state.insightsOn,
+                contributeOn = state.contributeOn,
+                signedIn = state.signedIn,
+                onInsights = viewModel::setInsightsSharing,
+                onContribute = viewModel::setContributeLinks
+            )
+        }
+
+        item {
             TextButton(onClick = { viewModel.openEditor(null) }, modifier = Modifier.testTag("detector_add_item")) {
                 Icon(Icons.Outlined.Add, contentDescription = null)
                 Spacer(Modifier.padding(horizontal = 4.dp))
@@ -329,6 +341,56 @@ fun SmartDetectorsScreen(
             onSave = viewModel::saveEditor,
             onDismiss = viewModel::dismissEditor
         )
+    }
+}
+
+@Composable
+private fun PrivacyCard(
+    insightsOn: Boolean,
+    contributeOn: Boolean,
+    signedIn: Boolean,
+    onInsights: (Boolean) -> Unit,
+    onContribute: (Boolean) -> Unit
+) {
+    val colors = QrSwiftTokens.colors
+    Premium3DCard(cornerRadius = 20.dp, contentPadding = PaddingValues(16.dp), testTag = "detector_privacy_card") {
+        Text("Learning and privacy", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+        Text(
+            "This phone always remembers which product you picked for a photo or text, so the next lookup is faster. " +
+                "Photos are read on the phone and never uploaded. Both switches below are off until you turn them on.",
+            style = MaterialTheme.typography.bodySmall, color = colors.textSecondary
+        )
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Share usage insights with the app admin", style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
+                Text(
+                    "Sends your Google name and e-mail, your phone's name and model, app version and simple activity logs " +
+                        "(what kind of lookup, found or not). Never your photos or what you searched. Turning it off deletes it.",
+                    style = MaterialTheme.typography.bodySmall, color = colors.textSecondary
+                )
+            }
+            Switch(checked = insightsOn, onCheckedChange = onInsights, modifier = Modifier.testTag("detector_insights_switch"))
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Help improve results for everyone", style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
+                Text(
+                    "Offers the text of matches you confirm (for example a product line and the item you chose) to the admin. " +
+                        "After approval it speeds up lookups for all users.",
+                    style = MaterialTheme.typography.bodySmall, color = colors.textSecondary
+                )
+            }
+            Switch(checked = contributeOn, onCheckedChange = onContribute, modifier = Modifier.testTag("detector_contribute_switch"))
+        }
+        if (!signedIn) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Sign in with Google (Profile) to use these switches.",
+                style = MaterialTheme.typography.bodySmall, color = colors.textMuted
+            )
+        }
     }
 }
 

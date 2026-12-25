@@ -79,11 +79,25 @@ class SkuDatabaseTest {
         assertNotNull(dao.assignmentsForItem("10000047").singleOrNull())
     }
 
+    @Test
+    fun learnedQueriesPersistAndPendingOnesAreFound() = runBlocking {
+        val dao = db.skuDao()
+        fun l(k: String, share: String) = com.example.data.sku.LearnedQueryEntity(k, "10000047", "SKU", "n", null, null, null,
+            "LOCAL", share, 1, 1, 1)
+        dao.upsertLearned(l("red veg", "PENDING"))
+        dao.upsertLearned(l("beet", "LOCAL_ONLY"))
+        assertEquals(listOf("red veg"), dao.pendingLearned(10).map { it.queryKey })
+        dao.markSubmitted(listOf("red veg"))
+        assertTrue(dao.pendingLearned(10).isEmpty())
+        assertEquals("SUBMITTED", dao.findLearned("red veg")?.shareState)
+        assertEquals(2, dao.learnedCount())
+    }
+
     /** The hand-written 5 to 6 migration must produce exactly the tables and indices Room expects. */
     @Test
     fun migration5To6CreatesTheSameSchemaAsRoom() {
         val sql = db.openHelper.writableDatabase
-        val tables = listOf("sku_items", "bin_assignments")
+        val tables = listOf("sku_items", "bin_assignments", "learned_queries")
         val expected = tables.associateWith { schemaOf(sql, it) }
         assertTrue(expected.values.all { it.isNotEmpty() })
         tables.forEach { sql.execSQL("DROP TABLE `$it`") }

@@ -82,8 +82,45 @@ class IntelligenceEanSource(
 class SkuLookupRepository(
     private val store: SkuStore,
     private val eans: EanSource,
-    private val now: () -> Long = System::currentTimeMillis
+    private val now: () -> Long = System::currentTimeMillis,
+    private val contributeConsent: () -> Boolean = { false }
 ) {
+
+    /**
+     * Remembers that [rawQuery] meant [item] so the same text finds it first next time. Text only. It is queued for
+     * the shared list only when the person opted in to contribute.
+     */
+    suspend fun learn(rawQuery: String, item: SkuItemView) {
+        val key = QueryKey.of(rawQuery) ?: return
+        // A code that already finds its item directly, or the item's own name, teaches nothing.
+        if (key.all { it.isDigit() || it == ' ' } || key == SkuText.normalize(item.name) || key == item.key) return
+        val t = now()
+        val existing = store.findLearned(key)
+        val sameItem = existing != null && existing.itemKey == item.key && existing.itemKind == item.keyKind
+        val share = when {
+            sameItem && existing!!.shareState != ShareState.LOCAL_ONLY -> existing.shareState
+            contributeConsent() -> ShareState.PENDING
+            else -> ShareState.LOCAL_ONLY
+        }
+        store.upsertLearned(
+            LearnedQueryEntity(
+                queryKey = key, itemKey = item.key, itemKind = item.keyKind, itemName = item.name,
+                packSize = item.packSize, brand = item.brand, ean = item.relatedEans.firstOrNull(),
+                origin = LearnedOrigin.LOCAL, shareState = share,
+                hits = (if (sameItem) existing!!.hits else 0) + 1, lastUsedAt = t, updatedAt = t
+            )
+        )
+    }
+
+    private suspend fun learnedView(e: LearnedQueryEntity): SkuItemView? {
+        if (e.itemKind == BinItemKind.SKU) return store.findBySku(e.itemKey)?.let { toView(it) }
+        val bins = store.binsForItem(e.itemKey).map { it.binCode }.distinct()
+        return SkuItemView(
+            key = e.itemKey, keyKind = BinItemKind.EAN, name = e.itemName, brand = e.brand, packSize = e.packSize,
+            category = null, stackingGroup = null, relatedEans = listOfNotNull(e.ean ?: e.itemKey), mrp = null,
+            organic = false, origin = ResultOrigin.CACHED_ONLINE, sourceUrl = null, imageUrl = null, bins = bins
+        )
+    }
 
     suspend fun lookup(rawQuery: String, mode: DetectorMode? = null): SkuLookupResult {
         val query = rawQuery.trim().replace(Regex("\\s+"), " ")
@@ -149,7 +186,16 @@ class SkuLookupRepository(
             emptyList()
         }
 
-        val all = skuMatches + eanMatches
+        // A link the person (or an admin-approved shared link) taught the app goes first, even when the typed
+        // or OCR'd text matches nothing by itself.
+        val learnedEntry = QueryKey.of(query)?.let { store.findLearned(it) }
+        val learnedMatch = learnedEntry?.let { e ->
+            learnedView(e)?.also {
+                store.upsertLearned(e.copy(hits = e.hits + 1, lastUsedAt = now()))
+            }?.let { SkuMatch(it, MatchKind.EXACT) }
+        }
+        val all = if (learnedMatch == null) skuMatches + eanMatches
+        else listOf(learnedMatch) + (skuMatches + eanMatches).filter { it.item.key != learnedMatch.item.key }
         if (all.isEmpty()) return SkuLookupResult.NotFound(query, browserSearchUrl(query))
         val single = all.singleOrNull()
         if (single != null && single.kind == MatchKind.EXACT) return SkuLookupResult.Found(single.item)

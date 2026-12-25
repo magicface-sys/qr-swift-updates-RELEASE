@@ -87,6 +87,39 @@ data class BinAssignmentEntity(
     val assignedAt: Long
 )
 
+/** Where a learned query-to-item link came from, and whether it still has to be offered to the shared list. */
+object LearnedOrigin {
+    const val LOCAL = "LOCAL"
+    const val SHARED = "SHARED"
+}
+
+object ShareState {
+    const val LOCAL_ONLY = "LOCAL_ONLY"
+    const val PENDING = "PENDING"
+    const val SUBMITTED = "SUBMITTED"
+}
+
+/**
+ * "This text meant that item": remembered when a person picks a result for a photo or typed query, so the same
+ * (often messy OCR) text resolves at once next time. Text only; photos are never stored here. The item fields are a
+ * snapshot so EAN products can be shown without another lookup.
+ */
+@Entity(tableName = "learned_queries", indices = [Index("shareState"), Index("updatedAt")])
+data class LearnedQueryEntity(
+    @PrimaryKey val queryKey: String,
+    val itemKey: String,
+    val itemKind: String,
+    val itemName: String,
+    val packSize: String?,
+    val brand: String?,
+    val ean: String?,
+    val origin: String,
+    val shareState: String,
+    val hits: Int,
+    val lastUsedAt: Long,
+    val updatedAt: Long
+)
+
 /** What the SKU engine needs from storage. Room backs it in the app; tests use an in-memory fake. */
 interface SkuStore {
     suspend fun findBySku(sku: String): SkuItemEntity?
@@ -100,6 +133,11 @@ interface SkuStore {
     suspend fun removeBinAssignment(binCode: String, kind: String, key: String)
     suspend fun itemsInBin(binCode: String): List<BinAssignmentEntity>
     suspend fun binsForItem(key: String): List<BinAssignmentEntity>
+    suspend fun findLearned(queryKey: String): LearnedQueryEntity?
+    suspend fun upsertLearned(entry: LearnedQueryEntity)
+    suspend fun pendingLearned(limit: Int): List<LearnedQueryEntity>
+    suspend fun markLearnedSubmitted(queryKeys: List<String>)
+    suspend fun learnedCount(): Int
 }
 
 @Dao
@@ -138,6 +176,21 @@ abstract class SkuDao {
     @Query("SELECT * FROM bin_assignments WHERE itemKey = :key ORDER BY assignedAt DESC, id DESC")
     abstract suspend fun assignmentsForItem(key: String): List<BinAssignmentEntity>
 
+    @Query("SELECT * FROM learned_queries WHERE queryKey = :key LIMIT 1")
+    abstract suspend fun findLearned(key: String): LearnedQueryEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun upsertLearned(entry: LearnedQueryEntity)
+
+    @Query("SELECT * FROM learned_queries WHERE shareState = 'PENDING' ORDER BY updatedAt LIMIT :limit")
+    abstract suspend fun pendingLearned(limit: Int): List<LearnedQueryEntity>
+
+    @Query("UPDATE learned_queries SET shareState = 'SUBMITTED' WHERE queryKey IN (:keys)")
+    abstract suspend fun markSubmitted(keys: List<String>)
+
+    @Query("SELECT COUNT(*) FROM learned_queries")
+    abstract suspend fun learnedCount(): Int
+
     @Transaction
     open suspend fun candidates(tokens: List<String>, limit: Int): List<SkuItemEntity> {
         val seen = LinkedHashMap<String, SkuItemEntity>()
@@ -162,4 +215,11 @@ class RoomSkuStore(private val dao: SkuDao) : SkuStore {
         dao.deleteAssignment(binCode, kind, key)
     override suspend fun itemsInBin(binCode: String) = dao.assignmentsInBin(binCode)
     override suspend fun binsForItem(key: String) = dao.assignmentsForItem(key)
+    override suspend fun findLearned(queryKey: String) = dao.findLearned(queryKey)
+    override suspend fun upsertLearned(entry: LearnedQueryEntity) = dao.upsertLearned(entry)
+    override suspend fun pendingLearned(limit: Int) = dao.pendingLearned(limit)
+    override suspend fun markLearnedSubmitted(queryKeys: List<String>) {
+        queryKeys.chunked(500).forEach { dao.markSubmitted(it) }
+    }
+    override suspend fun learnedCount() = dao.learnedCount()
 }

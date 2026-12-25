@@ -42,6 +42,9 @@ class UserPreferencesRepository(private val context: Context) {
         val SKIP_BULK_DUPLICATES = booleanPreferencesKey("skip_bulk_duplicates")
         val VISUAL_SEARCH_UPLOAD_CONSENT = booleanPreferencesKey("visual_search_upload_consent")
         val INSTALLATION_DEVICE_ID = stringPreferencesKey("installation_device_id")
+        val INSIGHTS_SHARING_ENABLED = booleanPreferencesKey("insights_sharing_enabled")
+        val LEARNING_CONTRIBUTE_ENABLED = booleanPreferencesKey("learning_contribute_enabled")
+        val LEARNING_LAST_PULL_MS = longPreferencesKey("learning_last_pull_ms")
         val OPTIONAL_DIAGNOSTICS_ENABLED = booleanPreferencesKey("optional_diagnostics_enabled")
         val SECURITY_MONITORING_ENABLED = booleanPreferencesKey("security_monitoring_enabled")
         val LAST_ENCRYPTED_BACKUP_TIME = stringPreferencesKey("last_encrypted_backup_time")
@@ -92,6 +95,31 @@ class UserPreferencesRepository(private val context: Context) {
 
     val visualSearchUploadConsent: Flow<Boolean> = context.qrSwiftDataStore.data.map { prefs ->
         prefs[Keys.VISUAL_SEARCH_UPLOAD_CONSENT] ?: false
+    }
+
+    /** Opt-in: share name, e-mail, device name and usage logs with the app admin. Off by default. */
+    val insightsSharingEnabled: Flow<Boolean> = context.qrSwiftDataStore.data.map { prefs ->
+        prefs[Keys.INSIGHTS_SHARING_ENABLED] ?: false
+    }
+
+    /** Opt-in: offer "this text meant that product" links (text only) to the admin review queue. Off by default. */
+    val learningContributeEnabled: Flow<Boolean> = context.qrSwiftDataStore.data.map { prefs ->
+        prefs[Keys.LEARNING_CONTRIBUTE_ENABLED] ?: false
+    }
+
+    suspend fun learningLastPullMs(): Long =
+        context.qrSwiftDataStore.data.first()[Keys.LEARNING_LAST_PULL_MS] ?: 0L
+
+    suspend fun setLearningLastPullMs(value: Long) {
+        context.qrSwiftDataStore.edit { it[Keys.LEARNING_LAST_PULL_MS] = value }
+    }
+
+    suspend fun setInsightsSharingEnabled(enabled: Boolean) {
+        context.qrSwiftDataStore.edit { it[Keys.INSIGHTS_SHARING_ENABLED] = enabled }
+    }
+
+    suspend fun setLearningContributeEnabled(enabled: Boolean) {
+        context.qrSwiftDataStore.edit { it[Keys.LEARNING_CONTRIBUTE_ENABLED] = enabled }
     }
 
     val optionalDiagnosticsEnabled: Flow<Boolean> = context.qrSwiftDataStore.data.map { prefs ->

@@ -14,6 +14,14 @@ import com.example.data.notifications.SystemNotificationDispatcher
 import com.example.data.product.ProductFinderRepository
 import com.example.data.product.ProductIntelligenceRepository
 import com.example.data.product.RoomProductStore
+import com.example.data.insights.FirestoreInsightSink
+import com.example.data.insights.InsightProfile
+import com.example.data.insights.InsightReporter
+import com.example.data.insights.InsightType
+import com.example.data.insights.InsightEvent
+import com.example.data.sku.ConsentState
+import com.example.data.sku.FirestoreSharedLearningGateway
+import com.example.data.sku.SharedLearningSync
 import com.example.data.sku.IntelligenceEanSource
 import com.example.data.sku.RoomSkuStore
 import com.example.data.sku.SkuLookupRepository
@@ -41,6 +49,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -82,9 +91,24 @@ class QrSwiftContainer(
         ProductFinderRepository(intelligence = productIntelligenceRepository)
     private val skuStore = RoomSkuStore(database.skuDao())
     val skuSeedLoader: SkuSeedLoader = SkuSeedLoader(application, skuStore)
+    /** The two opt-in switches (usage insights, contribute learned links). Both off until the person turns them on. */
+    val consentState: ConsentState = ConsentState()
     val skuLookupRepository: SkuLookupRepository = SkuLookupRepository(
         store = skuStore,
-        eans = IntelligenceEanSource(productIntelligenceRepository, database.productDao())
+        eans = IntelligenceEanSource(productIntelligenceRepository, database.productDao()),
+        contributeConsent = { consentState.contribute }
+    )
+    private val containerScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    val insightSink: FirestoreInsightSink = FirestoreInsightSink(application)
+    val insightReporter: InsightReporter = InsightReporter(
+        sink = insightSink, consent = consentState, scope = containerScope,
+        profileProvider = { InsightProfile.current(application) }
+    )
+    val sharedLearningSync: SharedLearningSync = SharedLearningSync(
+        store = skuStore,
+        gateway = FirestoreSharedLearningGateway(application),
+        readLastPull = { userPreferencesRepository.learningLastPullMs() },
+        writeLastPull = { userPreferencesRepository.setLearningLastPullMs(it) }
     )
     val assistantBridge: com.example.domain.assistant.AssistantBridge = com.example.domain.assistant.AssistantBridge()
     val assistantPreferences: com.example.data.assistant.AssistantPreferences =
@@ -120,6 +144,21 @@ class QrSwiftApplication : Application() {
         appScope.launch { container.remoteConfigSource.start() }
         // Built-in SKU catalogue for the Smart Detectors hub (adds only missing rows; user edits are kept).
         appScope.launch { container.skuSeedLoader.ensureSeeded() }
+        // Keep the opt-in switches readable from anywhere without blocking.
+        appScope.launch {
+            container.userPreferencesRepository.insightsSharingEnabled.collect { container.consentState.insights = it }
+        }
+        appScope.launch {
+            container.userPreferencesRepository.learningContributeEnabled.collect { container.consentState.contribute = it }
+        }
+        // Once the switches are known: refresh the shared product links and (only if opted in) the admin profile.
+        appScope.launch {
+            container.consentState.insights = container.userPreferencesRepository.insightsSharingEnabled.first()
+            container.consentState.contribute = container.userPreferencesRepository.learningContributeEnabled.first()
+            container.insightReporter.touchProfile()
+            container.insightReporter.log(InsightEvent(InsightType.APP_OPEN))
+            runCatching { container.sharedLearningSync.sync(container.consentState.contribute) }
+        }
         // Daily release check runs only while the user keeps Tips & Updates notifications enabled.
         appScope.launch {
             container.userPreferencesRepository.notificationPreferences

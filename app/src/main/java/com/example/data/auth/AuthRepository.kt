@@ -235,6 +235,14 @@ class FirebaseAuthRepository(
                 handleFirestoreError(err, OperationType.DELETE, docPath)
             }
 
+            // Remove anything shared with the admin dashboard (opt-in profile, usage logs, pending suggestions)
+            runCatching {
+                com.example.data.insights.FirestoreInsightSink.purgeFor(db, uid)
+            }.onFailure { err ->
+                if (err is CancellationException) throw err
+                Log.w(TAG, "Could not remove shared insight data: ${err.message}")
+            }
+
             // Delete Firebase Auth account
             firebaseUser.delete().await()
 
