@@ -144,7 +144,33 @@ class MainActivity : ComponentActivity() {
 
         val container = (application as QrSwiftApplication).container
 
+        val lastCrash = if (android.os.Build.FINGERPRINT == "robolectric") null else CrashReporter.consume(this)
         setContent {
+            var crashText by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(lastCrash) }
+            crashText?.let { text ->
+                val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { crashText = null },
+                    title = { androidx.compose.material3.Text("App pichli baar crash hua tha") },
+                    text = {
+                        androidx.compose.material3.Text(
+                            text.take(1200),
+                            style = androidx.compose.material3.MaterialTheme.typography.bodySmall
+                        )
+                    },
+                    confirmButton = {
+                        androidx.compose.material3.TextButton(onClick = {
+                            clipboard.setText(androidx.compose.ui.text.AnnotatedString(text))
+                            crashText = null
+                        }) { androidx.compose.material3.Text("Copy karke band karein") }
+                    },
+                    dismissButton = {
+                        androidx.compose.material3.TextButton(onClick = { crashText = null }) {
+                            androidx.compose.material3.Text("Band karein")
+                        }
+                    }
+                )
+            }
             val themeCustomization by container.userPreferencesRepository.themeCustomization
                 .collectAsStateWithLifecycle(initialValue = ThemeCustomization())
             val skipBulkDuplicates by container.userPreferencesRepository.skipBulkDuplicates

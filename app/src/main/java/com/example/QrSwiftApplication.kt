@@ -136,10 +136,15 @@ class QrSwiftApplication : Application() {
     lateinit var container: QrSwiftContainer
         private set
 
-    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    /** A failure in one background job must never take the whole app down. */
+    private val appScope = CoroutineScope(
+        SupervisorJob() + Dispatchers.IO +
+            kotlinx.coroutines.CoroutineExceptionHandler { _, e -> android.util.Log.w("QrSwiftApp", "Background task failed", e) }
+    )
 
     override fun onCreate() {
         super.onCreate()
+        CrashReporter.install(this)
         container = QrSwiftContainer(this)
         appScope.launch { container.remoteConfigSource.start() }
         // Built-in SKU catalogue for the Smart Detectors hub (adds only missing rows; user edits are kept).
