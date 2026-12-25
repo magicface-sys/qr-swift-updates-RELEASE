@@ -117,7 +117,8 @@ class QrSwiftContainer(
     val assistantEngine: com.example.domain.assistant.AssistantEngine = com.example.domain.assistant.AssistantEngine(
         analyzer = mlKitProductAnalyzer,
         labeler = com.example.domain.assistant.PhotoLabeler(),
-        llm = localLlm
+        llm = localLlm,
+        onlineLookup = com.example.data.product.OpenFactsProductLookup(productIntelligenceRepository)
     )
     val googleSheetsGateway: GoogleSheetsGateway = googleSheetsGatewayOverride ?: GoogleSheetsRepository()
     val websiteCredentialVault: WebsiteCredentialVault = WebsiteCredentialVault(application)
