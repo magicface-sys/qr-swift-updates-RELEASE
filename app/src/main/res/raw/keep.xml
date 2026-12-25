@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Google Sign-In reads default_web_client_id by name at runtime (AuthRepository.resolveWebClientId), so the
+  resource shrinker cannot see it being used and removes it from release builds. Keep it.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@string/default_web_client_id" />
