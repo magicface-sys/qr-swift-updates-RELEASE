@@ -17,6 +17,9 @@ class AssistantEngine(
     val hasLanguageModel: Boolean get() = llm.isInstalled
 
     suspend fun handle(text: String, image: Bitmap?): AssistantReply {
+        val lang = LanguageGuess.of(text)
+        AssistantSafety.check(text)?.let { return AssistantReply(AssistantSafety.reply(it, lang)) }
+        if (image == null) SmallTalk.reply(text, lang)?.let { return AssistantReply(it) }
         return when (val intent = IntentRouter.route(text, hasImage = image != null)) {
             is AssistantIntent.CreateQr -> createQr(intent.content)
             is AssistantIntent.BulkQr -> bulkQr(intent.items)
@@ -53,7 +56,7 @@ class AssistantEngine(
             val result = llm.generate(text)
             return result.fold(
                 onSuccess = { AssistantReply(AiSafetyGuard.sanitizeAssistantOutput(it).ifBlank { "Mujhe iska jawab nahi mila." }) },
-                onFailure = { AssistantReply("AI model chalane mein dikkat aayi: ${it.message ?: "unknown"}. Model file check karein.") }
+                onFailure = { AssistantReply("AI model chalane mein dikkat aayi: ${it.message ?: "unknown"}") }
             )
         }
         return AssistantReply(

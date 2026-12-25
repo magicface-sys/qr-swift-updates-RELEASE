@@ -42,9 +42,14 @@ class LocalLlm(private val context: Context) {
             context.contentResolver.openInputStream(uri)?.use { input ->
                 tmp.outputStream().use { out ->
                     val buffer = ByteArray(1 shl 20)
+                    var checked = false
                     while (true) {
                         val n = input.read(buffer)
                         if (n < 0) break
+                        if (!checked) {
+                            checked = true
+                            ModelFileCheck.problem(ModelFileCheck.detect(buffer.copyOf(minOf(n, 16))))?.let { error(it) }
+                        }
                         out.write(buffer, 0, n)
                         copied += n
                         onProgressMb(copied / (1024 * 1024))
@@ -88,7 +93,7 @@ class LocalLlm(private val context: Context) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                Result.failure(e)
+                Result.failure(IllegalStateException(friendlyError(e), e))
             } finally {
                 if (llm != null) engineManager.releaseUse()
             }
@@ -156,6 +161,18 @@ class LocalLlm(private val context: Context) {
     }
 
     companion object {
+        /** Turns a native/engine failure into something the user can act on. */
+        fun friendlyError(e: Throwable): String {
+            val msg = e.message.orEmpty()
+            return when {
+                e is OutOfMemoryError || msg.contains("memory", true) ->
+                    "Phone ki memory kam padi. Chhota model (jaise Gemma 1B/2B int4) import karein aur baaki apps band karein."
+                msg.contains("model", true) || msg.contains("load", true) || msg.contains("init", true) ->
+                    "Model load nahi hua. File poori copy hui ya nahi check karein, ya doosra `.task` model try karein."
+                else -> msg.ifBlank { "Model chalane mein dikkat aayi." }
+            }
+        }
+
         const val MODEL_NAME = "model.task"
         private const val MIN_MODEL_BYTES = 50L * 1024 * 1024
 
