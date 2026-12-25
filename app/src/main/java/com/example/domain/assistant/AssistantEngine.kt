@@ -12,7 +12,8 @@ import com.example.security.AiSafetyGuard
 class AssistantEngine(
     private val analyzer: MlKitProductAnalyzer,
     private val labeler: PhotoLabeler,
-    private val llm: LocalLlm
+    private val llm: LocalLlm,
+    private val onlineLookup: OnlineProductLookup? = null
 ) {
     val hasLanguageModel: Boolean get() = llm.isInstalled
 
@@ -24,6 +25,7 @@ class AssistantEngine(
             is AssistantIntent.CreateQr -> createQr(intent.content)
             is AssistantIntent.BulkQr -> bulkQr(intent.items)
             AssistantIntent.Help -> AssistantReply(AssistantKnowledge.capabilities)
+            is AssistantIntent.BarcodeLookup -> barcodeLookup(intent.code)
             is AssistantIntent.Chat -> chat(intent.text)
             else -> photoTask(intent, text, image ?: return AssistantReply("Pehle photo attach karein."))
         }
@@ -48,6 +50,23 @@ class AssistantEngine(
             text = "${clean.size} entries mili:\n$shown\n\nBulk screen mein QR preview dekh sakte hain.",
             actions = listOf(AssistantAction.OpenBulk(clean))
         )
+    }
+
+    private suspend fun barcodeLookup(code: String): AssistantReply {
+        val lookup = onlineLookup ?: return AssistantReply("Online product lookup is build mein available nahi hai.")
+        val result = lookup.lookup(code)
+        return if (result is OnlineLookupResult.Found) {
+            AssistantReply(VerifiedProductText.describe(result.product), listOf(AssistantAction.OpenGenerator(result.product.barcode)))
+        } else {
+            AssistantReply(VerifiedProductText.unavailable(result, code) ?: "Kuch jawab nahi mila.")
+        }
+    }
+
+    /** Looks the first barcode found in the photo up in the free Open Facts databases. Null when there is none. */
+    private suspend fun verifiedFor(barcodes: List<String>): Pair<String, OnlineLookupResult>? {
+        val lookup = onlineLookup ?: return null
+        val code = barcodes.map { it.filter(Char::isDigit) }.firstOrNull { it.length in 8..14 } ?: return null
+        return code to lookup.lookup(code)
     }
 
     private suspend fun chat(text: String): AssistantReply {
@@ -117,11 +136,24 @@ class AssistantEngine(
         inferredName: String,
         image: Bitmap
     ): AssistantReply {
-        val facts = ProductDataExtractor.extract(ocr, barcodes, inferredName)
+        val verified = verifiedFor(barcodes)
+        val verifiedProduct = (verified?.second as? OnlineLookupResult.Found)?.product
+        val facts = ProductDataExtractor.extract(ocr, barcodes, verifiedProduct?.name ?: inferredName)
+        // Name, brand, size, category and origin questions are answered from the database; price, dates and batch only from the pack.
+        if (verifiedProduct != null && Regex("naam|name|brand|company|kisne|category|origin|country|quantity|size|kya hai|what is", RegexOption.IGNORE_CASE).containsMatchIn(question) &&
+            ProductDataExtractor.answer(question, facts) == null
+        ) {
+            return withQrAction(VerifiedProductText.describe(verifiedProduct), facts)
+        }
+        val verifiedNote = when {
+            verifiedProduct != null -> "\n\n" + VerifiedProductText.describe(verifiedProduct)
+            verified != null -> VerifiedProductText.unavailable(verified.second, verified.first)?.let { "\n\n$it" }.orEmpty()
+            else -> ""
+        }
         if (question.isBlank()) {
             val labels = labeler.label(image).take(3).joinToString(", ") { it.first }
             val extra = if (labels.isNotBlank()) "\n\nPhoto mein: $labels" else ""
-            return withQrAction(ProductDataExtractor.summary(facts) + extra, facts)
+            return withQrAction(ProductDataExtractor.summary(facts) + extra + verifiedNote, facts)
         }
         if (Regex("damage|kharab|toota|phata|dent", RegexOption.IGNORE_CASE).containsMatchIn(question)) {
             return AssistantReply(
@@ -129,7 +161,7 @@ class AssistantEngine(
                     "Product ka data chahiye to price, expiry, batch jaisa kuch puchhiye."
             )
         }
-        ProductDataExtractor.answer(question, facts)?.let { return withQrAction(it, facts) }
+        ProductDataExtractor.answer(question, facts)?.let { return withQrAction(it + verifiedNote, facts) }
         if (llm.isInstalled && !facts.isEmpty) {
             val prompt = "Product photo se mila data:\n${ProductDataExtractor.summary(facts)}\n\nPhoto ka text:\n${ocr.take(1500)}\n\n" +
                 "Sawal: $question\nSirf upar ke data ke basis par jawab do. Jo data nahi hai use mat banao."
@@ -138,7 +170,7 @@ class AssistantEngine(
                 onFailure = { withQrAction(ProductDataExtractor.summary(facts), facts) }
             )
         }
-        return withQrAction(ProductDataExtractor.summary(facts), facts)
+        return withQrAction(ProductDataExtractor.summary(facts) + verifiedNote, facts)
     }
 
     private fun withQrAction(text: String, facts: ProductFacts): AssistantReply {

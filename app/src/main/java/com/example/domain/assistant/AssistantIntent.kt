@@ -10,6 +10,7 @@ sealed interface AssistantIntent {
     data object ExtractContainers : AssistantIntent
     data class ProductInfo(val question: String) : AssistantIntent
     data class FindInPhoto(val query: String) : AssistantIntent
+    data class BarcodeLookup(val code: String) : AssistantIntent
     data object ReadText : AssistantIntent
     data object DescribePhoto : AssistantIntent
     data object Help : AssistantIntent
@@ -46,6 +47,8 @@ object IntentRouter {
         "(\\?|\\b(kaise|kaisa|kyun|kyu|kya|how|why|what|when|where|can|does|nahi|problem|error|issue)\\b)",
         RegexOption.IGNORE_CASE
     )
+    /** 8 to 14 digits standing alone, so digits inside container IDs or longer words are never taken. */
+    private val standaloneBarcode = Regex("(?<![\\w-])\\d{8,14}(?![\\w-])")
     private val url = Regex("https?://[^\\s]+", RegexOption.IGNORE_CASE)
     private val quoted = Regex("[\"'\u201C\u2018]([^\"'\u201D\u2019]{1,500})[\"'\u201D\u2019]")
     private val marker = Regex("(?:\\bfor\\b|\\bke\\s+liye\\b|:)", RegexOption.IGNORE_CASE)
@@ -84,6 +87,12 @@ object IntentRouter {
             val content = extractContent(t).let { if (it.lowercase() in genericQrNames) "" else it }
             val lines = content.lines().map { it.trim() }.filter { it.isNotEmpty() }
             return if (lines.size >= 2) AssistantIntent.BulkQr(lines.distinct()) else AssistantIntent.CreateQr(content)
+        }
+
+        standaloneBarcode.find(t)?.value?.let { code ->
+            if (com.example.domain.product.barcode.BarcodeValidator.check(code) is com.example.domain.product.barcode.BarcodeCheck.Valid) {
+                return AssistantIntent.BarcodeLookup(code)
+            }
         }
 
         if (helpWords.containsMatchIn(lower) && t.length < 60) return AssistantIntent.Help

@@ -248,4 +248,26 @@ class AssistantLogicTest {
             com.example.domain.container.ContainerIdParser.parse(text).ids
         )
     }
+
+    @Test
+    fun validBarcodeInChatIsLookedUpButOtherNumbersAreNot() {
+        assertEquals(AssistantIntent.BarcodeLookup("5000112637922"), IntentRouter.route("barcode 5000112637922 batao", hasImage = false))
+        assertTrue(IntentRouter.route("mera number 9876543210 hai", hasImage = false) is AssistantIntent.Chat)
+        assertTrue(IntentRouter.route("TMP-2185598608-FMCG-A-093406-10", hasImage = false) is AssistantIntent.Chat)
+        assertEquals(AssistantIntent.CreateQr("5000112637922"), IntentRouter.route("qr banao 5000112637922", hasImage = false))
+    }
+
+    @Test
+    fun verifiedProductTextShowsSourceAndNeverInventsFields() {
+        val p = com.example.domain.assistant.VerifiedProduct(
+            "5000112637922", "Coca-Cola", "Coca-Cola", "330 ml", null, null,
+            "Open Food Facts", "https://world.openfoodfacts.org/product/5000112637922", false
+        )
+        val text = com.example.domain.assistant.VerifiedProductText.describe(p)
+        assertTrue(text.contains("Coca-Cola") && text.contains("330 ml") && text.contains("openfoodfacts.org"))
+        assertFalse(text.contains("Origin") || text.contains("Category"))
+        val nf = com.example.domain.assistant.VerifiedProductText.unavailable(com.example.domain.assistant.OnlineLookupResult.NotFound("123"), "123")!!
+        assertTrue(nf.contains("nahi mila"))
+        assertEquals(null, com.example.domain.assistant.VerifiedProductText.unavailable(com.example.domain.assistant.OnlineLookupResult.Found(p), "x"))
+    }
 }
