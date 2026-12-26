@@ -378,7 +378,8 @@ fun QrSwiftApp(
             sync = container.sharedLearningSync,
             isSignedIn = {
                 runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser != null }.getOrDefault(false)
-            }
+            },
+            platforms = container.platformMarks
         )
     )
     val historyViewModel: HistoryViewModel = viewModel(

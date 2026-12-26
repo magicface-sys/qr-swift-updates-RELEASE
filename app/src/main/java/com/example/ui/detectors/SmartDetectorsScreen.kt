@@ -65,11 +65,13 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.sku.BinAssignmentEntity
 import com.example.data.sku.BinItemKind
+import com.example.data.sku.PlatformMarkEntity
+import com.example.data.sku.Platforms
 import com.example.data.sku.SkuCategory
 import com.example.data.sku.SkuItemView
 import com.example.data.sku.SkuLookupRepository
 import com.example.data.sku.SkuLookupResult
-import com.example.domain.sku.DetectorMode
+import com.example.domain.sku.BinLocations
 import com.example.ui.components.AndroidIntentHelper
 import com.example.ui.components.Premium3DButton
 import com.example.ui.components.Premium3DButtonStyle
@@ -148,7 +150,7 @@ fun SmartDetectorsScreen(
                 Column(Modifier.weight(1f)) {
                     Text("Smart Detectors", style = MaterialTheme.typography.headlineSmall, color = colors.textPrimary)
                     Text(
-                        "SKU, EAN, product name and bin lookup. Works offline.",
+                        "One screen for container, bin and SKU. It works out what you gave it.",
                         style = MaterialTheme.typography.bodySmall, color = colors.textSecondary
                     )
                 }
@@ -156,26 +158,13 @@ fun SmartDetectorsScreen(
         }
 
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                DetectorMode.entries.forEach { mode ->
-                    FilterChip(
-                        selected = state.mode == mode,
-                        onClick = { viewModel.setMode(mode) },
-                        label = { Text(mode.label, maxLines = 1) },
-                        modifier = Modifier.weight(1f).testTag("detector_mode_${mode.name.lowercase()}")
-                    )
-                }
-            }
-        }
-
-        item {
             Premium3DCard(cornerRadius = 20.dp, contentPadding = PaddingValues(16.dp)) {
-                Text(modeHint(state.mode), style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
+                Text(AUTO_HINT, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
                     value = state.query,
                     onValueChange = viewModel::onQueryChange,
-                    label = { Text(queryLabel(state.mode)) },
+                    label = { Text(AUTO_LABEL) },
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = QrSwiftMono),
                     colors = swiftTextFieldColors(),
@@ -326,10 +315,17 @@ fun SmartDetectorsScreen(
         }
     }
 
+    if (state.askCompany) {
+        CompanyDialog(onSubmit = viewModel::submitCompany, onCancel = viewModel::cancelCompany)
+    }
+
     state.selected?.let { item ->
         ItemSheet(
             item = item,
             activeBin = state.activeBin,
+            platformMark = state.platformMark,
+            onLoadPlatform = viewModel::loadPlatform,
+            onChoosePlatform = viewModel::choosePlatform,
             onDismiss = viewModel::dismissSelected,
             onPutInBin = viewModel::putSelectedInBin,
             onEdit = viewModel::editSelected,
@@ -403,20 +399,10 @@ private fun PrivacyCard(
     }
 }
 
-private fun modeHint(mode: DetectorMode) = when (mode) {
-    DetectorMode.FRUIT_VEG ->
-        "Fresh produce. Enter an 8 digit SKU such as 10000047, or a name such as tomato 500 g. Shows weight and stacking group."
-    DetectorMode.FMCG ->
-        "Packaged goods. Enter or scan an EAN/UPC barcode, or a product or brand name. Unknown barcodes are looked up online."
-    DetectorMode.BIN ->
-        "Warehouse bins. Enter a bin such as Z-16-A-15 to see what is in it, then look up items and save them there."
-}
-
-private fun queryLabel(mode: DetectorMode) = when (mode) {
-    DetectorMode.FRUIT_VEG -> "SKU or product name"
-    DetectorMode.FMCG -> "EAN / barcode or product name"
-    DetectorMode.BIN -> "Bin code, SKU or EAN"
-}
+private const val AUTO_HINT =
+    "Scan, photograph or type anything: a container ID, a bin such as F-01-A-1, a SKU, a barcode or a product name. " +
+        "The app detects which one it is."
+private const val AUTO_LABEL = "Container, bin, SKU, EAN or name"
 
 @Composable
 private fun ResultSection(
@@ -515,6 +501,9 @@ private fun BinRow(bin: String, a: BinAssignmentEntity, onRemove: (String, Strin
 private fun ItemSheet(
     item: SkuItemView,
     activeBin: String?,
+    platformMark: PlatformMarkEntity?,
+    onLoadPlatform: (String) -> Unit,
+    onChoosePlatform: (String) -> Unit,
     onDismiss: () -> Unit,
     onPutInBin: (String) -> Unit,
     onEdit: () -> Unit,
@@ -524,6 +513,7 @@ private fun ItemSheet(
 ) {
     val colors = QrSwiftTokens.colors
     var binText by remember(item.key) { mutableStateOf(activeBin.orEmpty()) }
+    LaunchedEffect(item.key) { onLoadPlatform(item.key) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -535,6 +525,23 @@ private fun ItemSheet(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(item.name, style = MaterialTheme.typography.titleLarge, color = colors.textPrimary)
+            Text("Sold on", style = MaterialTheme.typography.labelMedium, color = colors.textSecondary)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("detector_platforms")) {
+                Platforms.all.forEach { p ->
+                    FilterChip(
+                        selected = platformMark?.platform == p,
+                        onClick = { onChoosePlatform(p) },
+                        label = {
+                            Text(
+                                if (p == Platforms.OTHER && platformMark?.platform == p && platformMark.company != null)
+                                    "Other: ${platformMark.company}" else Platforms.label(p),
+                                maxLines = 1
+                            )
+                        },
+                        modifier = Modifier.testTag("detector_platform_${p.lowercase()}")
+                    )
+                }
+            }
             DetailLine("${item.keyKind}", item.key, mono = true)
             DetailLine("Brand", item.brand)
             DetailLine("Weight / pack", item.packSize)
@@ -563,7 +570,15 @@ private fun ItemSheet(
             OutlinedTextField(
                 value = binText,
                 onValueChange = { binText = it.uppercase().take(16) },
-                label = { Text("Bin location (e.g. Z-16-A-15)") },
+                label = { Text("Bin location (e.g. F-01-A-1)") },
+                supportingText = {
+                    val ok = BinLocations.normalize(binText)
+                    when {
+                        binText.isBlank() -> Text("Format: aisle letter, 2-digit aisle, level, position 1-3")
+                        ok != null -> Text("Valid bin: $ok")
+                        else -> Text("This bin does not exist in the warehouse map")
+                    }
+                },
                 singleLine = true,
                 colors = swiftTextFieldColors(),
                 modifier = Modifier.fillMaxWidth().testTag("detector_bin_input")
@@ -659,5 +674,30 @@ private fun EditorDialog(
         },
         confirmButton = { TextButton(onClick = onSave, modifier = Modifier.testTag("editor_save")) { Text("Save") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+@Composable
+private fun CompanyDialog(onSubmit: (String) -> Unit, onCancel: () -> Unit) {
+    var text by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text("Which company?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Type the company or platform this product is sold on.")
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it.take(Platforms.COMPANY_MAX) },
+                    label = { Text("Company name") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("detector_company_input")
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSubmit(text) }, enabled = text.trim().length >= Platforms.COMPANY_MIN) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onCancel) { Text("Cancel") } }
     )
 }

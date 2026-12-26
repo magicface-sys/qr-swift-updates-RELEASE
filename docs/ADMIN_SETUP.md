@@ -137,3 +137,11 @@ A static page in `admin-web/` for a browser. It reads what users **opted in** to
 **Tabs:** Overview (users, activity, not-found rate, errors, versions, devices, per-day chart), Users (searchable, CSV export, click a user for their logs), Logs (filters, CSV export), Learning queue (approve or reject grouped suggestions, revoke approved links). Approvals are written to `adminAudit`.
 
 **Limits to know:** the dashboard loads the newest 1000 profiles and 2000 log lines and computes the charts in the browser. Revoking a link stops new downloads; phones that already have it keep it. Log lines are not deleted automatically; delete old ones in the console or ask for a retention job.
+
+### M.2 Platforms tab (Flipkart / BigBasket / Zepto / Blinkit / Other)
+
+On every product the person can mark where it is sold. For "Other" the app asks for the company name. The choice is
+kept on the phone; it is sent to the `platformReports` collection (one document per user and product) only when the
+person has switched on "contribute" in the privacy card. The Platforms tab shows counts, the company names typed
+under "Other" (grouped ignoring case) and a CSV export. Redeploy the rules (`firebase deploy --only firestore:rules`)
+for this collection. Turning sharing off or deleting the account removes the person's `platformReports`.

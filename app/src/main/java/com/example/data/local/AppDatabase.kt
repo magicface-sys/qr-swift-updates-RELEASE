@@ -27,9 +27,10 @@ import com.example.data.sku.SkuItemEntity
         ProductScanHistoryEntity::class,
         SkuItemEntity::class,
         BinAssignmentEntity::class,
-        LearnedQueryEntity::class
+        LearnedQueryEntity::class,
+        com.example.data.sku.PlatformMarkEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -38,6 +39,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun notificationDao(): NotificationDao
     abstract fun productDao(): ProductDao
     abstract fun skuDao(): SkuDao
+    abstract fun platformMarkDao(): com.example.data.sku.PlatformMarkDao
 
     companion object {
         @Volatile
@@ -174,6 +176,15 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `platform_marks` (`itemKey` TEXT NOT NULL, `platform` TEXT NOT NULL, " +
+                        "`company` TEXT, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`itemKey`))"
+                )
+            }
+        }
+
         val MIGRATION_5_6 = object : Migration(5, 6) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
@@ -250,7 +261,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "qr_swift_local.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                     .build()
                     .also { INSTANCE = it }
             }

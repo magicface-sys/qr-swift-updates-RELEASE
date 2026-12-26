@@ -14,9 +14,14 @@ import com.example.data.sku.ConsentState
 import com.example.data.sku.SharedLearningSync
 import com.example.data.sku.SkuCategory
 import com.example.data.sku.SkuItemView
+import com.example.data.sku.PlatformMarkEntity
+import com.example.data.sku.PlatformMarkRepository
+import com.example.data.sku.Platforms
 import com.example.data.sku.SkuLookupRepository
 import com.example.data.sku.SkuLookupResult
 import com.example.domain.product.MlKitProductAnalyzer
+import com.example.domain.container.ContainerIdParser
+import com.example.domain.sku.BinLocations
 import com.example.domain.sku.DetectorMode
 import com.example.domain.sku.ExtractedCandidates
 import com.example.domain.sku.OcrCandidateExtractor
@@ -59,7 +64,10 @@ data class DetectorsUiState(
     /** The two opt-in switches. [signedIn] is needed to turn either on. */
     val insightsOn: Boolean = false,
     val contributeOn: Boolean = false,
-    val signedIn: Boolean = false
+    val signedIn: Boolean = false,
+    /** The platform chosen for the open product, and whether the company question is showing. */
+    val platformMark: PlatformMarkEntity? = null,
+    val askCompany: Boolean = false
 )
 
 class SmartDetectorsViewModel(
@@ -69,7 +77,8 @@ class SmartDetectorsViewModel(
     private val reporter: InsightReporter,
     private val consent: ConsentState,
     private val sync: SharedLearningSync,
-    private val isSignedIn: () -> Boolean
+    private val isSignedIn: () -> Boolean,
+    private val platforms: PlatformMarkRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(DetectorsUiState(signedIn = isSignedIn()))
@@ -146,6 +155,13 @@ class SmartDetectorsViewModel(
         is SkuLookupResult.Unavailable -> "unavailable"
     }
 
+    /** Which of the three kinds a result was, for the usage log (the screen itself no longer asks). */
+    private fun modeOf(result: SkuLookupResult?): DetectorMode = when {
+        result is SkuLookupResult.BinContents -> DetectorMode.BIN
+        result is SkuLookupResult.Found && result.item.category == SkuCategory.FMCG -> DetectorMode.FMCG
+        else -> DetectorMode.FRUIT_VEG
+    }
+
     private fun report(type: String, mode: DetectorMode, outcome: String, source: String) =
         reporter.log(InsightEvent(type = type, mode = mode.name, outcome = outcome, source = source))
 
@@ -177,7 +193,6 @@ class SmartDetectorsViewModel(
     /** A photo, a screenshot or a camera picture. Everything is read on the phone. */
     fun analyzeImage(context: Context, uri: Uri) {
         job?.cancel()
-        val mode = _state.value.mode
         job = viewModelScope.launch {
             _state.update { it.copy(isBusy = true, busyLabel = "Reading the image...", result = null, selected = null) }
             try {
@@ -195,7 +210,18 @@ class SmartDetectorsViewModel(
                     text = extraction.combinedOcrText,
                     scannedBarcodes = extraction.barcodes.filter { it.isProductCode }.map { it.rawValue }
                 )
-                val route = OcrCandidateExtractor.route(mode, found)
+                if (found.containerIds.isNotEmpty()) {
+                    _state.update {
+                        it.copy(
+                            isBusy = false, busyLabel = null, detected = found, result = null, selected = null,
+                            routeReason = "Container ID(s) detected",
+                            activeBin = found.binCodes.firstOrNull() ?: it.activeBin
+                        )
+                    }
+                    report(InsightType.PHOTO_SCAN, DetectorMode.BIN, "containers", "photo")
+                    return@launch
+                }
+                val route = OcrCandidateExtractor.routeAuto(found)
                 if (route == null) {
                     _state.update {
                         it.copy(
@@ -211,13 +237,13 @@ class SmartDetectorsViewModel(
                         busyLabel = "Looking up ${route.query}..."
                     )
                 }
-                val result = repository.lookup(route.query, mode)
+                val result = repository.lookup(route.query, null)
                 applyResult(result, route.query)
-                report(InsightType.PHOTO_SCAN, mode, outcomeOf(result), "photo")
+                report(InsightType.PHOTO_SCAN, modeOf(result), outcomeOf(result), "photo")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                report(InsightType.ERROR, mode, "error", "photo")
+                report(InsightType.ERROR, DetectorMode.FRUIT_VEG, "error", "photo")
                 _state.update { it.copy(isBusy = false, busyLabel = null, message = "Could not read this image.") }
             }
         }
@@ -225,7 +251,18 @@ class SmartDetectorsViewModel(
 
     private fun runLookup(raw: String, clearDetected: Boolean, source: String) {
         job?.cancel()
-        val mode = _state.value.mode
+        val containers = if (BinLocations.looksLikeBin(raw) || raw.all { it.isDigit() || it == ' ' }) emptyList()
+        else ContainerIdParser.parse(raw).ids
+        if (containers.isNotEmpty()) {
+            _state.update {
+                it.copy(
+                    isBusy = false, busyLabel = null, result = null, selected = null,
+                    detected = OcrCandidateExtractor.extract(raw), routeReason = "Container ID(s) detected"
+                )
+            }
+            report(if (source == "share") InsightType.SHARE_IN else InsightType.LOOKUP, DetectorMode.BIN, "containers", source)
+            return
+        }
         job = viewModelScope.launch {
             _state.update {
                 it.copy(
@@ -235,13 +272,13 @@ class SmartDetectorsViewModel(
                 )
             }
             try {
-                val result = repository.lookup(raw, mode)
+                val result = repository.lookup(raw, null)
                 applyResult(result, raw)
-                report(if (source == "share") InsightType.SHARE_IN else InsightType.LOOKUP, mode, outcomeOf(result), source)
+                report(if (source == "share") InsightType.SHARE_IN else InsightType.LOOKUP, modeOf(result), outcomeOf(result), source)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                report(InsightType.ERROR, mode, "error", source)
+                report(InsightType.ERROR, DetectorMode.FRUIT_VEG, "error", source)
                 _state.update { it.copy(isBusy = false, busyLabel = null, message = "Lookup failed. Please try again.") }
             }
         }
@@ -269,7 +306,45 @@ class SmartDetectorsViewModel(
         val q = _state.value.query
         viewModelScope.launch { repository.learn(q, item) }
     }
-    fun dismissSelected() = _state.update { it.copy(selected = null) }
+    fun dismissSelected() = _state.update { it.copy(selected = null, platformMark = null, askCompany = false) }
+
+    // ---- selling platform (Flipkart, BigBasket, Zepto, Blinkit, Other) ----
+
+    fun loadPlatform(itemKey: String) {
+        viewModelScope.launch {
+            val mark = platforms.get(itemKey)
+            _state.update { if (it.selected?.key == itemKey) it.copy(platformMark = mark, askCompany = false) else it }
+        }
+    }
+
+    /** "Other" asks for the company first; the other four save straight away. */
+    fun choosePlatform(platform: String) {
+        val item = _state.value.selected ?: return
+        if (platform == Platforms.OTHER) {
+            _state.update { it.copy(askCompany = true) }
+            return
+        }
+        savePlatform(item, platform, null)
+    }
+
+    fun submitCompany(company: String) {
+        val item = _state.value.selected ?: return
+        savePlatform(item, Platforms.OTHER, company)
+    }
+
+    fun cancelCompany() = _state.update { it.copy(askCompany = false) }
+
+    private fun savePlatform(item: SkuItemView, platform: String, company: String?) {
+        viewModelScope.launch {
+            val error = platforms.choose(item.key, item.name, platform, company)
+            if (error != null) {
+                _state.update { it.copy(message = error) }
+                return@launch
+            }
+            val mark = platforms.get(item.key)
+            _state.update { it.copy(platformMark = mark, askCompany = false, message = "Saved: ${Platforms.label(platform)}.") }
+        }
+    }
     fun clearActiveBin() = _state.update { it.copy(activeBin = null) }
     fun consumeMessage() = _state.update { it.copy(message = null) }
 
@@ -277,9 +352,9 @@ class SmartDetectorsViewModel(
 
     fun putSelectedInBin(binCode: String) {
         val item = _state.value.selected ?: return
-        val code = binCode.trim().uppercase().replace(Regex("\\s*-\\s*"), "-")
-        if (!SkuLookupRepository.BIN_CODE.matches(code)) {
-            _state.update { it.copy(message = "Bin codes look like Z-16-A-15.") }
+        val code = BinLocations.normalize(binCode)
+        if (code == null) {
+            _state.update { it.copy(message = "That bin does not exist. Bins look like F-01-A-1.") }
             return
         }
         viewModelScope.launch {
@@ -292,10 +367,11 @@ class SmartDetectorsViewModel(
 
     fun putContainersInBin(binCode: String, containerIds: List<String>) {
         if (containerIds.isEmpty()) return
+        val code = BinLocations.normalize(binCode) ?: return
         viewModelScope.launch {
-            containerIds.forEach { repository.assignToBin(binCode, BinItemKind.CONTAINER, it, null) }
-            _state.update { it.copy(activeBin = binCode, message = "${containerIds.size} containers saved to bin $binCode.") }
-            refreshBinIfShown(binCode)
+            containerIds.forEach { repository.assignToBin(code, BinItemKind.CONTAINER, it, null) }
+            _state.update { it.copy(activeBin = code, message = "${containerIds.size} containers saved to bin $code.") }
+            refreshBinIfShown(code)
         }
     }
 
@@ -316,13 +392,12 @@ class SmartDetectorsViewModel(
     fun openEditor(prefillQuery: String? = null) {
         val q = prefillQuery?.trim().orEmpty()
         val digits = q.all { it.isDigit() } && q.length >= 4
-        val mode = _state.value.mode
         _state.update {
             it.copy(
                 editor = ItemEditorState(
                     sku = if (digits) q else "",
                     name = if (digits) "" else q,
-                    category = if (mode == DetectorMode.FMCG) SkuCategory.FMCG else SkuCategory.FRUIT_VEG
+                    category = if (digits && q.length != 8) SkuCategory.FMCG else SkuCategory.FRUIT_VEG
                 )
             )
         }
@@ -375,11 +450,12 @@ class SmartDetectorsViewModel(
         private val reporter: InsightReporter,
         private val consent: ConsentState,
         private val sync: SharedLearningSync,
-        private val isSignedIn: () -> Boolean
+        private val isSignedIn: () -> Boolean,
+        private val platforms: PlatformMarkRepository
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            SmartDetectorsViewModel(repository, analyzer, preferences, reporter, consent, sync, isSignedIn) as T
+            SmartDetectorsViewModel(repository, analyzer, preferences, reporter, consent, sync, isSignedIn, platforms) as T
     }
 
     private companion object {

@@ -121,3 +121,29 @@ export function toCsv(rows, columns) {
   const body = rows.map((r) => columns.map((c) => csvCell(c.get(r))).join(","));
   return [head, ...body].join("\n");
 }
+
+const PLATFORM_LABELS = { FLIPKART: "Flipkart", BIGBASKET: "BigBasket", ZEPTO: "Zepto", BLINKIT: "Blinkit", OTHER: "Other" };
+
+/**
+ * Platform choices from opted-in users: counts per platform, and the company names typed under "Other"
+ * (grouped ignoring case and extra spaces, so "acme foods" and "Acme  Foods" are one company).
+ */
+export function summarizePlatforms(reports) {
+  const byPlatform = countBy(reports, (r) => PLATFORM_LABELS[r.platform] || "Unknown", 10);
+  const companies = new Map();
+  for (const r of reports) {
+    if (r.platform !== "OTHER" || !r.company) continue;
+    const name = String(r.company).trim().replace(/\s+/g, " ");
+    const k = name.toLowerCase();
+    const g = companies.get(k) || { name, count: 0, users: new Set() };
+    g.count += 1;
+    g.users.add(r.uid);
+    companies.set(k, g);
+  }
+  const otherCompanies = [...companies.values()]
+    .map((g) => ({ name: g.name, count: g.count, userCount: g.users.size }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  return { total: reports.length, byPlatform, otherCompanies };
+}
+
+export const platformLabel = (p) => PLATFORM_LABELS[p] || "Unknown";

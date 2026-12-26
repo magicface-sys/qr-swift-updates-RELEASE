@@ -6,6 +6,7 @@ import com.example.data.product.ProductDao
 import com.example.data.product.ProductLookupOutcome
 import com.example.domain.product.barcode.BarcodeCheck
 import com.example.domain.product.barcode.BarcodeValidator
+import com.example.domain.sku.BinLocations
 import com.example.domain.sku.DetectorMode
 import com.example.domain.sku.MatchKind
 import com.example.domain.sku.SkuNameParser
@@ -127,8 +128,9 @@ class SkuLookupRepository(
         if (query.isEmpty()) return SkuLookupResult.Invalid("Type or scan a SKU, EAN, product name or bin code.")
         if (query.length > MAX_QUERY) return SkuLookupResult.Invalid("That is too long to search for.")
 
-        BIN_CODE.matchEntire(query.uppercase().replace(Regex("\\s*-\\s*"), "-"))?.let { m ->
-            return lookupBin(m.value)
+        BinLocations.normalize(query)?.let { return lookupBin(it) }
+        if (BinLocations.looksLikeBin(query)) {
+            return SkuLookupResult.Invalid("${query.uppercase()} is not a bin in this warehouse. ${BinLocations.describe()}")
         }
 
         val compact = BarcodeValidator.clean(query)
@@ -157,7 +159,7 @@ class SkuLookupRepository(
             }
         }
         // Not a known SKU and not a valid barcode: most likely a SKU that is missing from the catalogue or a misread.
-        val hint = if (mode == DetectorMode.FMCG) {
+        val hint = if (mode == DetectorMode.FMCG || (mode == null && code.length != 8)) {
             "Not a valid barcode (check digit fails) and not in the catalogue. Re-scan, or add it yourself."
         } else {
             "No SKU $code in the catalogue. Check the digits, or add it yourself."
@@ -206,8 +208,7 @@ class SkuLookupRepository(
         SkuLookupResult.BinContents(binCode, store.itemsInBin(binCode))
 
     suspend fun assignToBin(binCode: String, kind: String, key: String, label: String?) {
-        val code = binCode.trim().uppercase()
-        if (!BIN_CODE.matches(code)) return
+        val code = BinLocations.normalize(binCode) ?: return
         store.assignBin(BinAssignmentEntity(binCode = code, itemKind = kind, itemKey = key, label = label, assignedAt = now()))
     }
 
@@ -319,8 +320,6 @@ class SkuLookupRepository(
         private const val FULL_SCAN_LIMIT = 5000
         private const val EAN_NAME_LIMIT = 20
 
-        /** Warehouse bin address such as Z-16-A-15 or I-01-A-1. */
-        val BIN_CODE = Regex("^[A-Z]-[0-9]{1,3}-[A-Z]-[0-9]{1,3}$")
 
         /**
          * A normal web search the user opens themselves ("View in browser"). Nothing is scraped from it.

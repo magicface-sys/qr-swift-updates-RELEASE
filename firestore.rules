@@ -128,6 +128,19 @@ service cloud.firestore {
              data.createdAt is timestamp && data.createdAt == request.time;
     }
 
+    function isValidPlatformReport(data) {
+      return data.keys().hasOnly(['uid', 'itemKey', 'itemName', 'platform', 'company', 'updatedAt']) &&
+             data.keys().hasAll(['uid', 'itemKey', 'itemName', 'platform', 'updatedAt']) &&
+             data.uid == request.auth.uid &&
+             data.itemKey is string && data.itemKey.size() >= 1 && data.itemKey.size() <= 40 &&
+             data.itemName is string && data.itemName.size() >= 1 && data.itemName.size() <= 120 &&
+             data.platform in ['FLIPKART', 'BIGBASKET', 'ZEPTO', 'BLINKIT', 'OTHER'] &&
+             ((data.platform == 'OTHER' && 'company' in data && data.company is string &&
+               data.company.size() >= 2 && data.company.size() <= 60) ||
+              (data.platform != 'OTHER' && !('company' in data))) &&
+             data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
     function isValidApprovedMapping(data) {
       return data.keys().hasOnly(['queryKey', 'itemKey', 'itemKind', 'itemName', 'packSize', 'brand', 'ean', 'approvedAt', 'approvedBy']) &&
              data.keys().hasAll(['queryKey', 'itemKey', 'itemKind', 'itemName', 'approvedAt', 'approvedBy']) &&
@@ -317,6 +330,17 @@ service cloud.firestore {
                         isValidId(subId) && isValidMappingSubmission(incoming())) ||
                        (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status']) &&
                         incoming().status in ['approved', 'rejected']);
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+    }
+
+    // Which platform a product is sold on, from opted-in users. For "Other" the typed company name is included.
+    // One document per user and product; the owner may change it. Admin reads; owner or admin may delete.
+    match /platformReports/{reportId} {
+      allow get, list: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(reportId) && reportId.matches('^' + request.auth.uid + '_.*') &&
+                       isValidPlatformReport(incoming());
+      allow update: if isSignedIn() && resource.data.uid == request.auth.uid && isValidId(reportId) &&
+                       isValidPlatformReport(incoming());
       allow delete: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
     }
 

@@ -105,6 +105,16 @@ class SkuDatabaseTest {
         tables.forEach { assertEquals("Schema of $it", expected.getValue(it), schemaOf(sql, it)) }
     }
 
+    @Test
+    fun migration6To7CreatesTheSameSchemaAsRoom() {
+        val sql = db.openHelper.writableDatabase
+        val expected = schemaOf(sql, "platform_marks")
+        assertTrue(expected.isNotEmpty())
+        sql.execSQL("DROP TABLE `platform_marks`")
+        AppDatabase.MIGRATION_6_7.migrate(sql)
+        assertEquals(expected, schemaOf(sql, "platform_marks"))
+    }
+
     private fun schemaOf(sql: SupportSQLiteDatabase, table: String): List<String> {
         val out = mutableListOf<String>()
         sql.query("PRAGMA table_info(`$table`)").use { c ->

@@ -120,7 +120,7 @@ class FirestoreInsightSink(
 
         /** Removes everything this app stored about [uid] for the admin dashboard. Safe to call twice. */
         suspend fun purgeFor(db: FirebaseFirestore, uid: String) {
-            for (collection in listOf(EVENTS, SUBMISSIONS)) {
+            for (collection in listOf(EVENTS, SUBMISSIONS, "platformReports")) {
                 var pages = 0
                 while (pages < MAX_PAGES) {
                     val snap = db.collection(collection).whereEqualTo("uid", uid).limit(PAGE).get().await()
