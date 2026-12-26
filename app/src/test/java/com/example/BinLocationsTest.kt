@@ -162,3 +162,15 @@ class PlatformMarksTest {
         assertEquals("FLIPKART", dao.rows["2"]?.platform)
     }
 }
+
+class DetectorTilesTest {
+    @Test
+    fun orderIsNormalisedAndMoved() {
+        assertEquals(listOf("SKU", "BIN", "CONTAINER"), com.example.domain.sku.DetectorTiles.normalize("sku, BIN,x,SKU"))
+        assertEquals(com.example.domain.sku.DetectorTiles.default, com.example.domain.sku.DetectorTiles.normalize(null))
+        val moved = com.example.domain.sku.DetectorTiles.move(listOf("CONTAINER", "SKU", "BIN"), 0, 2)
+        assertEquals(listOf("SKU", "BIN", "CONTAINER"), moved)
+        assertEquals(moved, com.example.domain.sku.DetectorTiles.move(moved, 5, 0))
+        assertEquals("SKU,BIN,CONTAINER", com.example.domain.sku.DetectorTiles.serialize(moved))
+    }
+}

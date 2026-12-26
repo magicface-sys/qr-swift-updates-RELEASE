@@ -44,6 +44,7 @@ class UserPreferencesRepository(private val context: Context) {
         val INSTALLATION_DEVICE_ID = stringPreferencesKey("installation_device_id")
         val INSIGHTS_SHARING_ENABLED = booleanPreferencesKey("insights_sharing_enabled")
         val LEARNING_CONTRIBUTE_ENABLED = booleanPreferencesKey("learning_contribute_enabled")
+        val DETECTOR_TILE_ORDER = stringPreferencesKey("detector_tile_order")
         val LEARNING_LAST_PULL_MS = longPreferencesKey("learning_last_pull_ms")
         val OPTIONAL_DIAGNOSTICS_ENABLED = booleanPreferencesKey("optional_diagnostics_enabled")
         val SECURITY_MONITORING_ENABLED = booleanPreferencesKey("security_monitoring_enabled")
@@ -105,6 +106,13 @@ class UserPreferencesRepository(private val context: Context) {
     /** Opt-in: offer "this text meant that product" links (text only) to the admin review queue. Off by default. */
     val learningContributeEnabled: Flow<Boolean> = context.qrSwiftDataStore.data.map { prefs ->
         prefs[Keys.LEARNING_CONTRIBUTE_ENABLED] ?: false
+    }
+
+    val detectorTileOrder: kotlinx.coroutines.flow.Flow<String> =
+        context.qrSwiftDataStore.data.map { it[Keys.DETECTOR_TILE_ORDER].orEmpty() }
+
+    suspend fun setDetectorTileOrder(value: String) {
+        context.qrSwiftDataStore.edit { it[Keys.DETECTOR_TILE_ORDER] = value }
     }
 
     suspend fun learningLastPullMs(): Long =

@@ -72,6 +72,7 @@ import com.example.data.sku.SkuItemView
 import com.example.data.sku.SkuLookupRepository
 import com.example.data.sku.SkuLookupResult
 import com.example.domain.sku.BinLocations
+import com.example.domain.sku.DetectorTiles
 import com.example.ui.components.AndroidIntentHelper
 import com.example.ui.components.Premium3DButton
 import com.example.ui.components.Premium3DButtonStyle
@@ -210,6 +211,21 @@ fun SmartDetectorsScreen(
                     Text(state.busyLabel ?: "Working...", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
                 }
             }
+        }
+
+        item {
+            val d = state.detected
+            DetectorTileRow(
+                order = state.tileOrder,
+                counts = mapOf(
+                    DetectorTiles.CONTAINER to (d?.containerIds?.size ?: 0),
+                    DetectorTiles.SKU to ((d?.numericCodes?.size ?: 0) + (d?.nameLines?.size ?: 0)),
+                    DetectorTiles.BIN to (d?.binCodes?.size ?: 0)
+                ),
+                onTap = { tile -> viewModel.onTileTapped(tile)?.let(onCreateQr) },
+                onMove = viewModel::moveTile,
+                onDragEnd = viewModel::saveTileOrder
+            )
         }
 
         state.activeBin?.let { bin ->
