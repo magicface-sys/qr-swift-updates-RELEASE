@@ -263,11 +263,13 @@ class SmartDetectorsLogicTest {
     @Test
     fun binsHoldSkusAndContainersAndRejectBadCodes() = runBlocking {
         val (repo) = seededRepo()
-        repo.assignToBin("z-16-a-15", BinItemKind.SKU, "10000047", "fresho! Beetroot 300 g")
+        repo.assignToBin("y-16-a-3", BinItemKind.SKU, "10000047", "fresho! Beetroot 300 g")
         repo.assignToBin("Y-16-A-3", BinItemKind.SKU, "10000047", null) // duplicate ignored
         repo.assignToBin("Y-16-A-3", BinItemKind.CONTAINER, "GP25-GU-BC-E4758", null)
         repo.assignToBin("nonsense", BinItemKind.SKU, "10000068", null)
-        val bin = repo.lookup(" z - 16 - a - 15 ") as SkuLookupResult.BinContents
+        repo.assignToBin("Z-16-A-15", BinItemKind.SKU, "10000068", null) // no such aisle
+        assertTrue(repo.lookup("Z-16-A-15") is SkuLookupResult.Invalid)
+        val bin = repo.lookup(" y - 16 - a - 3 ") as SkuLookupResult.BinContents
         assertEquals("Y-16-A-3", bin.binCode)
         assertEquals(2, bin.items.size)
         assertEquals(listOf("Y-16-A-3"), (repo.lookup("10000047") as SkuLookupResult.Found).item.bins)
