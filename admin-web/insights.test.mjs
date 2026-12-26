@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
-import { summarize, countBy, filterEvents, filterProfiles, groupSubmissions, mappingDocId, csvCell, toCsv, dayKey, DAY_MS }
+import { summarizePlatforms, summarize, countBy, filterEvents, filterProfiles, groupSubmissions, mappingDocId, csvCell, toCsv, dayKey, DAY_MS }
   from "./insights.js";
 
 const NOW = Date.UTC(2026, 11, 24, 12, 0, 0);
@@ -85,4 +85,16 @@ test("CSV export quotes cells and defuses formulas", () => {
   assert.equal(csvCell("+91"), `"'+91"`);
   assert.equal(csvCell(null), '""');
   assert.equal(toCsv([{ n: "a,b" }], [{ label: "Name", get: (r) => r.n }]), '"Name"\n"a,b"');
+});
+
+test("platform summary counts platforms and groups Other companies ignoring case and spaces", () => {
+  const r = (uid, platform, company) => ({ uid, platform, company });
+  const s = summarizePlatforms([
+    r("a", "ZEPTO"), r("b", "ZEPTO"), r("a", "BLINKIT"),
+    r("a", "OTHER", "Acme Foods"), r("b", "OTHER", "acme   foods"), r("c", "OTHER", "Zed Corp"), r("c", "OTHER"),
+  ]);
+  assert.equal(s.total, 7);
+  assert.deepEqual(s.byPlatform.slice(0, 2), [{ key: "Other", count: 4 }, { key: "Zepto", count: 2 }]);
+  assert.equal(s.otherCompanies.length, 2);
+  assert.deepEqual(s.otherCompanies[0], { name: "Acme Foods", count: 2, userCount: 2 });
 });

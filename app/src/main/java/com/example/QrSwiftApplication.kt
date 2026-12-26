@@ -104,6 +104,11 @@ class QrSwiftContainer(
         sink = insightSink, consent = consentState, scope = containerScope,
         profileProvider = { InsightProfile.current(application) }
     )
+    val platformMarks: com.example.data.sku.PlatformMarkRepository = com.example.data.sku.PlatformMarkRepository(
+        dao = database.platformMarkDao(),
+        sink = com.example.data.sku.FirestorePlatformReportSink(application),
+        contributeConsent = { consentState.contribute }
+    )
     val sharedLearningSync: SharedLearningSync = SharedLearningSync(
         store = skuStore,
         gateway = FirestoreSharedLearningGateway(application),

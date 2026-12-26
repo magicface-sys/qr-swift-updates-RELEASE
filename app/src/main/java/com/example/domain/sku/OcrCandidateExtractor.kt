@@ -4,7 +4,7 @@ import com.example.domain.container.ContainerIdParser
 import com.example.domain.product.barcode.BarcodeCheck
 import com.example.domain.product.barcode.BarcodeValidator
 
-/** The three detectors in the Smart Detectors hub. */
+/** The three kinds of lookup in the hub. The screen detects the kind itself; this stays for insight logging. */
 enum class DetectorMode(val label: String) {
     FRUIT_VEG("F/V SKU"),
     FMCG("FMCG / CF SKU"),
@@ -17,7 +17,7 @@ data class NumericCode(val digits: String, val validGtin: Boolean, val canonical
 data class ExtractedCandidates(
     /** Digit runs of 6 to 14 digits, in reading order. 8 digit codes may be an internal SKU or an EAN-8. */
     val numericCodes: List<NumericCode>,
-    /** Warehouse bin or rack addresses such as Z-16-A-15. */
+    /** Warehouse bin or rack addresses such as F-01-A-1 (only bins that exist in the bin map). */
     val binCodes: List<String>,
     /** Container IDs found in the text. */
     val containerIds: List<String>,
@@ -47,7 +47,6 @@ object OcrCandidateExtractor {
     // Tokens made of digits plus look-alike letters (O for 0, I/l for 1, S for 5, B for 8) that OCR mixes up.
     private val digitLike = Regex("(?<![A-Za-z0-9])[0-9OoIlSB]{8,14}(?![A-Za-z0-9])")
 
-    private val binSpaced = Regex("(?<![A-Z0-9-])([A-Z])\\s?-\\s?([0-9]{1,3})\\s?-\\s?([A-Z])\\s?-\\s?([0-9]{1,3})(?![A-Z0-9-])")
     private val mrpRegex = Regex(
         "(?i)(?:\\bMRP\\b|\\bM\\.R\\.P\\.?|Rs\\.?|INR|\u20B9)\\s*[:.]?\\s*(?:incl[^0-9]{0,25})?([0-9]{1,6}(?:\\.[0-9]{1,2})?)"
     )
@@ -83,10 +82,7 @@ object OcrCandidateExtractor {
 
         // 2. Bin locations and container IDs.
         val upper = cleaned.uppercase()
-        val bins = LinkedHashSet<String>()
-        binSpaced.findAll(upper).forEach { m ->
-            bins += "${m.groupValues[1]}-${m.groupValues[2]}-${m.groupValues[3]}-${m.groupValues[4]}"
-        }
+        val bins = LinkedHashSet<String>(BinLocations.findIn(upper))
         val containers = ContainerIdParser.parse(cleaned).ids
 
         // 3. Commercial details.
@@ -141,6 +137,28 @@ object OcrCandidateExtractor {
                 ean != null -> RoutedQuery(ean.digits, "Barcode found in the image")
                 else -> null
             }
+        }
+    }
+
+    /**
+     * One screen for container, bin and SKU: decides from what was found. Container IDs are handled by the
+     * caller (they are not looked up), so this returns null for them. Otherwise bin, then barcode, then an
+     * 8-digit SKU, then a product name.
+     */
+    fun routeAuto(c: ExtractedCandidates): RoutedQuery? {
+        if (c.containerIds.isNotEmpty()) return null
+        c.binCodes.firstOrNull()?.let { return RoutedQuery(it, "Bin location found in the image") }
+        val ean = c.numericCodes.firstOrNull { it.validGtin && it.digits.length >= 12 }
+        val sku = c.numericCodes.firstOrNull { it.digits.length == 8 && !it.validGtin }
+        val anyValid = c.numericCodes.firstOrNull { it.validGtin }
+        val any8 = c.numericCodes.firstOrNull { it.digits.length == 8 }
+        return when {
+            ean != null -> RoutedQuery(ean.digits, "Barcode found in the image")
+            sku != null -> RoutedQuery(sku.digits, "SKU code found in the image")
+            anyValid != null -> RoutedQuery(anyValid.digits, "Barcode found in the image")
+            any8 != null -> RoutedQuery(any8.digits, "SKU code found in the image")
+            c.nameLines.isNotEmpty() -> RoutedQuery(c.nameLines.first(), "Product name found in the image")
+            else -> null
         }
     }
 

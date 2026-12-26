@@ -144,3 +144,27 @@ test("a signed-in user who is not in admins cannot act as admin even with a veri
   await okF(user(BOB).collection("insightProfiles").get());
   await okF(user(BOB).collection("approvedMappings").doc("x").set(approved({ approvedBy: BOB })));
 });
+
+const platformReport = (uid, extra = {}) => ({
+  uid, itemKey: "10000047", itemName: "fresho! Beetroot 300 g", platform: "ZEPTO", updatedAt: ts(), ...extra,
+});
+
+test("platformReports: owner writes own report, Other needs a company, others are denied", async () => {
+  await seedAdmin();
+  const col = user(ALICE).collection("platformReports");
+  await okS(col.doc(`${ALICE}_p1`).set(platformReport(ALICE)));
+  await okS(col.doc(`${ALICE}_p1`).set(platformReport(ALICE, { platform: "BLINKIT" })));
+  await okS(col.doc(`${ALICE}_p2`).set(platformReport(ALICE, { platform: "OTHER", company: "Acme Foods" })));
+  await okF(col.doc(`${ALICE}_p3`).set(platformReport(ALICE, { platform: "OTHER" })));
+  await okF(col.doc(`${ALICE}_p4`).set(platformReport(ALICE, { platform: "OTHER", company: "A" })));
+  await okF(col.doc(`${ALICE}_p5`).set(platformReport(ALICE, { company: "Acme Foods" })));
+  await okF(col.doc(`${ALICE}_p6`).set(platformReport(ALICE, { platform: "AMAZON" })));
+  await okF(col.doc(`${ALICE}_p7`).set(platformReport(ALICE, { email: "a@b.c" })));
+  await okF(col.doc(`${BOB}_p8`).set(platformReport(ALICE)));
+  await okF(user(BOB).collection("platformReports").doc(`${BOB}_p9`).set(platformReport(ALICE)));
+  await okF(user(BOB).collection("platformReports").doc(`${ALICE}_p1`).get());
+  await okS(admin().collection("platformReports").doc(`${ALICE}_p1`).get());
+  await okS(admin().collection("platformReports").get());
+  await okF(testEnv.unauthenticatedContext().firestore().collection("platformReports").get());
+  await okS(col.doc(`${ALICE}_p1`).delete());
+});

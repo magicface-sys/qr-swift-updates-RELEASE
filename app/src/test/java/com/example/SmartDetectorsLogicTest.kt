@@ -160,9 +160,9 @@ class SmartDetectorsLogicTest {
 
     @Test
     fun extractorFindsSkuBinMrpAndName() {
-        val c = OcrCandidateExtractor.extract("fresho! Beetroot 300 g\n10000047\nMRP Rs. 25.00\nZ - 16 - A - 15\nBatch No: AB123")
+        val c = OcrCandidateExtractor.extract("fresho! Beetroot 300 g\n10000047\nMRP Rs. 25.00\nY - 16 - A - 3\nBatch No: AB123")
         assertEquals(listOf("10000047"), c.numericCodes.map { it.digits })
-        assertEquals(listOf("Z-16-A-15"), c.binCodes)
+        assertEquals(listOf("Y-16-A-3"), c.binCodes)
         assertEquals("25.00", c.mrp)
         assertEquals("AB123", c.batch)
         assertEquals("fresho! Beetroot 300 g", c.nameLines.first())
@@ -179,10 +179,10 @@ class SmartDetectorsLogicTest {
 
     @Test
     fun routingDependsOnTheActiveDetector() {
-        val c = OcrCandidateExtractor.extract("Stabilo Boss Highlighter\n10000047\n$eanBrand\nZ-16-A-15")
+        val c = OcrCandidateExtractor.extract("Stabilo Boss Highlighter\n10000047\n$eanBrand\nY-16-A-3")
         assertEquals("10000047", OcrCandidateExtractor.route(DetectorMode.FRUIT_VEG, c)?.query)
         assertEquals(eanBrand, OcrCandidateExtractor.route(DetectorMode.FMCG, c)?.query)
-        assertEquals("Z-16-A-15", OcrCandidateExtractor.route(DetectorMode.BIN, c)?.query)
+        assertEquals("Y-16-A-3", OcrCandidateExtractor.route(DetectorMode.BIN, c)?.query)
         assertNull(OcrCandidateExtractor.route(DetectorMode.FMCG, OcrCandidateExtractor.extract("")))
     }
 
@@ -263,16 +263,18 @@ class SmartDetectorsLogicTest {
     @Test
     fun binsHoldSkusAndContainersAndRejectBadCodes() = runBlocking {
         val (repo) = seededRepo()
-        repo.assignToBin("z-16-a-15", BinItemKind.SKU, "10000047", "fresho! Beetroot 300 g")
-        repo.assignToBin("Z-16-A-15", BinItemKind.SKU, "10000047", null) // duplicate ignored
-        repo.assignToBin("Z-16-A-15", BinItemKind.CONTAINER, "GP25-GU-BC-E4758", null)
+        repo.assignToBin("y-16-a-3", BinItemKind.SKU, "10000047", "fresho! Beetroot 300 g")
+        repo.assignToBin("Y-16-A-3", BinItemKind.SKU, "10000047", null) // duplicate ignored
+        repo.assignToBin("Y-16-A-3", BinItemKind.CONTAINER, "GP25-GU-BC-E4758", null)
         repo.assignToBin("nonsense", BinItemKind.SKU, "10000068", null)
-        val bin = repo.lookup(" z - 16 - a - 15 ") as SkuLookupResult.BinContents
-        assertEquals("Z-16-A-15", bin.binCode)
+        repo.assignToBin("Z-16-A-15", BinItemKind.SKU, "10000068", null) // no such aisle
+        assertTrue(repo.lookup("Z-16-A-15") is SkuLookupResult.Invalid)
+        val bin = repo.lookup(" y - 16 - a - 3 ") as SkuLookupResult.BinContents
+        assertEquals("Y-16-A-3", bin.binCode)
         assertEquals(2, bin.items.size)
-        assertEquals(listOf("Z-16-A-15"), (repo.lookup("10000047") as SkuLookupResult.Found).item.bins)
-        repo.removeFromBin("Z-16-A-15", BinItemKind.CONTAINER, "GP25-GU-BC-E4758")
-        assertEquals(1, (repo.lookup("Z-16-A-15") as SkuLookupResult.BinContents).items.size)
+        assertEquals(listOf("Y-16-A-3"), (repo.lookup("10000047") as SkuLookupResult.Found).item.bins)
+        repo.removeFromBin("Y-16-A-3", BinItemKind.CONTAINER, "GP25-GU-BC-E4758")
+        assertEquals(1, (repo.lookup("Y-16-A-3") as SkuLookupResult.BinContents).items.size)
     }
 
     @Test

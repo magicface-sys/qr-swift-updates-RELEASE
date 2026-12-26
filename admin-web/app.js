@@ -8,7 +8,7 @@ import { summarize, filterEvents, filterProfiles, groupSubmissions, mappingDocId
   from "./insights.js";
 
 const $ = (id) => document.getElementById(id);
-const state = { user: null, profiles: [], events: [], submissions: [], approved: [], logUid: "" };
+const state = { user: null, profiles: [], events: [], submissions: [], approved: [], platforms: [], logUid: "" };
 const EVENT_LIMIT = 2000;
 const PROFILE_LIMIT = 1000;
 
@@ -68,18 +68,24 @@ onAuthStateChanged(auth, async (user) => {
 
 function showTab(name) {
   for (const b of document.querySelectorAll("#tabs button[data-tab]")) b.classList.toggle("active", b.dataset.tab === name);
-  for (const s of ["overview", "users", "logs", "learning"]) $(`tab-${s}`).hidden = s !== name;
+  for (const s of ["overview", "users", "logs", "learning", "platforms"]) $(`tab-${s}`).hidden = s !== name;
 }
 
 async function loadAll() {
   setStatus("Loading...");
   try {
-    const [p, e, s, a] = await Promise.all([
+    const [p, e, s, a, pl] = await Promise.all([
       getDocs(query(collection(db, "insightProfiles"), orderBy("lastSeen", "desc"), limit(PROFILE_LIMIT))),
       getDocs(query(collection(db, "insightEvents"), orderBy("ts", "desc"), limit(EVENT_LIMIT))),
       getDocs(query(collection(db, "mappingSubmissions"), where("status", "==", "pending"), limit(500))),
       getDocs(query(collection(db, "approvedMappings"), orderBy("approvedAt", "desc"), limit(300))),
+      getDocs(query(collection(db, "platformReports"), orderBy("updatedAt", "desc"), limit(2000))),
     ]);
+    state.platforms = pl.docs.map((d) => {
+      const x = d.data();
+      return { id: d.id, uid: x.uid, itemKey: x.itemKey || "", itemName: x.itemName || "", platform: x.platform || "",
+        company: x.company || "", updatedMs: ms(x.updatedAt) };
+    });
     state.profiles = p.docs.map((d) => {
       const x = d.data();
       return { uid: d.id, email: x.email || "", displayName: x.displayName || "", deviceName: x.deviceName || "",
@@ -101,7 +107,7 @@ async function loadAll() {
   }
 }
 
-function renderAll() { renderOverview(); renderUsers(); renderLogs(); renderLearning(); }
+function renderAll() { renderOverview(); renderUsers(); renderLogs(); renderLearning(); renderPlatforms(); }
 
 // ---------- Overview ----------
 function barList(title, rows) {
@@ -261,6 +267,29 @@ function renderLearning() {
   $("tab-learning").replaceChildren(
     el("p", { class: "muted" }, "Review what opted-in users confirmed. Check the item really matches the text before approving."),
     pending, live);
+}
+
+function renderPlatforms() {
+  const sum = summarizePlatforms(state.platforms);
+  const byUid = new Map(state.profiles.map((p) => [p.uid, p]));
+  const rows = state.platforms;
+  const exportBtn = el("button", { class: "secondary", onclick: () => download("platforms.csv", toCsv(rows, [
+    { label: "Item", get: (r) => r.itemKey }, { label: "Name", get: (r) => r.itemName },
+    { label: "Platform", get: (r) => platformLabel(r.platform) }, { label: "Company", get: (r) => r.company },
+    { label: "User", get: (r) => byUid.get(r.uid)?.email || r.uid }, { label: "Updated", get: (r) => fmtTime(r.updatedMs) },
+  ])) }, "Export CSV");
+  const bars = barList(`Platforms (${sum.total} choices)`, sum.byPlatform);
+  const companies = el("div", { class: "panel" }, el("h3", {}, `"Other" companies typed by users (${sum.otherCompanies.length})`),
+    sum.otherCompanies.length === 0 ? el("div", { class: "muted" }, "None yet.") :
+      el("table", {}, el("thead", {}, el("tr", {}, ["Company", "Choices", "Users"].map((h) => el("th", {}, h)))),
+        el("tbody", {}, sum.otherCompanies.map((c) => el("tr", {}, el("td", {}, c.name), el("td", {}, c.count), el("td", {}, c.userCount))))));
+  const list = el("div", { class: "panel" }, el("h3", {}, "Latest choices"), exportBtn,
+    rows.length === 0 ? el("div", { class: "muted" }, "Nothing yet. Users appear here only after they switch on contributing.") :
+      el("table", {}, el("thead", {}, el("tr", {}, ["Item", "Name", "Platform", "Company", "User", "When"].map((h) => el("th", {}, h)))),
+        el("tbody", {}, rows.slice(0, 300).map((r) => el("tr", {}, el("td", {}, r.itemKey), el("td", {}, r.itemName),
+          el("td", {}, platformLabel(r.platform)), el("td", {}, r.company),
+          el("td", {}, byUid.get(r.uid)?.email || r.uid), el("td", {}, fmtTime(r.updatedMs)))))));
+  $("tab-platforms").replaceChildren(bars, companies, list);
 }
 
 function download(name, text) {
