@@ -3,6 +3,7 @@ package com.example.ui.generator
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -11,6 +12,8 @@ import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.ShoppingBag
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Sms
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.AlertDialog
@@ -33,6 +36,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardOptions
 import com.example.domain.qr.PayloadResult
+import com.example.domain.qr.PickingBag
+import com.example.domain.qr.PickingBags
 import com.example.domain.qr.QrPayloads
 import com.example.ui.components.Premium3DCard
 import com.example.ui.theme.QrSwiftTokens
@@ -43,7 +48,8 @@ private enum class QuickType(val label: String, val icon: ImageVector) {
     CONTACT("Contact", Icons.Outlined.Person),
     SMS("SMS", Icons.Outlined.Sms),
     LOCATION("Location", Icons.Outlined.LocationOn),
-    EMAIL("Email", Icons.Outlined.Email)
+    EMAIL("Email", Icons.Outlined.Email),
+    BAGS("Picking Bags", Icons.Outlined.ShoppingBag)
 }
 
 /** Six ready-made QR types in a 3 x 2 grid. Picking one asks for its fields and puts the finished text in the generator. */
@@ -67,10 +73,15 @@ fun QuickQrTypes(onUse: (String) -> Unit, modifier: Modifier = Modifier) {
                         }
                     }
                 }
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
     open?.let { type ->
+        if (type == QuickType.BAGS) {
+            PickingBagsDialog(onDismiss = { open = null }, onUse = { id -> open = null; onUse(id) })
+            return@let
+        }
         QuickTypeDialog(type, onDismiss = { open = null }, onDone = { text -> open = null; onUse(text) })
     }
 }
@@ -140,5 +151,46 @@ private fun QuickTypeDialog(type: QuickType, onDismiss: () -> Unit, onDone: (Str
             }) { Text("Make QR") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+/** The three picking bags with their IDs. Refresh gives a new nine-digit number; the letters never change. */
+@Composable
+private fun PickingBagsDialog(onDismiss: () -> Unit, onUse: (String) -> Unit) {
+    var ids by remember {
+        mutableStateOf(PickingBag.entries.map { it.sampleId })
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Picking bags") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                PickingBag.entries.forEachIndexed { i, bag ->
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Picking bags - ${bag.label}", style = MaterialTheme.typography.labelMedium)
+                            Text(ids[i], style = MaterialTheme.typography.titleMedium, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                modifier = Modifier.testTag("picking_bag_id_${bag.name.lowercase()}"))
+                        }
+                        androidx.compose.material3.IconButton(
+                            onClick = { ids = ids.toMutableList().also { it[i] = PickingBags.refresh(bag, it[i]) } },
+                            modifier = Modifier.testTag("picking_bag_refresh_${bag.name.lowercase()}")
+                        ) { Icon(Icons.Outlined.Refresh, contentDescription = "Refresh ${bag.label} bag ID") }
+                        TextButton(onClick = { onUse(ids[i]) }) { Text("Make QR") }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { ids = PickingBag.entries.mapIndexed { i, b -> PickingBags.refresh(b, ids[i]) } },
+                modifier = Modifier.testTag("picking_bag_refresh_all")
+            ) { Text("Refresh all") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } }
     )
 }
