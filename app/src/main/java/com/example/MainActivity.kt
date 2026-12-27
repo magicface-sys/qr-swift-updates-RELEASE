@@ -126,6 +126,9 @@ data class NotificationLaunchRequest(
     val nonce: Long = System.nanoTime()
 )
 
+/** Master switch for the floating Switz AI assistant. Off: the assistant is not shown or created. */
+private const val AI_FEATURES_ENABLED = false
+
 class MainActivity : ComponentActivity() {
 
     private val notificationLaunchFlow = MutableStateFlow<NotificationLaunchRequest?>(null)
@@ -226,8 +229,9 @@ class MainActivity : ComponentActivity() {
                             pendingShare = pendingShare,
                             onConsumeShare = { sharedInputFlow.value = null }
                         )
-                        // Floating Switz AI drop (skipped under Robolectric so UI tests keep their layout).
-                        if (android.os.Build.FINGERPRINT != "robolectric") {
+                        // Floating Switz AI drop. Switched off: set AI_FEATURES_ENABLED to true to bring it back.
+                        // (Also skipped under Robolectric so UI tests keep their layout.)
+                        if (AI_FEATURES_ENABLED && android.os.Build.FINGERPRINT != "robolectric") {
                             val assistantViewModel: AssistantViewModel = viewModel(
                                 factory = AssistantViewModel.Factory(
                                     application = application,
