@@ -60,6 +60,7 @@ class QrSwiftComposeUiTest {
 
         composeRule.onNodeWithTag("ec_level_0").performScrollTo()
         composeRule.onNodeWithTag("url_chip_https://")
+            .performScrollTo()
             .assertIsDisplayed()
             .performClick()
         composeRule.waitForIdle()
