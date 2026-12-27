@@ -12,7 +12,7 @@ data class CatalogParseResult(val items: List<SkuItemEntity>, val rejectedLines:
 /**
  * Reads the bundled `bigbasket_catalog.tsv` (from the user's BigBasket Master Catalog sheet). One product per
  * line, tab separated: sku, name, brand, company, zone, category, packType, units, packSize, diet, ean, mrp,
- * price, url. The EAN column is only trusted when it passes the GS1 check digit; anything else is left out
+ * price, url. The EAN column is only trusted when it is 12-14 digits and passes the GS1 check digit; anything else is left out
  * rather than guessed.
  */
 object BigBasketCatalogParser {
@@ -39,7 +39,8 @@ object BigBasketCatalogParser {
             val eanRaw = col(10)
             val ean = eanRaw?.let {
                 val check = BarcodeValidator.check(it)
-                if (check is BarcodeCheck.Valid) check.canonical else { invalidEans++; null }
+                // 12-14 digits only: shorter values in that column are BigBasket SKU numbers, not barcodes.
+                if (it.length in 12..14 && check is BarcodeCheck.Valid) check.canonical else { invalidEans++; null }
             }
             val packText = col(8)
             val pack = SkuNameParser.parsePack(packText.orEmpty())

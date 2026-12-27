@@ -102,6 +102,7 @@ class SkuDatabaseTest {
         assertTrue(expected.values.all { it.isNotEmpty() })
         tables.forEach { sql.execSQL("DROP TABLE `$it`") }
         AppDatabase.MIGRATION_5_6.migrate(sql)
+        AppDatabase.MIGRATION_7_8.migrate(sql) // sku_items gained four columns after version 6
         tables.forEach { assertEquals("Schema of $it", expected.getValue(it), schemaOf(sql, it)) }
     }
 
@@ -128,6 +129,8 @@ class SkuDatabaseTest {
                 "`source` TEXT NOT NULL, `syncStatus` TEXT NOT NULL, `sourceUrl` TEXT, `createdAt` INTEGER NOT NULL, " +
                 "`updatedAt` INTEGER NOT NULL, PRIMARY KEY(`sku`))"
         )
+        sql.execSQL("CREATE INDEX IF NOT EXISTS `index_sku_items_normalizedName` ON `sku_items` (`normalizedName`)")
+        sql.execSQL("CREATE INDEX IF NOT EXISTS `index_sku_items_stackingGroup` ON `sku_items` (`stackingGroup`)")
         AppDatabase.MIGRATION_7_8.migrate(sql)
         assertEquals(expected, schemaOf(sql, "sku_items"))
     }

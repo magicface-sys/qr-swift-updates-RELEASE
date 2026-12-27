@@ -52,7 +52,7 @@ class BigBasketCatalogTest {
         assertEquals(1348, r.items.map { it.sku }.toSet().size)
         assertEquals(51, r.items.mapNotNull { it.company }.toSet().size)
         assertEquals(53, r.items.count { it.category == SkuCategory.FRUIT_VEG })
-        assertEquals(102, r.items.count { it.eanList().isNotEmpty() })
+        assertEquals(92, r.items.count { it.eanList().isNotEmpty() })
         assertTrue(r.items.all { it.productName.isNotBlank() })
     }
 
