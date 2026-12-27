@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.LocationOn
@@ -164,23 +166,38 @@ private fun PickingBagsDialog(onDismiss: () -> Unit, onUse: (String) -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text("Picking bags") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            val engine = remember { com.example.domain.qr.QrCodeEngine() }
+            Column(
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())
+            ) {
                 PickingBag.entries.forEachIndexed { i, bag ->
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Picking bags - ${bag.label}", style = MaterialTheme.typography.labelMedium)
-                            Text(ids[i], style = MaterialTheme.typography.titleMedium, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                                modifier = Modifier.testTag("picking_bag_id_${bag.name.lowercase()}"))
+                    val qr = remember(ids[i]) { engine.generateQrBitmap(ids[i], sizePx = 480).getOrNull() }
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Picking bags - ${bag.label}", style = MaterialTheme.typography.labelMedium)
+                                Text(ids[i], style = MaterialTheme.typography.titleMedium, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                    modifier = Modifier.testTag("picking_bag_id_${bag.name.lowercase()}"))
+                            }
+                            androidx.compose.material3.IconButton(
+                                onClick = { ids = ids.toMutableList().also { it[i] = PickingBags.refresh(bag, it[i]) } },
+                                modifier = Modifier.testTag("picking_bag_refresh_${bag.name.lowercase()}")
+                            ) { Icon(Icons.Outlined.Refresh, contentDescription = "Refresh ${bag.label} bag ID") }
                         }
-                        androidx.compose.material3.IconButton(
-                            onClick = { ids = ids.toMutableList().also { it[i] = PickingBags.refresh(bag, it[i]) } },
-                            modifier = Modifier.testTag("picking_bag_refresh_${bag.name.lowercase()}")
-                        ) { Icon(Icons.Outlined.Refresh, contentDescription = "Refresh ${bag.label} bag ID") }
-                        TextButton(onClick = { onUse(ids[i]) }) { Text("Make QR") }
+                        // The bag's QR, right under its ID, so the picker can scan it straight away.
+                        qr?.let {
+                            androidx.compose.foundation.Image(
+                                bitmap = it.asImageBitmap(),
+                                contentDescription = "QR for ${ids[i]}",
+                                modifier = Modifier.size(170.dp).testTag("picking_bag_qr_${bag.name.lowercase()}")
+                            )
+                        }
+                        TextButton(onClick = { onUse(ids[i]) }) { Text("Open full size") }
                     }
                 }
             }
