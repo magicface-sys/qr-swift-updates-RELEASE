@@ -6,22 +6,22 @@ import androidx.compose.ui.graphics.Color
 // DARK MODE (Default) — Deep Midnight Indigo & Electric Blue/Violet 3D Theme
 // Inspired by the modern glowing midnight-indigo 3D mobile interface
 // =========================================================================
-val DarkCanvasBackground = Color(0xFF080C1F)    // Deep space midnight indigo canvas
-val DarkCanvasGlowTop = Color(0xFF1A2557)       // Soft upper atmospheric indigo glow
-val DarkCanvasBottom = Color(0xFF060916)        // Deep abyss bottom canvas
-val DarkPrimarySurface = Color(0xFF101733)      // Layered header & dock surface
-val DarkElevatedSurface = Color(0xFF151E3F)     // Floating 3D card surface
-val DarkSecondarySurface = Color(0xFF1D2852)    // Inset tracks, chips & controls
-val DarkTextPrimary = Color(0xFFFFFFFF)         // Crisp pure white headings & text
-val DarkTextSecondary = Color(0xFFB7C3E3)       // High-contrast soft lavender-slate
-val DarkTextMuted = Color(0xFF8392BA)           // Readable subtle metadata
-val DarkPrimaryAccent = Color(0xFF38BDF8)       // Luminous cyan-sky active highlight
+val DarkCanvasBackground = Color(0xFF080E1A)    // Deep space midnight indigo canvas
+val DarkCanvasGlowTop = Color(0xFF0F182B)       // Soft upper atmospheric indigo glow
+val DarkCanvasBottom = Color(0xFF070C17)        // Deep abyss bottom canvas
+val DarkPrimarySurface = Color(0xFF131D31)      // Layered header & dock surface
+val DarkElevatedSurface = Color(0xFF17233A)     // Floating 3D card surface
+val DarkSecondarySurface = Color(0xFF1E2D4A)    // Inset tracks, chips & controls
+val DarkTextPrimary = Color(0xFFF1F5F9)         // Crisp pure white headings & text
+val DarkTextSecondary = Color(0xFFA3B1C8)       // High-contrast soft lavender-slate
+val DarkTextMuted = Color(0xFF8B9BB4)           // Readable subtle metadata
+val DarkPrimaryAccent = Color(0xFFEAF1FA)       // Luminous cyan-sky active highlight
 val DarkSecondaryAccent = Color(0xFF6366F1)     // Electric indigo accent
-val DarkAccentSoft = Color(0xFF1B2B57)          // Glowing blue-indigo pill tint
-val DarkAccentOnSoft = Color(0xFFBAE6FD)        // Bright readable sky text on dark pill
-val DarkBorder = Color(0xFF283566)              // Crisp subtle glass-indigo rim
-val DarkBorderStrong = Color(0xFF3A4B88)        // Input border
-val DarkInputBackground = Color(0xFF0F1630)     // Recessed deep indigo input fill
+val DarkAccentSoft = Color(0xFF1E2D4A)          // Glowing blue-indigo pill tint
+val DarkAccentOnSoft = Color(0xFFEAF1FA)        // Bright readable sky text on dark pill
+val DarkBorder = Color(0x14FFFFFF)              // Crisp subtle glass-indigo rim
+val DarkBorderStrong = Color(0x29FFFFFF)        // Input border
+val DarkInputBackground = Color(0xFF0D1526)     // Recessed deep indigo input fill
 val DarkPlaceholder = Color(0xFF8E9DC4)         // Accessible placeholder
 val DarkDisabledText = Color(0xFF7B88AD)        // Readable disabled label
 val DarkDisabledBackground = Color(0xFF192244)  // Clear disabled surface
@@ -33,9 +33,9 @@ val DarkErrorSoft = Color(0xFF3B1626)
 val DarkErrorOnSoft = Color(0xFFFECACA)
 
 // Dark Mode 3D Depth & Controlled Neon-Indigo Glow Shadows
-val DarkHighlightEdge = Color(0x2EFFFFFF)
+val DarkHighlightEdge = Color(0x12FFFFFF)
 val DarkAmbientShadow = Color(0x70000000)
-val DarkSpotShadow = Color(0x90020512)
+val DarkSpotShadow = Color(0xA6030710)
 val DarkAccentShadow = Color(0x555B50FF)
 
 // =========================================================================

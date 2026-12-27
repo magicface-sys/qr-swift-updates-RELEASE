@@ -315,8 +315,8 @@ fun HomeScreen(
             // Search pill (navy, icon on the right): opens the Smart Detector, which looks up QR codes, SKUs, bins and names
             Surface(
                 shape = RoundedCornerShape(50),
-                color = androidx.compose.ui.graphics.Color(0xFF071A3B),
-                shadowElevation = 8.dp,
+                color = if (colors.isDark) androidx.compose.ui.graphics.Color(0xFF0D1526) else androidx.compose.ui.graphics.Color(0xFF071A3B),
+                shadowElevation = if (colors.isDark) 0.dp else 8.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = 52.dp)
@@ -331,10 +331,10 @@ fun HomeScreen(
                     Text(
                         "Search Results, QR codes, SKUs...",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = androidx.compose.ui.graphics.Color(0xFFE9F0F8),
+                        color = if (colors.isDark) androidx.compose.ui.graphics.Color(0xFF8B9BB4) else androidx.compose.ui.graphics.Color(0xFFE9F0F8),
                         modifier = Modifier.weight(1f)
                     )
-                    Icon(Icons.Outlined.Search, contentDescription = "Search", tint = androidx.compose.ui.graphics.Color.White)
+                    Icon(Icons.Outlined.Search, contentDescription = "Search", tint = if (colors.isDark) androidx.compose.ui.graphics.Color(0xFFF1F5F9) else androidx.compose.ui.graphics.Color.White)
                 }
             }
 
