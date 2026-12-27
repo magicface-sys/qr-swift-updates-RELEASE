@@ -63,7 +63,7 @@ fun PickingAccDialog(onDismiss: () -> Unit) {
     val tabs = listOf("BB NOW/Slot") + PickingAccessory.entries.map { it.label }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(modifier = Modifier.fillMaxSize().testTag("picking_acc_dialog"), color = colors.canvasBackground) {
+        Surface(modifier = Modifier.fillMaxSize().testTag("picking_acc_dialog"), color = colors.canvasBackground.copy(alpha = 0.35f)) {
             Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -83,7 +83,7 @@ fun PickingAccDialog(onDismiss: () -> Unit) {
                         Surface(
                             onClick = { section = i - 1 },
                             shape = RoundedCornerShape(50),
-                            color = if (on) NAVY else colors.primarySurface,
+                            color = if (on) NAVY else colors.primarySurface.copy(alpha = 0.5f),
                             shadowElevation = 4.dp,
                             modifier = Modifier.weight(1f).testTag("picking_acc_tab_$i")
                         ) {
@@ -117,7 +117,7 @@ private fun BbSlotPanel() {
                 val shape = RoundedCornerShape(18.dp)
                 Box(
                     Modifier.weight(1f).height(76.dp)
-                        .background(if (on) Color.White else colors.primarySurface, shape)
+                        .background(if (on) Color.White.copy(alpha = 0.92f) else colors.primarySurface.copy(alpha = 0.4f), shape)
                         .border(BorderStroke(1.dp, if (on) Color.Transparent else colors.border), shape)
                         .clickable { selected = bag }
                         .testTag("picking_bag_${bag.name.lowercase()}"),

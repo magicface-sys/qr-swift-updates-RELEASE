@@ -25,6 +25,19 @@ enum class ThemeMode {
     }
 }
 
+/** Full-surface colours of a preset theme (picture-style palettes). Null on the plain accent schemes. */
+data class ThemePalette(
+    val canvas: Color,
+    val glowTop: Color,
+    val bottom: Color,
+    val surface: Color,
+    val elevated: Color,
+    val secondary: Color,
+    val input: Color
+)
+
+private fun c(hex: Long) = Color(0xFF000000 or hex)
+
 enum class AccentScheme(
     val displayName: String,
     val description: String,
@@ -37,7 +50,11 @@ enum class AccentScheme(
     val lightAccentSoft: Color,
     val lightAccentOnSoft: Color,
     val buttonTop: Color,
-    val buttonBottom: Color
+    val buttonBottom: Color,
+    val darkPalette: ThemePalette? = null,
+    val lightPalette: ThemePalette? = null,
+    /** Colours shown as the preview strip in Customize Themes. */
+    val swatches: List<Color> = emptyList()
 ) {
     ELECTRIC_INDIGO(
         displayName = "Electric Indigo",
@@ -108,6 +125,96 @@ enum class AccentScheme(
         lightAccentOnSoft = Color(0xFF5B21B6),
         buttonTop = Color(0xFF9333EA),
         buttonBottom = Color(0xFF6D28D9)
+    ),
+    CRIMSON_VELVET(
+        displayName = "Crimson Velvet",
+        description = "Deep wine red with velvet rose glow",
+        darkAccent = c(0xE88A8F), darkSecondary = c(0x6B1E23), darkAccentSoft = c(0x4A1A20), darkAccentOnSoft = c(0xFAD4D6),
+        lightAccent = c(0x8B2A30), lightSecondary = c(0x6B1E23), lightAccentSoft = c(0xF6D9DB), lightAccentOnSoft = c(0x4A1015),
+        buttonTop = c(0x8B2A30), buttonBottom = c(0x6B1E23),
+        darkPalette = ThemePalette(c(0x1E080B), c(0x4A171B), c(0x2C0F12), c(0x3A1418), c(0x4A1A20), c(0x6B1E23), c(0x24090C)),
+        lightPalette = ThemePalette(c(0xF7E6E7), c(0xFCF1F1), c(0xE9C4C7), c(0xF6E0E2), c(0xFDF5F5), c(0xEFD0D3), c(0xF2D6D8)),
+        swatches = listOf(c(0x2C0F12), c(0x6B1E23), c(0x8B2A30), c(0xE88A8F), c(0xFAD4D6))
+    ),
+    EMERALD_DEPTH(
+        displayName = "Emerald Depth",
+        description = "Dark forest emerald with fresh leaf accents",
+        darkAccent = c(0x5FD08A), darkSecondary = c(0x28623A), darkAccentSoft = c(0x1B3F37), darkAccentOnSoft = c(0xCFF5DD),
+        lightAccent = c(0x1F7A45), lightSecondary = c(0x28623A), lightAccentSoft = c(0xD5F0DE), lightAccentOnSoft = c(0x124A28),
+        buttonTop = c(0x2F7D4A), buttonBottom = c(0x28623A),
+        darkPalette = ThemePalette(c(0x0F2027), c(0x17402F), c(0x0A1519), c(0x12302B), c(0x1B3F37), c(0x28623A), c(0x0B1A1F)),
+        lightPalette = ThemePalette(c(0xE3F3E8), c(0xF1FAF4), c(0xC6E4D0), c(0xE8F6EC), c(0xF5FBF7), c(0xD9EFE0), c(0xDDF0E4)),
+        swatches = listOf(c(0x0F2027), c(0x1B3F37), c(0x28623A), c(0x5FD08A), c(0xCFF5DD))
+    ),
+    MINIMAL_GREEN(
+        displayName = "Minimal Green",
+        description = "Quiet creator-brand greens, mint highlights",
+        darkAccent = c(0x8EB69B), darkSecondary = c(0x235347), darkAccentSoft = c(0x235347), darkAccentOnSoft = c(0xDAF1DE),
+        lightAccent = c(0x235347), lightSecondary = c(0x163832), lightAccentSoft = c(0xDAF1DE), lightAccentOnSoft = c(0x0B2B26),
+        buttonTop = c(0x235347), buttonBottom = c(0x163832),
+        darkPalette = ThemePalette(c(0x051F20), c(0x0B2B26), c(0x031416), c(0x0B2B26), c(0x163832), c(0x235347), c(0x031A1B)),
+        lightPalette = ThemePalette(c(0xDAF1DE), c(0xEEF8F0), c(0xC6E3CE), c(0xEAF6EC), c(0xF6FBF7), c(0xE2F1E6), c(0xE0F1E4)),
+        swatches = listOf(c(0x051F20), c(0x163832), c(0x235347), c(0x8EB69B), c(0xDAF1DE))
+    ),
+    LUNA(
+        displayName = "Luna",
+        description = "Moonlit ocean blues from ice to midnight",
+        darkAccent = c(0x54ACBF), darkSecondary = c(0x26658C), darkAccentSoft = c(0x0A3A63), darkAccentOnSoft = c(0xA7EBF2),
+        lightAccent = c(0x26658C), lightSecondary = c(0x54ACBF), lightAccentSoft = c(0xD6F5F9), lightAccentOnSoft = c(0x023859),
+        buttonTop = c(0x26658C), buttonBottom = c(0x023859),
+        darkPalette = ThemePalette(c(0x011C40), c(0x023859), c(0x010F26), c(0x06294F), c(0x0A3A63), c(0x26658C), c(0x011530)),
+        lightPalette = ThemePalette(c(0xD6F5F9), c(0xEAFBFD), c(0xA7EBF2), c(0xE6F8FA), c(0xF2FCFD), c(0xDDF3F6), c(0xE0F6F9)),
+        swatches = listOf(c(0x011C40), c(0x023859), c(0x26658C), c(0x54ACBF), c(0xA7EBF2))
+    ),
+    TEAL_EMBER(
+        displayName = "Teal & Ember",
+        description = "Night teal with warm sand and ember orange",
+        darkAccent = c(0xE07A35), darkSecondary = c(0x7FB3B8), darkAccentSoft = c(0x0F3D3E), darkAccentOnSoft = c(0xEADCC8),
+        lightAccent = c(0xC6601F), lightSecondary = c(0x2E6F73), lightAccentSoft = c(0xF7E9DC), lightAccentOnSoft = c(0x7A3A10),
+        buttonTop = c(0xC6601F), buttonBottom = c(0x9A4A14),
+        darkPalette = ThemePalette(c(0x0A0F14), c(0x0F3D3E), c(0x070B0F), c(0x101C22), c(0x0F3D3E), c(0x2E6F73), c(0x080C10)),
+        lightPalette = ThemePalette(c(0xEADCC8), c(0xF6EFE3), c(0x7FB3B8), c(0xF1E6D5), c(0xFAF5EC), c(0xE2D5C0), c(0xEADFCC)),
+        swatches = listOf(c(0x0A0F14), c(0x0F3D3E), c(0x2E6F73), c(0xEADCC8), c(0xC6601F))
+    ),
+    VIOLET_NIGHT(
+        displayName = "Violet Night",
+        description = "Glowing purple from midnight to lilac",
+        darkAccent = c(0x9D71E8), darkSecondary = c(0x6A2FC8), darkAccentSoft = c(0x25134D), darkAccentOnSoft = c(0xD1B8FF),
+        lightAccent = c(0x6A2FC8), lightSecondary = c(0x9D71E8), lightAccentSoft = c(0xEBDFFF), lightAccentOnSoft = c(0x25134D),
+        buttonTop = c(0x6A2FC8), buttonBottom = c(0x4B1FA0),
+        darkPalette = ThemePalette(c(0x0B0720), c(0x25134D), c(0x070414), c(0x160C33), c(0x25134D), c(0x3A1F78), c(0x080518)),
+        lightPalette = ThemePalette(c(0xF2E9FF), c(0xF8F3FF), c(0xD1B8FF), c(0xF6F0FF), c(0xFBF8FF), c(0xEBDFFF), c(0xEDE3FF)),
+        swatches = listOf(c(0x0B0720), c(0x25134D), c(0x6A2FC8), c(0x9D71E8), c(0xD1B8FF))
+    ),
+    DESERT_BLUSH(
+        displayName = "Desert Blush",
+        description = "Warm neutrals, earthy elegance, soft radiance",
+        darkAccent = c(0xCDAFB0), darkSecondary = c(0x9F7E82), darkAccentSoft = c(0x4F3B3D), darkAccentOnSoft = c(0xFAF1E8),
+        lightAccent = c(0x6E5053), lightSecondary = c(0x9F7E82), lightAccentSoft = c(0xEAD7CF), lightAccentOnSoft = c(0x3F2E2F),
+        buttonTop = c(0x9F7E82), buttonBottom = c(0x6E5053),
+        darkPalette = ThemePalette(c(0x2A1E1F), c(0x3F2E2F), c(0x1E1516), c(0x3F2E2F), c(0x4F3B3D), c(0x6E5053), c(0x241A1B)),
+        lightPalette = ThemePalette(c(0xFAF1E8), c(0xFFF8F2), c(0xEAD7CF), c(0xF6E9E1), c(0xFFF8F2), c(0xF0E0D8), c(0xF3E6DD)),
+        swatches = listOf(c(0x3F2E2F), c(0x6E5053), c(0x9F7E82), c(0xCDAFB0), c(0xFAF1E8))
+    ),
+    SAGE_LEAF(
+        displayName = "Sage Leaf",
+        description = "Calm sage and olive greens",
+        darkAccent = c(0xB6C99B), darkSecondary = c(0x88976C), darkAccentSoft = c(0x36412A), darkAccentOnSoft = c(0xE7F5DC),
+        lightAccent = c(0x728156), lightSecondary = c(0x88976C), lightAccentSoft = c(0xCFE1B9), lightAccentOnSoft = c(0x3F4A2C),
+        buttonTop = c(0x88976C), buttonBottom = c(0x728156),
+        darkPalette = ThemePalette(c(0x1D2416), c(0x2A3320), c(0x141A0F), c(0x2A3320), c(0x36412A), c(0x4A5738), c(0x182012)),
+        lightPalette = ThemePalette(c(0xE7F5DC), c(0xF3FAEC), c(0xCFE1B9), c(0xEEF7E6), c(0xF6FBF1), c(0xE1EFD5), c(0xE4F1D9)),
+        swatches = listOf(c(0x728156), c(0x88976C), c(0x98A77C), c(0xB6C99B), c(0xE7F5DC))
+    ),
+    GOLDEN_HOUR(
+        displayName = "Golden Hour",
+        description = "Rich bronze to soft gold gradient",
+        darkAccent = c(0xFFEB97), darkSecondary = c(0xC9A24B), darkAccentSoft = c(0x583714), darkAccentOnSoft = c(0xFFEB97),
+        lightAccent = c(0x583714), lightSecondary = c(0x8A5E1F), lightAccentSoft = c(0xFFEB97), lightAccentOnSoft = c(0x583714),
+        buttonTop = c(0xC9A24B), buttonBottom = c(0x8A5E1F),
+        darkPalette = ThemePalette(c(0x241608), c(0x3A2410), c(0x180F05), c(0x3A2410), c(0x583714), c(0x6E4A1E), c(0x1D1206)),
+        lightPalette = ThemePalette(c(0xFFF4C7), c(0xFFF9DF), c(0xE8D08A), c(0xFFF1BD), c(0xFFF8DC), c(0xF5E6A8), c(0xF8EBB5)),
+        swatches = listOf(c(0x583714), c(0x8A5E1F), c(0xC9A24B), c(0xFFEB97))
     );
 
     companion object {
@@ -236,6 +343,8 @@ private fun buildExtendedColors(
     accentScheme: AccentScheme,
     interfaceStyle: InterfaceStyle
 ): QrSwiftExtendedColors {
+    val dp = accentScheme.darkPalette
+    val lp = accentScheme.lightPalette
     val shadowScale = when (interfaceStyle) {
         InterfaceStyle.BALANCED_3D -> 1f
         InterfaceStyle.MINIMAL_FLAT -> 0.15f
@@ -256,15 +365,15 @@ private fun buildExtendedColors(
             isDark = true,
             accentScheme = accentScheme,
             interfaceStyle = interfaceStyle,
-            canvasBackground = if (interfaceStyle == InterfaceStyle.HIGH_CONTRAST) Color(0xFF040714) else DarkCanvasBackground,
-            canvasGlowTop = if (interfaceStyle == InterfaceStyle.MINIMAL_FLAT) DarkCanvasBackground else DarkCanvasGlowTop,
-            canvasBottom = DarkCanvasBottom,
-            primarySurface = DarkPrimarySurface,
-            elevatedSurface = DarkElevatedSurface,
-            secondarySurface = DarkSecondarySurface,
-            mainBackground = DarkPrimarySurface,
-            secondaryBackground = DarkCanvasBackground,
-            cardBackground = DarkElevatedSurface,
+            canvasBackground = dp?.canvas ?: if (interfaceStyle == InterfaceStyle.HIGH_CONTRAST) Color(0xFF040714) else DarkCanvasBackground,
+            canvasGlowTop = if (interfaceStyle == InterfaceStyle.MINIMAL_FLAT) (dp?.canvas ?: DarkCanvasBackground) else (dp?.glowTop ?: DarkCanvasGlowTop),
+            canvasBottom = dp?.bottom ?: DarkCanvasBottom,
+            primarySurface = dp?.surface ?: DarkPrimarySurface,
+            elevatedSurface = dp?.elevated ?: DarkElevatedSurface,
+            secondarySurface = dp?.secondary ?: DarkSecondarySurface,
+            mainBackground = dp?.surface ?: DarkPrimarySurface,
+            secondaryBackground = dp?.canvas ?: DarkCanvasBackground,
+            cardBackground = dp?.elevated ?: DarkElevatedSurface,
             textPrimary = DarkTextPrimary,
             textSecondary = if (interfaceStyle == InterfaceStyle.HIGH_CONTRAST) Color(0xFFD9E2FF) else DarkTextSecondary,
             textMuted = if (interfaceStyle == InterfaceStyle.HIGH_CONTRAST) Color(0xFFA8B7DE) else DarkTextMuted,
@@ -274,14 +383,14 @@ private fun buildExtendedColors(
             accentOnSoft = accentScheme.darkAccentOnSoft,
             border = borderColor,
             borderStrong = borderStrongColor,
-            inputBackground = DarkInputBackground,
+            inputBackground = dp?.input ?: DarkInputBackground,
             placeholder = DarkPlaceholder,
             disabledText = DarkDisabledText,
             disabledBackground = DarkDisabledBackground,
             primaryButtonBg = accentScheme.buttonBottom,
             primaryButtonTop = accentScheme.buttonTop,
             primaryButtonText = PureWhite,
-            secondaryButtonBg = DarkElevatedSurface,
+            secondaryButtonBg = dp?.elevated ?: DarkElevatedSurface,
             secondaryButtonText = DarkTextPrimary,
             secondaryButtonBorder = borderStrongColor,
             destructive = DarkError,
@@ -309,15 +418,15 @@ private fun buildExtendedColors(
             isDark = false,
             accentScheme = accentScheme,
             interfaceStyle = interfaceStyle,
-            canvasBackground = if (interfaceStyle == InterfaceStyle.HIGH_CONTRAST) Color(0xFFFFFFFF) else LightCanvasBackground,
-            canvasGlowTop = if (interfaceStyle == InterfaceStyle.MINIMAL_FLAT) LightCanvasBackground else LightCanvasGlowTop,
-            canvasBottom = LightCanvasBottom,
-            primarySurface = LightPrimarySurface,
-            elevatedSurface = LightPrimarySurface,
-            secondarySurface = LightSecondarySurface,
-            mainBackground = LightPrimarySurface,
-            secondaryBackground = LightCanvasBackground,
-            cardBackground = LightPrimarySurface,
+            canvasBackground = lp?.canvas ?: if (interfaceStyle == InterfaceStyle.HIGH_CONTRAST) Color(0xFFFFFFFF) else LightCanvasBackground,
+            canvasGlowTop = if (interfaceStyle == InterfaceStyle.MINIMAL_FLAT) (lp?.canvas ?: LightCanvasBackground) else (lp?.glowTop ?: LightCanvasGlowTop),
+            canvasBottom = lp?.bottom ?: LightCanvasBottom,
+            primarySurface = lp?.surface ?: LightPrimarySurface,
+            elevatedSurface = lp?.surface ?: LightPrimarySurface,
+            secondarySurface = lp?.secondary ?: LightSecondarySurface,
+            mainBackground = lp?.surface ?: LightPrimarySurface,
+            secondaryBackground = lp?.canvas ?: LightCanvasBackground,
+            cardBackground = lp?.surface ?: LightPrimarySurface,
             textPrimary = if (interfaceStyle == InterfaceStyle.HIGH_CONTRAST) Color(0xFF090D1A) else LightTextPrimary,
             textSecondary = if (interfaceStyle == InterfaceStyle.HIGH_CONTRAST) Color(0xFF2E3852) else LightTextSecondary,
             textMuted = if (interfaceStyle == InterfaceStyle.HIGH_CONTRAST) Color(0xFF475575) else LightTextMuted,
@@ -327,14 +436,14 @@ private fun buildExtendedColors(
             accentOnSoft = accentScheme.lightAccentOnSoft,
             border = borderColor,
             borderStrong = borderStrongColor,
-            inputBackground = LightInputBackground,
+            inputBackground = lp?.input ?: LightInputBackground,
             placeholder = LightPlaceholder,
             disabledText = LightDisabledText,
             disabledBackground = LightDisabledBackground,
             primaryButtonBg = accentScheme.buttonBottom,
             primaryButtonTop = accentScheme.buttonTop,
             primaryButtonText = PureWhite,
-            secondaryButtonBg = LightPrimarySurface,
+            secondaryButtonBg = lp?.surface ?: LightPrimarySurface,
             secondaryButtonText = LightTextPrimary,
             secondaryButtonBorder = borderStrongColor,
             destructive = LightError,

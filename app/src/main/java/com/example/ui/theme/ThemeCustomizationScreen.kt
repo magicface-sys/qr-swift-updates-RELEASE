@@ -260,11 +260,12 @@ fun ThemeCustomizationScreen(
                                 Box(
                                     contentAlignment = Alignment.Center,
                                     modifier = Modifier
-                                        .size(38.dp)
-                                        .clip(CircleShape)
+                                        .size(width = if (scheme.swatches.isEmpty()) 38.dp else 72.dp, height = 38.dp)
+                                        .clip(RoundedCornerShape(50))
                                         .background(
                                             Brush.linearGradient(
-                                                listOf(scheme.buttonTop, scheme.buttonBottom)
+                                                if (scheme.swatches.size >= 2) scheme.swatches
+                                                else listOf(scheme.buttonTop, scheme.buttonBottom)
                                             )
                                         )
                                 ) {

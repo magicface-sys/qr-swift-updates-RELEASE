@@ -369,11 +369,7 @@ fun HomeScreen(
 
             // B2. Product Finder & Scan to Select Card (Login-Required — Lock badge shown for Guests)
             PremiumEntrance(3) {
-                ProductFinderHomeCard(
-                    isLocked = isGuest,
-                    onOpenScanToSelect = { onOpenProductFinder(true) },
-                    onOpenProductFinder = { onOpenProductFinder(false) }
-                )
+                BigFinderButton(onClick = { onOpenProductFinder(false) })
             }
 
             // C2. Account Pro Tools (Import & Export QR Data + Customize Themes)
@@ -498,13 +494,6 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                QuickAccessTile(
-                    icon = Icons.Outlined.History,
-                    label = stringResource(R.string.nav_history),
-                    onClick = onOpenHistory,
-                    testTag = "home_quick_history",
-                    modifier = Modifier.weight(1f)
-                )
                 QuickAccessTile(
                     icon = Icons.Outlined.Settings,
                     label = stringResource(R.string.action_settings),
@@ -727,6 +716,30 @@ private fun RecentActivitySpotlightCard(
     }
 }
 
+
+/** One big navy "Finder" button that replaces the old Product Finder card. */
+@Composable
+private fun BigFinderButton(onClick: () -> Unit) {
+    val colors = QrSwiftTokens.colors
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(50),
+        color = if (colors.isDark) androidx.compose.ui.graphics.Color(0xFFEAF1FA) else androidx.compose.ui.graphics.Color(0xFF071A3B),
+        shadowElevation = 10.dp,
+        modifier = Modifier.fillMaxWidth().height(72.dp).testTag("home_product_finder_card")
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val fg = if (colors.isDark) androidx.compose.ui.graphics.Color(0xFF071A3B) else androidx.compose.ui.graphics.Color.White
+            Icon(Icons.Outlined.Search, contentDescription = null, tint = fg, modifier = Modifier.size(28.dp))
+            Spacer(Modifier.width(12.dp))
+            Text("Finder", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = fg)
+        }
+    }
+}
 
 @Composable
 private fun ProductFinderHomeCard(
@@ -1020,10 +1033,8 @@ private fun HomeFeatureGrid(
     val tiles = listOf(
         Tile("Container", Icons.Outlined.Inventory2, "home_generate_container_card", onContainer),
         Tile("Detectors", Icons.Outlined.CenterFocusWeak, "home_smart_detectors_card", onDetectors),
-        Tile("Finder", Icons.Outlined.Search, "home_tile_finder", onFinder),
         Tile("Scan", Icons.Outlined.QrCodeScanner, "home_tile_scan", onScan),
         Tile("Bulk", Icons.Outlined.GridView, "home_tile_bulk", onBulk),
-        Tile("History", Icons.Outlined.History, "home_tile_history", onHistory),
         Tile("Picking Acc.", Icons.Outlined.ShoppingBag, "home_tile_picking_acc", onPickingAcc)
     )
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {

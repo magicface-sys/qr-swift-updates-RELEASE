@@ -59,18 +59,18 @@ private enum class QuickType(val label: String, val icon: ImageVector) {
 fun QuickQrTypes(onUse: (String) -> Unit, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf<QuickType?>(null) }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        QuickType.entries.chunked(3).forEach { row ->
+        QuickType.entries.filter { it != QuickType.BAGS }.chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 row.forEach { type ->
                     Premium3DCard(
                         modifier = Modifier.weight(1f),
                         cornerRadius = 18.dp,
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 14.dp, horizontal = 6.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 10.dp, horizontal = 6.dp),
                         onClick = { open = type },
                         testTag = "quick_type_${type.name.lowercase()}"
                     ) {
                         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Icon(type.icon, null, tint = QrSwiftTokens.colors.accent, modifier = Modifier.size(28.dp))
+                            Icon(type.icon, null, tint = QrSwiftTokens.colors.accent, modifier = Modifier.size(24.dp))
                             Text(type.label, style = MaterialTheme.typography.labelLarge, color = QrSwiftTokens.colors.textPrimary, maxLines = 1)
                         }
                     }
