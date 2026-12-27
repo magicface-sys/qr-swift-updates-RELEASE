@@ -156,13 +156,28 @@ fun HistoryScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                IosSegmentedControl(
-                    items = HistoryFilter.entries,
-                    selectedItem = uiState.activeFilter,
-                    itemLabel = { it.label },
-                    onItemSelected = viewModel::onFilterSelected,
-                    itemTestTagPrefix = "history_filter"
-                )
+                androidx.compose.foundation.layout.Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    HistoryFilter.entries.forEachIndexed { index, filter ->
+                        val selected = filter == uiState.activeFilter
+                        androidx.compose.material3.Surface(
+                            onClick = { viewModel.onFilterSelected(filter) },
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                            color = if (selected) colors.primarySurface else androidx.compose.ui.graphics.Color(0xFF071A3B),
+                            shadowElevation = if (selected) 3.dp else 6.dp,
+                            modifier = Modifier.testTag("history_filter_$index")
+                        ) {
+                            Text(
+                                text = filter.label,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (selected) colors.textPrimary else androidx.compose.ui.graphics.Color.White,
+                                modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp)
+                            )
+                        }
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(14.dp))
             }

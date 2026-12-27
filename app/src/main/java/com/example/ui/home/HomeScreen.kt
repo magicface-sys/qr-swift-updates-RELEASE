@@ -378,60 +378,6 @@ fun HomeScreen(
                 )
             }
 
-            // C. "Features" -> 3 Signature Vibrant Gradient Tiles (Create QR, Scan QR, Bulk QR [Locked for Guests])
-            Premium3DSectionHeader(
-                title = "Features",
-                trailingAction = {
-                    TextButton(
-                        onClick = { onOpenGenerator(GeneratorMode.TEXT) },
-                        modifier = Modifier.minimumInteractiveComponentSize()
-                    ) {
-                        Text(
-                            text = "See all",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = colors.accent
-                        )
-                    }
-                }
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                VibrantFeatureTile(
-                    icon = Icons.Outlined.QrCode2,
-                    title = "Create QR",
-                    subtitle = "Text & Links",
-                    gradientStart = FeatureCoralStart,
-                    gradientEnd = FeatureCoralEnd,
-                    onClick = { onOpenGenerator(GeneratorMode.TEXT) },
-                    testTag = "home_feature_create",
-                    modifier = Modifier.weight(1f)
-                )
-                VibrantFeatureTile(
-                    icon = Icons.Outlined.QrCodeScanner,
-                    title = "Scan QR",
-                    subtitle = "Camera & Photo",
-                    gradientStart = FeatureSkyStart,
-                    gradientEnd = FeatureSkyEnd,
-                    onClick = onOpenScanner,
-                    testTag = "home_scan_card",
-                    modifier = Modifier.weight(1f)
-                )
-                VibrantFeatureTile(
-                    icon = Icons.Outlined.GridView,
-                    title = "Bulk QR",
-                    subtitle = if (isGuest) "Sign in to unlock" else "500+ ZIP & PDF",
-                    gradientStart = FeatureVioletStart,
-                    gradientEnd = FeatureVioletEnd,
-                    onClick = onOpenBulk,
-                    testTag = "home_bulk_card",
-                    locked = isGuest,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
             // C2. Account Pro Tools (Import & Export QR Data + Customize Themes)
             Premium3DSectionHeader(
                 title = "Pro Studio",
@@ -1094,7 +1040,16 @@ private fun HomeFeatureGrid(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(t.icon, contentDescription = null, tint = colors.accent, modifier = Modifier.size(32.dp))
+                            Surface(
+                                shape = RoundedCornerShape(20.dp),
+                                color = if (colors.isDark) colors.accentSoft else androidx.compose.ui.graphics.Color(0xFF071A3B),
+                                shadowElevation = 4.dp,
+                                modifier = Modifier.size(56.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(t.icon, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(26.dp))
+                                }
+                            }
                             Text(t.label, style = MaterialTheme.typography.labelLarge, color = colors.textPrimary, maxLines = 1)
                         }
                     }
