@@ -29,19 +29,19 @@ fun AppWallpaper(
     val colors = if (isDark) DarkCanvasBottom else LightCanvasBottom
     // Solid base so there is never a transparent window flash, even before the image decodes.
     val gradient = if (isDark) {
-        Brush.verticalGradient(listOf(Color(0xFF15153A), Color(0xFF23235A), Color(0xFF2F2F6E)))
+        Brush.verticalGradient(listOf(Color(0xFF080E1A), Color(0xFF0F182B), Color(0xFF070C17)))
     } else {
         Brush.verticalGradient(listOf(Color(0xFFEAF1FA), Color(0xFFF4F7FC), Color(0xFFDCE8F7)))
     }
     Box(modifier = modifier.fillMaxSize().background(colors))
     if (!customization.hasBackgroundImage) {
         Box(modifier = Modifier.fillMaxSize().background(gradient))
-        if (!isDark) {
+        run {
             // Subtle warm glow behind the main content, as in the neumorphic design.
             Box(
                 modifier = Modifier.fillMaxSize().background(
                     Brush.radialGradient(
-                        colors = listOf(Color(0xFFFFB66D).copy(alpha = 0.16f), Color.Transparent),
+                        colors = listOf(Color(0xFFFFB66D).copy(alpha = if (isDark) 0.09f else 0.16f), Color.Transparent),
                         center = androidx.compose.ui.geometry.Offset(540f, 700f),
                         radius = 900f
                     )
