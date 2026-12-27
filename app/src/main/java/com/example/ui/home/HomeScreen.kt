@@ -29,6 +29,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.CenterFocusStrong
+import androidx.compose.material.icons.outlined.CenterFocusWeak
+import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.ImportExport
@@ -320,11 +322,15 @@ fun HomeScreen(
                 secondaryButtonTestTag = "home_create_url_button"
             )
 
-            // B1b. Generate Container Card (Guest Mode & Account Mode)
-            GenerateContainerHomeCard(onOpen = onOpenGenerateContainer)
-
-            // B1c. Smart Detectors hub (F/V SKU, FMCG SKU, Bin) - Guest Mode & Account Mode
-            SmartDetectorsHomeCard(onOpen = onOpenSmartDetectors)
+            // B1b. Feature grid: Container, Detectors, Finder, Scan, Bulk, History
+            HomeFeatureGrid(
+                onContainer = onOpenGenerateContainer,
+                onDetectors = onOpenSmartDetectors,
+                onFinder = { onOpenProductFinder(false) },
+                onScan = onOpenScanner,
+                onBulk = onOpenBulk,
+                onHistory = onOpenHistory
+            )
 
             // B2. Product Finder & Scan to Select Card (Login-Required — Lock badge shown for Guests)
             ProductFinderHomeCard(
@@ -1008,6 +1014,52 @@ private fun GenerateContainerHomeCard(onOpen: () -> Unit) {
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+        }
+    }
+}
+
+/** The six main tools as a 3 x 2 grid of soft tiles, as in the design mockup. */
+@Composable
+private fun HomeFeatureGrid(
+    onContainer: () -> Unit,
+    onDetectors: () -> Unit,
+    onFinder: () -> Unit,
+    onScan: () -> Unit,
+    onBulk: () -> Unit,
+    onHistory: () -> Unit
+) {
+    val colors = QrSwiftTokens.colors
+    data class Tile(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val tag: String, val onClick: () -> Unit)
+    val tiles = listOf(
+        Tile("Container", Icons.Outlined.Inventory2, "home_generate_container_card", onContainer),
+        Tile("Detectors", Icons.Outlined.CenterFocusWeak, "home_smart_detectors_card", onDetectors),
+        Tile("Finder", Icons.Outlined.Search, "home_tile_finder", onFinder),
+        Tile("Scan", Icons.Outlined.QrCodeScanner, "home_tile_scan", onScan),
+        Tile("Bulk", Icons.Outlined.GridView, "home_tile_bulk", onBulk),
+        Tile("History", Icons.Outlined.History, "home_tile_history", onHistory)
+    )
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        tiles.chunked(3).forEach { row ->
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { t ->
+                    Premium3DCard(
+                        modifier = Modifier.weight(1f),
+                        cornerRadius = 20.dp,
+                        contentPadding = PaddingValues(vertical = 18.dp, horizontal = 6.dp),
+                        onClick = t.onClick,
+                        testTag = t.tag
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(t.icon, contentDescription = null, tint = colors.accent, modifier = Modifier.size(32.dp))
+                            Text(t.label, style = MaterialTheme.typography.labelLarge, color = colors.textPrimary, maxLines = 1)
+                        }
+                    }
+                }
             }
         }
     }
