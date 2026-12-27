@@ -93,12 +93,12 @@ fun Premium3DBottomBar(
                 destinations.forEach { dest ->
                     val selected = dest == currentDestination
                     val pillColor by animateColorAsState(
-                        targetValue = if (selected) colors.accentSoft else Color.Transparent,
-                        animationSpec = tween(durationMillis = 150),
+                        targetValue = if (selected) (if (colors.isDark) colors.accentSoft else Color(0xFF071A3B)) else Color.Transparent,
+                        animationSpec = tween(durationMillis = 250),
                         label = "nav_pill_bg"
                     )
                     val contentColor by animateColorAsState(
-                        targetValue = if (selected) colors.accent else colors.textMuted,
+                        targetValue = if (selected) (if (colors.isDark) colors.accent else Color.White) else colors.textMuted,
                         animationSpec = tween(durationMillis = 150),
                         label = "nav_pill_fg"
                     )

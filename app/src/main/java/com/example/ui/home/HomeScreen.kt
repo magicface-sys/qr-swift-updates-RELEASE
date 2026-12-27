@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -309,6 +310,32 @@ fun HomeScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.textSecondary
                 )
+            }
+
+            // Search pill (navy, icon on the right): opens the Smart Detector, which looks up QR codes, SKUs, bins and names
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = androidx.compose.ui.graphics.Color(0xFF071A3B),
+                shadowElevation = 8.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 52.dp)
+                    .clip(RoundedCornerShape(50))
+                    .clickable(onClick = onOpenSmartDetectors)
+                    .testTag("home_search_bar")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 22.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Search Results, QR codes, SKUs...",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = androidx.compose.ui.graphics.Color(0xFFE9F0F8),
+                        modifier = Modifier.weight(1f)
+                    )
+                    Icon(Icons.Outlined.Search, contentDescription = "Search", tint = androidx.compose.ui.graphics.Color.White)
+                }
             }
 
             // B. Hero Gradient Banner Card (Always free for Guests & Signed-In Users)

@@ -31,10 +31,24 @@ fun AppWallpaper(
     val gradient = if (isDark) {
         Brush.verticalGradient(listOf(Color(0xFF15153A), Color(0xFF23235A), Color(0xFF2F2F6E)))
     } else {
-        Brush.verticalGradient(listOf(Color(0xFFEDEEFA), Color(0xFFD9DBF3), Color(0xFFC6C9EC)))
+        Brush.verticalGradient(listOf(Color(0xFFEAF1FA), Color(0xFFF4F7FC), Color(0xFFDCE8F7)))
     }
     Box(modifier = modifier.fillMaxSize().background(colors))
-    if (!customization.hasBackgroundImage) Box(modifier = Modifier.fillMaxSize().background(gradient))
+    if (!customization.hasBackgroundImage) {
+        Box(modifier = Modifier.fillMaxSize().background(gradient))
+        if (!isDark) {
+            // Subtle warm glow behind the main content, as in the neumorphic design.
+            Box(
+                modifier = Modifier.fillMaxSize().background(
+                    Brush.radialGradient(
+                        colors = listOf(Color(0xFFFFB66D).copy(alpha = 0.16f), Color.Transparent),
+                        center = androidx.compose.ui.geometry.Offset(540f, 700f),
+                        radius = 900f
+                    )
+                )
+            )
+        }
+    }
     if (!customization.hasBackgroundImage) return
 
     var image by remember { mutableStateOf<ImageBitmap?>(null) }
