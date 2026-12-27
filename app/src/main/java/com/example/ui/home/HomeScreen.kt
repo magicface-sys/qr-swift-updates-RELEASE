@@ -726,7 +726,7 @@ private fun BigFinderButton(onClick: () -> Unit) {
         shape = RoundedCornerShape(50),
         color = if (colors.isDark) androidx.compose.ui.graphics.Color(0xFFEAF1FA) else androidx.compose.ui.graphics.Color(0xFF071A3B),
         shadowElevation = 10.dp,
-        modifier = Modifier.fillMaxWidth().height(72.dp).testTag("home_product_finder_card")
+        modifier = Modifier.fillMaxWidth().height(72.dp).testTag("home_product_finder_button")
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
