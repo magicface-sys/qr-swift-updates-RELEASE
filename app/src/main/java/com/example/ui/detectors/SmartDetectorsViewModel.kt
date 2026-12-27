@@ -23,6 +23,7 @@ import com.example.domain.product.MlKitProductAnalyzer
 import com.example.domain.container.ContainerIdParser
 import com.example.domain.sku.BinLocations
 import com.example.domain.sku.DetectorMode
+import com.example.domain.sku.DetectorTiles
 import com.example.domain.sku.ExtractedCandidates
 import com.example.domain.sku.OcrCandidateExtractor
 import kotlinx.coroutines.CancellationException
@@ -67,7 +68,8 @@ data class DetectorsUiState(
     val signedIn: Boolean = false,
     /** The platform chosen for the open product, and whether the company question is showing. */
     val platformMark: PlatformMarkEntity? = null,
-    val askCompany: Boolean = false
+    val askCompany: Boolean = false,
+    val tileOrder: List<String> = DetectorTiles.default
 )
 
 class SmartDetectorsViewModel(
@@ -88,6 +90,9 @@ class SmartDetectorsViewModel(
     private var lastSyncAt = 0L
 
     init {
+        viewModelScope.launch {
+            preferences.detectorTileOrder.collect { saved -> _state.update { it.copy(tileOrder = DetectorTiles.normalize(saved)) } }
+        }
         viewModelScope.launch {
             preferences.insightsSharingEnabled.collect { on -> _state.update { it.copy(insightsOn = on) } }
         }
@@ -307,6 +312,35 @@ class SmartDetectorsViewModel(
         viewModelScope.launch { repository.learn(q, item) }
     }
     fun dismissSelected() = _state.update { it.copy(selected = null, platformMark = null, askCompany = false) }
+
+    /** Live while dragging; saved when the finger lifts. */
+    fun moveTile(from: Int, to: Int) =
+        _state.update { it.copy(tileOrder = DetectorTiles.move(it.tileOrder, from, to)) }
+
+    fun saveTileOrder() {
+        val order = _state.value.tileOrder
+        viewModelScope.launch { preferences.setDetectorTileOrder(DetectorTiles.serialize(order)) }
+    }
+
+    /** What a tap on a tile does with what the photo/screenshot contained. Returns the QR text to open, if any. */
+    fun onTileTapped(tile: String): String? {
+        val d = _state.value.detected
+        return when (tile) {
+            DetectorTiles.CONTAINER -> d?.containerIds?.firstOrNull().also {
+                if (it == null) _state.update { s -> s.copy(message = "No container ID yet. Add a photo or screenshot.") }
+            }
+            DetectorTiles.BIN -> {
+                val bin = d?.binCodes?.firstOrNull() ?: _state.value.activeBin
+                if (bin == null) _state.update { it.copy(message = "No bin yet. Add a photo or screenshot.") } else searchFor(bin)
+                bin
+            }
+            else -> {
+                val code = d?.numericCodes?.firstOrNull()?.digits ?: d?.nameLines?.firstOrNull()
+                if (code == null) _state.update { it.copy(message = "No SKU yet. Add a photo or screenshot.") } else searchFor(code)
+                null
+            }
+        }
+    }
 
     // ---- selling platform (Flipkart, BigBasket, Zepto, Blinkit, Other) ----
 
