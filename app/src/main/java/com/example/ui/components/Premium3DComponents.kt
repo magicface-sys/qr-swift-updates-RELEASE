@@ -102,8 +102,8 @@ fun Premium3DCard(
         label = "card_3d_elevation"
     )
     val pressScale by animateFloatAsState(
-        targetValue = if (onClick != null && isPressed) 0.988f else 1f,
-        animationSpec = tween(durationMillis = 90),
+        targetValue = if (onClick != null && isPressed) 0.965f else 1f,
+        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 500f),
         label = "card_3d_scale"
     )
     val highlightColor = colors.highlightEdge

@@ -1,5 +1,6 @@
 package com.example.ui.home
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -61,7 +62,7 @@ fun PickingBagHomeCard(modifier: Modifier = Modifier) {
         contentPadding = PaddingValues(14.dp),
         testTag = "home_picking_bag_card"
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.animateContentSize()) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(
                     Modifier.size(44.dp).background(colors.accent.copy(alpha = 0.16f), CircleShape),
