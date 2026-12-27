@@ -3,13 +3,13 @@ package com.example.domain.qr
 import kotlin.random.Random
 
 /**
- * Picking bag IDs: a fixed prefix, a dash and exactly nine digits (CBM-987456431). The letters never change;
+ * Picking bag IDs: a fixed prefix, a dash and exactly nine digits (CBS-654764456). The letters never change;
  * only the number does, each time the ID is refreshed.
  */
 enum class PickingBag(val label: String, val prefix: String, val sampleNumber: String) {
-    SMALL("Small", "CBM", "987456431"),
-    MEDIUM("Medium", "CBS", "982568415"),
-    LARGE("Large", "CBS", "845678523");
+    SMALL("Small", "CBS", "654764456"),
+    MEDIUM("Medium", "CBM", "654764456"),
+    LARGE("Large", "CBL", "654764456");
 
     val sampleId: String get() = "$prefix-$sampleNumber"
 }

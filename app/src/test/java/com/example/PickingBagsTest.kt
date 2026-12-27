@@ -11,9 +11,9 @@ import kotlin.random.Random
 class PickingBagsTest {
     @Test
     fun sampleIdsMatchTheSpec() {
-        assertEquals("CBM-987456431", PickingBag.SMALL.sampleId)
-        assertEquals("CBS-982568415", PickingBag.MEDIUM.sampleId)
-        assertEquals("CBS-845678523", PickingBag.LARGE.sampleId)
+        assertEquals("CBS-654764456", PickingBag.SMALL.sampleId)
+        assertEquals("CBM-654764456", PickingBag.MEDIUM.sampleId)
+        assertEquals("CBL-654764456", PickingBag.LARGE.sampleId)
         PickingBag.entries.forEach { assertTrue(PickingBags.isValid(it, it.sampleId)) }
     }
 
@@ -37,16 +37,16 @@ class PickingBagsTest {
         repeat(100) {
             val next = PickingBags.refresh(PickingBag.SMALL, id, rnd)
             assertNotEquals(id, next)
-            assertTrue(next.startsWith("CBM-"))
+            assertTrue(next.startsWith("CBS-"))
             id = next
         }
     }
 
     @Test
     fun rejectsWrongShapes() {
-        assertTrue(!PickingBags.isValid(PickingBag.SMALL, "CBM-12345678"))
-        assertTrue(!PickingBags.isValid(PickingBag.SMALL, "CBS-987456431"))
-        assertTrue(!PickingBags.isValid(PickingBag.SMALL, "CBM-0123456789"))
-        assertTrue(!PickingBags.isValid(PickingBag.SMALL, "CBM-087456431"))
+        assertTrue(!PickingBags.isValid(PickingBag.SMALL, "CBS-12345678"))
+        assertTrue(!PickingBags.isValid(PickingBag.SMALL, "CBM-987456431"))
+        assertTrue(!PickingBags.isValid(PickingBag.SMALL, "CBS-0123456789"))
+        assertTrue(!PickingBags.isValid(PickingBag.SMALL, "CBS-087456431"))
     }
 }
