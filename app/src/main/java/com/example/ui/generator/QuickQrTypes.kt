@@ -107,6 +107,7 @@ private fun QuickTypeDialog(type: QuickType, onDismiss: () -> Unit, onDone: (Str
         QuickType.SMS -> listOf("Phone number" to KeyboardType.Phone, "Message (optional)" to KeyboardType.Text)
         QuickType.LOCATION -> listOf("Latitude" to KeyboardType.Decimal, "Longitude" to KeyboardType.Decimal)
         QuickType.EMAIL -> listOf("To" to KeyboardType.Email, "Subject (optional)" to KeyboardType.Text, "Message (optional)" to KeyboardType.Text)
+        QuickType.BAGS -> emptyList() // handled by PickingBagsDialog
     }
     val values = listOf(a, b, c, d)
     val setters = listOf<(String) -> Unit>({ a = it }, { b = it }, { c = it }, { d = it })
@@ -145,6 +146,7 @@ private fun QuickTypeDialog(type: QuickType, onDismiss: () -> Unit, onDone: (Str
                     QuickType.SMS -> QrPayloads.sms(a, b)
                     QuickType.LOCATION -> QrPayloads.location(a, b)
                     QuickType.EMAIL -> QrPayloads.email(a, b, c)
+                    QuickType.BAGS -> PayloadResult.Error("Use the picking bags dialog.")
                 }
                 when (r) {
                     is PayloadResult.Ok -> onDone(r.text)
