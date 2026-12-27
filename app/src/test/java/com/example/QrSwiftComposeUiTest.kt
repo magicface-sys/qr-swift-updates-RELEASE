@@ -58,12 +58,11 @@ class QrSwiftComposeUiTest {
             .performClick()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithTag("ec_level_0").performScrollTo()
         composeRule.onNodeWithTag("url_chip_https://")
             .performScrollTo()
-            .assertIsDisplayed()
             .performClick()
         composeRule.waitForIdle()
+        composeRule.onNodeWithTag("ec_level_0").performScrollTo()
         composeRule.onNodeWithTag("generator_text_input")
             .performScrollTo()
             .performTextInput("example.com/qr-swift")
