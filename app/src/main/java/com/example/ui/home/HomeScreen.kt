@@ -322,6 +322,9 @@ fun HomeScreen(
                 secondaryButtonTestTag = "home_create_url_button"
             )
 
+            // B1a. Picking bags (Small | Medium | Large) directly under the hero
+            PickingBagHomeCard()
+
             // B1b. Feature grid: Container, Detectors, Finder, Scan, Bulk, History
             HomeFeatureGrid(
                 onContainer = onOpenGenerateContainer,
