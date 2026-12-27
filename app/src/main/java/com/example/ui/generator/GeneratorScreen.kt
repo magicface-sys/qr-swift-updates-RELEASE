@@ -315,6 +315,9 @@ fun GeneratorScreen(
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
+                QuickQrTypes(onUse = viewModel::onInputChanged)
+
+                Spacer(modifier = Modifier.height(12.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
