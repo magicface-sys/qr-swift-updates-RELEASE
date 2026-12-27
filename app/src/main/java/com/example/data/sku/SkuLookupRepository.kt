@@ -37,7 +37,10 @@ data class SkuItemView(
     val origin: ResultOrigin,
     val sourceUrl: String?,
     val imageUrl: String?,
-    val bins: List<String>
+    val bins: List<String>,
+    val company: String? = null,
+    val zone: String? = null,
+    val packType: String? = null
 )
 
 data class SkuMatch(val item: SkuItemView, val kind: MatchKind)
@@ -290,12 +293,14 @@ class SkuLookupRepository(
         val origin = when (e.source) {
             SkuSource.SEED -> ResultOrigin.BUILT_IN
             SkuSource.ONLINE -> ResultOrigin.CACHED_ONLINE
+            SkuSource.CATALOG -> ResultOrigin.BUILT_IN
             else -> ResultOrigin.USER
         }
         return SkuItemView(
             key = e.sku, keyKind = BinItemKind.SKU, name = e.productName, brand = e.brand, packSize = e.packSize,
             category = e.category, stackingGroup = e.stackingGroup, relatedEans = e.eanList(), mrp = e.mrp,
-            organic = e.organic, origin = origin, sourceUrl = e.sourceUrl, imageUrl = null, bins = bins
+            organic = e.organic, origin = origin, sourceUrl = e.sourceUrl, imageUrl = null, bins = bins,
+            company = e.company, zone = e.zone, packType = e.packType
         )
     }
 

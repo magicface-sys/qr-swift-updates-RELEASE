@@ -115,6 +115,23 @@ class SkuDatabaseTest {
         assertEquals(expected, schemaOf(sql, "platform_marks"))
     }
 
+    @Test
+    fun migration7To8AddsTheCatalogColumns() {
+        val sql = db.openHelper.writableDatabase
+        val expected = schemaOf(sql, "sku_items")
+        assertTrue(expected.any { it.contains("company") })
+        sql.execSQL("DROP TABLE `sku_items`")
+        sql.execSQL(
+            "CREATE TABLE `sku_items` (`sku` TEXT NOT NULL, `productName` TEXT NOT NULL, `normalizedName` TEXT NOT NULL, " +
+                "`brand` TEXT, `category` TEXT NOT NULL, `stackingGroup` TEXT, `packSize` TEXT, `packValue` REAL, " +
+                "`packUnit` TEXT, `organic` INTEGER NOT NULL, `relatedEans` TEXT NOT NULL, `mrp` TEXT, " +
+                "`source` TEXT NOT NULL, `syncStatus` TEXT NOT NULL, `sourceUrl` TEXT, `createdAt` INTEGER NOT NULL, " +
+                "`updatedAt` INTEGER NOT NULL, PRIMARY KEY(`sku`))"
+        )
+        AppDatabase.MIGRATION_7_8.migrate(sql)
+        assertEquals(expected, schemaOf(sql, "sku_items"))
+    }
+
     private fun schemaOf(sql: SupportSQLiteDatabase, table: String): List<String> {
         val out = mutableListOf<String>()
         sql.query("PRAGMA table_info(`$table`)").use { c ->
