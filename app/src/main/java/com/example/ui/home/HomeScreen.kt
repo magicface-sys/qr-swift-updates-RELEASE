@@ -52,6 +52,7 @@ import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -133,6 +134,7 @@ fun HomeScreen(
     val historyState by historyViewModel.uiState.collectAsStateWithLifecycle()
     val recentItems = remember(historyState.items) { historyState.items.take(4) }
     var inspectedEntry by remember { mutableStateOf<HistoryEntity?>(null) }
+    var showPickingAcc by remember { mutableStateOf(false) }
     val isGuest = authUser == null
 
     Column(
@@ -352,11 +354,6 @@ fun HomeScreen(
                 )
             }
 
-            // B1a. Picking bags (Small | Medium | Large) directly under the hero
-            PremiumEntrance(1) {
-                PickingBagHomeCard()
-            }
-
             // B1b. Feature grid: Container, Detectors, Finder, Scan, Bulk, History
             PremiumEntrance(2) {
                 HomeFeatureGrid(
@@ -365,7 +362,8 @@ fun HomeScreen(
                     onFinder = { onOpenProductFinder(false) },
                     onScan = onOpenScanner,
                     onBulk = onOpenBulk,
-                    onHistory = onOpenHistory
+                    onHistory = onOpenHistory,
+                    onPickingAcc = { showPickingAcc = true }
                 )
             }
 
@@ -526,6 +524,8 @@ fun HomeScreen(
             Spacer(modifier = Modifier.height(8.dp))
         }
     }
+
+    if (showPickingAcc) PickingAccDialog(onDismiss = { showPickingAcc = false })
 
     val entry = inspectedEntry
     if (entry != null) {
@@ -1012,7 +1012,8 @@ private fun HomeFeatureGrid(
     onFinder: () -> Unit,
     onScan: () -> Unit,
     onBulk: () -> Unit,
-    onHistory: () -> Unit
+    onHistory: () -> Unit,
+    onPickingAcc: () -> Unit
 ) {
     val colors = QrSwiftTokens.colors
     data class Tile(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val tag: String, val onClick: () -> Unit)
@@ -1022,7 +1023,8 @@ private fun HomeFeatureGrid(
         Tile("Finder", Icons.Outlined.Search, "home_tile_finder", onFinder),
         Tile("Scan", Icons.Outlined.QrCodeScanner, "home_tile_scan", onScan),
         Tile("Bulk", Icons.Outlined.GridView, "home_tile_bulk", onBulk),
-        Tile("History", Icons.Outlined.History, "home_tile_history", onHistory)
+        Tile("History", Icons.Outlined.History, "home_tile_history", onHistory),
+        Tile("Picking Acc.", Icons.Outlined.ShoppingBag, "home_tile_picking_acc", onPickingAcc)
     )
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         tiles.chunked(3).forEach { row ->
@@ -1054,6 +1056,7 @@ private fun HomeFeatureGrid(
                         }
                     }
                 }
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

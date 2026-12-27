@@ -51,7 +51,7 @@ private enum class QuickType(val label: String, val icon: ImageVector) {
     SMS("SMS", Icons.Outlined.Sms),
     LOCATION("Location", Icons.Outlined.LocationOn),
     EMAIL("Email", Icons.Outlined.Email),
-    BAGS("Picking Bags", Icons.Outlined.ShoppingBag)
+    BAGS("Picking Acc.", Icons.Outlined.ShoppingBag)
 }
 
 /** Six ready-made QR types in a 3 x 2 grid. Picking one asks for its fields and puts the finished text in the generator. */
@@ -166,7 +166,7 @@ private fun PickingBagsDialog(onDismiss: () -> Unit, onUse: (String) -> Unit) {
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Picking bags") },
+        title = { Text("Picking Acc.") },
         text = {
             val engine = remember { com.example.domain.qr.QrCodeEngine() }
             Column(
