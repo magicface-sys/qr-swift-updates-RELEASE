@@ -91,6 +91,11 @@ class QrSwiftContainer(
         ProductFinderRepository(intelligence = productIntelligenceRepository)
     private val skuStore = RoomSkuStore(database.skuDao())
     val skuSeedLoader: SkuSeedLoader = SkuSeedLoader(application, skuStore)
+    val bigBasketCatalogLoader: com.example.data.sku.BigBasketCatalogLoader = com.example.data.sku.BigBasketCatalogLoader(
+        application, skuStore,
+        isLoaded = { userPreferencesRepository.bigBasketCatalogLoaded() },
+        markLoaded = { userPreferencesRepository.markBigBasketCatalogLoaded() }
+    )
     /** The two opt-in switches (usage insights, contribute learned links). Both off until the person turns them on. */
     val consentState: ConsentState = ConsentState()
     val skuLookupRepository: SkuLookupRepository = SkuLookupRepository(
@@ -154,7 +159,10 @@ class QrSwiftApplication : Application() {
         container = QrSwiftContainer(this)
         appScope.launch { container.remoteConfigSource.start() }
         // Built-in SKU catalogue for the Smart Detectors hub (adds only missing rows; user edits are kept).
-        appScope.launch { container.skuSeedLoader.ensureSeeded() }
+        appScope.launch {
+            container.skuSeedLoader.ensureSeeded()
+            container.bigBasketCatalogLoader.ensureLoaded()
+        }
         // Keep the opt-in switches readable from anywhere without blocking.
         appScope.launch {
             container.userPreferencesRepository.insightsSharingEnabled.collect { container.consentState.insights = it }

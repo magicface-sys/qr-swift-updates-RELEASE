@@ -560,6 +560,9 @@ private fun ItemSheet(
             }
             DetailLine("${item.keyKind}", item.key, mono = true)
             DetailLine("Brand", item.brand)
+            DetailLine("Company", item.company)
+            DetailLine("Warehouse zone", item.zone)
+            DetailLine("Pack type", item.packType)
             DetailLine("Weight / pack", item.packSize)
             DetailLine("Stacking group", item.stackingGroup)
             DetailLine("Category", item.category)

@@ -45,6 +45,7 @@ class UserPreferencesRepository(private val context: Context) {
         val INSIGHTS_SHARING_ENABLED = booleanPreferencesKey("insights_sharing_enabled")
         val LEARNING_CONTRIBUTE_ENABLED = booleanPreferencesKey("learning_contribute_enabled")
         val DETECTOR_TILE_ORDER = stringPreferencesKey("detector_tile_order")
+        val BIGBASKET_CATALOG_V1_LOADED = booleanPreferencesKey("bigbasket_catalog_v1_loaded")
         val LEARNING_LAST_PULL_MS = longPreferencesKey("learning_last_pull_ms")
         val OPTIONAL_DIAGNOSTICS_ENABLED = booleanPreferencesKey("optional_diagnostics_enabled")
         val SECURITY_MONITORING_ENABLED = booleanPreferencesKey("security_monitoring_enabled")
@@ -113,6 +114,13 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setDetectorTileOrder(value: String) {
         context.qrSwiftDataStore.edit { it[Keys.DETECTOR_TILE_ORDER] = value }
+    }
+
+    suspend fun bigBasketCatalogLoaded(): Boolean =
+        context.qrSwiftDataStore.data.first()[Keys.BIGBASKET_CATALOG_V1_LOADED] ?: false
+
+    suspend fun markBigBasketCatalogLoaded() {
+        context.qrSwiftDataStore.edit { it[Keys.BIGBASKET_CATALOG_V1_LOADED] = true }
     }
 
     suspend fun learningLastPullMs(): Long =

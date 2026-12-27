@@ -102,6 +102,7 @@ class SkuDatabaseTest {
         assertTrue(expected.values.all { it.isNotEmpty() })
         tables.forEach { sql.execSQL("DROP TABLE `$it`") }
         AppDatabase.MIGRATION_5_6.migrate(sql)
+        AppDatabase.MIGRATION_7_8.migrate(sql) // sku_items gained four columns after version 6
         tables.forEach { assertEquals("Schema of $it", expected.getValue(it), schemaOf(sql, it)) }
     }
 
@@ -113,6 +114,25 @@ class SkuDatabaseTest {
         sql.execSQL("DROP TABLE `platform_marks`")
         AppDatabase.MIGRATION_6_7.migrate(sql)
         assertEquals(expected, schemaOf(sql, "platform_marks"))
+    }
+
+    @Test
+    fun migration7To8AddsTheCatalogColumns() {
+        val sql = db.openHelper.writableDatabase
+        val expected = schemaOf(sql, "sku_items")
+        assertTrue(expected.any { it.contains("company") })
+        sql.execSQL("DROP TABLE `sku_items`")
+        sql.execSQL(
+            "CREATE TABLE `sku_items` (`sku` TEXT NOT NULL, `productName` TEXT NOT NULL, `normalizedName` TEXT NOT NULL, " +
+                "`brand` TEXT, `category` TEXT NOT NULL, `stackingGroup` TEXT, `packSize` TEXT, `packValue` REAL, " +
+                "`packUnit` TEXT, `organic` INTEGER NOT NULL, `relatedEans` TEXT NOT NULL, `mrp` TEXT, " +
+                "`source` TEXT NOT NULL, `syncStatus` TEXT NOT NULL, `sourceUrl` TEXT, `createdAt` INTEGER NOT NULL, " +
+                "`updatedAt` INTEGER NOT NULL, PRIMARY KEY(`sku`))"
+        )
+        sql.execSQL("CREATE INDEX IF NOT EXISTS `index_sku_items_normalizedName` ON `sku_items` (`normalizedName`)")
+        sql.execSQL("CREATE INDEX IF NOT EXISTS `index_sku_items_stackingGroup` ON `sku_items` (`stackingGroup`)")
+        AppDatabase.MIGRATION_7_8.migrate(sql)
+        assertEquals(expected, schemaOf(sql, "sku_items"))
     }
 
     private fun schemaOf(sql: SupportSQLiteDatabase, table: String): List<String> {

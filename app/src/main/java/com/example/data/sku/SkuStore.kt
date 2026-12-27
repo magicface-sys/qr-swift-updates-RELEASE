@@ -14,6 +14,7 @@ object SkuSource {
     const val SEED = "SEED"
     const val USER = "USER"
     const val ONLINE = "ONLINE"
+    const val CATALOG = "CATALOG"
 }
 
 /** Cache state of a catalogue row. [ONLINE_FETCHED] rows were saved from an online lookup for offline reuse. */
@@ -61,7 +62,12 @@ data class SkuItemEntity(
     val syncStatus: String,
     val sourceUrl: String?,
     val createdAt: Long,
-    val updatedAt: Long
+    val updatedAt: Long,
+    /** Filled for rows from the BigBasket catalogue. */
+    val company: String? = null,
+    val zone: String? = null,
+    val catalogCategory: String? = null,
+    val packType: String? = null
 ) {
     fun eanList(): List<String> = relatedEans.split(',').map { it.trim() }.filter { it.isNotEmpty() }
 
