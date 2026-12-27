@@ -367,11 +367,6 @@ fun HomeScreen(
                 )
             }
 
-            // B2. Product Finder & Scan to Select Card (Login-Required — Lock badge shown for Guests)
-            PremiumEntrance(3) {
-                BigFinderButton(onClick = { onOpenProductFinder(false) })
-            }
-
             // C2. Account Pro Tools (Import & Export QR Data + Customize Themes)
             Premium3DSectionHeader(
                 title = "Pro Studio",
@@ -717,30 +712,6 @@ private fun RecentActivitySpotlightCard(
 }
 
 
-/** One big navy "Finder" button that replaces the old Product Finder card. */
-@Composable
-private fun BigFinderButton(onClick: () -> Unit) {
-    val colors = QrSwiftTokens.colors
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(50),
-        color = if (colors.isDark) androidx.compose.ui.graphics.Color(0xFFEAF1FA) else androidx.compose.ui.graphics.Color(0xFF071A3B),
-        shadowElevation = 10.dp,
-        modifier = Modifier.fillMaxWidth().height(72.dp).testTag("home_product_finder_button")
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val fg = if (colors.isDark) androidx.compose.ui.graphics.Color(0xFF071A3B) else androidx.compose.ui.graphics.Color.White
-            Icon(Icons.Outlined.Search, contentDescription = null, tint = fg, modifier = Modifier.size(28.dp))
-            Spacer(Modifier.width(12.dp))
-            Text("Finder", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = fg)
-        }
-    }
-}
-
 @Composable
 private fun ProductFinderHomeCard(
     isLocked: Boolean,
@@ -1033,6 +1004,7 @@ private fun HomeFeatureGrid(
     val tiles = listOf(
         Tile("Container", Icons.Outlined.Inventory2, "home_generate_container_card", onContainer),
         Tile("Detectors", Icons.Outlined.CenterFocusWeak, "home_smart_detectors_card", onDetectors),
+        Tile("Finder", Icons.Outlined.Search, "home_product_finder_button", onFinder),
         Tile("Scan", Icons.Outlined.QrCodeScanner, "home_tile_scan", onScan),
         Tile("Bulk", Icons.Outlined.GridView, "home_tile_bulk", onBulk),
         Tile("Picking Acc.", Icons.Outlined.ShoppingBag, "home_tile_picking_acc", onPickingAcc)
