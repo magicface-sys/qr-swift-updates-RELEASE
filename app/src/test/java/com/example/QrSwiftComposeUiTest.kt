@@ -38,7 +38,7 @@ class QrSwiftComposeUiTest {
         composeRule.onNodeWithTag("home_tile_bulk")
             .performScrollTo()
             .assertIsDisplayed()
-        composeRule.onNodeWithTag("home_quick_history")
+        composeRule.onNodeWithTag("home_quick_settings")
             .performScrollTo()
             .assertIsDisplayed()
         composeRule.onNodeWithTag("home_quick_about")
