@@ -41,19 +41,19 @@ val DarkAccentShadow = Color(0x555B50FF)
 // =========================================================================
 // LIGHT MODE — Crisp Cool-Indigo High-Readability Palette (WCAG AA+)
 // =========================================================================
-val LightCanvasBackground = Color(0xFFF4F6FD)   // Clean cool-indigo canvas
-val LightCanvasGlowTop = Color(0xFFE7EDFF)      // Subtle airy indigo top wash
-val LightCanvasBottom = Color(0xFFF4F6FD)
-val LightPrimarySurface = Color(0xFFFFFFFF)     // Elevated crisp white surfaces
-val LightSecondarySurface = Color(0xFFEAEEF9)   // Inset segmented tracks & pills
-val LightTextPrimary = Color(0xFF14192E)        // Deep ink-navy primary text (16.8:1)
+val LightCanvasBackground = Color(0xFFEAF1FA)   // Clean cool-indigo canvas
+val LightCanvasGlowTop = Color(0xFFF4F7FC)      // Subtle airy indigo top wash
+val LightCanvasBottom = Color(0xFFDCE8F7)
+val LightPrimarySurface = Color(0xFFE9F0F8)     // Elevated crisp white surfaces
+val LightSecondarySurface = Color(0xFFF4F7FC)   // Inset segmented tracks & pills
+val LightTextPrimary = Color(0xFF172033)        // Deep ink-navy primary text (16.8:1)
 val LightTextSecondary = Color(0xFF4F5A78)      // High-contrast slate-navy (6.9:1)
 val LightTextMuted = Color(0xFF677494)          // Accessible muted metadata (4.7:1)
-val LightPrimaryBlue = Color(0xFF2563EB)        // Vibrant royal blue accent
+val LightPrimaryBlue = Color(0xFF071A3B)        // Vibrant royal blue accent
 val LightSecondaryBlue = Color(0xFF6366F1)      // Electric indigo highlight
-val LightAccentSoft = Color(0xFFE8EFFF)         // Soft indigo-blue pill fill
-val LightAccentOnSoft = Color(0xFF1D4ED8)       // Crisp blue text on soft fill
-val LightBorder = Color(0xFFDFE4F2)             // Visible crisp card border
+val LightAccentSoft = Color(0xFFDCE8F7)         // Soft indigo-blue pill fill
+val LightAccentOnSoft = Color(0xFF071A3B)       // Crisp blue text on soft fill
+val LightBorder = Color(0xFFDCE5F0)             // Visible crisp card border
 val LightBorderStrong = Color(0xFFC5CEE3)       // Crisp input border
 val LightInputBackground = Color(0xFFFFFFFF)    // Pure white input surface
 val LightPlaceholder = Color(0xFF677494)        // Accessible placeholder
@@ -68,8 +68,8 @@ val LightErrorOnSoft = Color(0xFFB91C1C)
 
 // Light Mode 3D Depth & Soft Directional Shadows
 val LightHighlightEdge = Color(0xEBFFFFFF)
-val LightAmbientShadow = Color(0x16141B3E)
-val LightSpotShadow = Color(0x28141B3E)
+val LightAmbientShadow = Color(0x1F071A3B)
+val LightSpotShadow = Color(0x33071A3B)
 val LightAccentShadow = Color(0x454F46E5)
 
 // =========================================================================
