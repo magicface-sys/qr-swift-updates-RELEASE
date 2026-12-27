@@ -84,6 +84,7 @@ import com.example.ui.components.Hero3DBannerCard
 import com.example.ui.components.Premium3DCard
 import com.example.ui.components.Premium3DIconButton
 import com.example.ui.components.Premium3DSectionHeader
+import com.example.ui.components.PremiumEntrance
 import com.example.ui.components.QrResultSheet
 import com.example.ui.components.StatusPillBadge
 import com.example.ui.components.VibrantFeatureTile
@@ -311,36 +312,44 @@ fun HomeScreen(
             }
 
             // B. Hero Gradient Banner Card (Always free for Guests & Signed-In Users)
-            Hero3DBannerCard(
-                headline = "Create\nInstant QR\nCodes",
-                primaryCtaLabel = stringResource(R.string.home_text_shortcut),
-                secondaryCtaLabel = stringResource(R.string.home_url_shortcut),
-                onPrimaryClick = { onOpenGenerator(GeneratorMode.TEXT) },
-                onSecondaryClick = { onOpenGenerator(GeneratorMode.URL) },
-                cardTestTag = "home_create_card",
-                primaryButtonTestTag = "home_create_text_button",
-                secondaryButtonTestTag = "home_create_url_button"
-            )
+            PremiumEntrance(0) {
+                Hero3DBannerCard(
+                    headline = "Create\nInstant QR\nCodes",
+                    primaryCtaLabel = stringResource(R.string.home_text_shortcut),
+                    secondaryCtaLabel = stringResource(R.string.home_url_shortcut),
+                    onPrimaryClick = { onOpenGenerator(GeneratorMode.TEXT) },
+                    onSecondaryClick = { onOpenGenerator(GeneratorMode.URL) },
+                    cardTestTag = "home_create_card",
+                    primaryButtonTestTag = "home_create_text_button",
+                    secondaryButtonTestTag = "home_create_url_button"
+                )
+            }
 
             // B1a. Picking bags (Small | Medium | Large) directly under the hero
-            PickingBagHomeCard()
+            PremiumEntrance(1) {
+                PickingBagHomeCard()
+            }
 
             // B1b. Feature grid: Container, Detectors, Finder, Scan, Bulk, History
-            HomeFeatureGrid(
-                onContainer = onOpenGenerateContainer,
-                onDetectors = onOpenSmartDetectors,
-                onFinder = { onOpenProductFinder(false) },
-                onScan = onOpenScanner,
-                onBulk = onOpenBulk,
-                onHistory = onOpenHistory
-            )
+            PremiumEntrance(2) {
+                HomeFeatureGrid(
+                    onContainer = onOpenGenerateContainer,
+                    onDetectors = onOpenSmartDetectors,
+                    onFinder = { onOpenProductFinder(false) },
+                    onScan = onOpenScanner,
+                    onBulk = onOpenBulk,
+                    onHistory = onOpenHistory
+                )
+            }
 
             // B2. Product Finder & Scan to Select Card (Login-Required — Lock badge shown for Guests)
-            ProductFinderHomeCard(
-                isLocked = isGuest,
-                onOpenScanToSelect = { onOpenProductFinder(true) },
-                onOpenProductFinder = { onOpenProductFinder(false) }
-            )
+            PremiumEntrance(3) {
+                ProductFinderHomeCard(
+                    isLocked = isGuest,
+                    onOpenScanToSelect = { onOpenProductFinder(true) },
+                    onOpenProductFinder = { onOpenProductFinder(false) }
+                )
+            }
 
             // C. "Features" -> 3 Signature Vibrant Gradient Tiles (Create QR, Scan QR, Bulk QR [Locked for Guests])
             Premium3DSectionHeader(

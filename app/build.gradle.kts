@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.qrswift.kxvpqm"
     minSdk = 24
     targetSdk = 36
-    versionCode = 22
-    versionName = "2.11.1"
+    versionCode = 23
+    versionName = "2.12.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
