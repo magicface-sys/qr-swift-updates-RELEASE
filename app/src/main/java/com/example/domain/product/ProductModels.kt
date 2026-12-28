@@ -73,7 +73,9 @@ data class ProductMatch(
     val priceHint: String? = null,
     val confidence: MatchConfidence = MatchConfidence.MEDIUM,
     val matchStatusLabel: String = confidence.label,
-    val highlights: List<String> = emptyList()
+    val highlights: List<String> = emptyList(),
+    /** Image copy saved on the phone (set for products answered from the saved list). */
+    val localImagePath: String? = null
 )
 
 data class VisualIdentificationSummary(
@@ -92,7 +94,13 @@ data class VisualIdentificationSummary(
 data class ProductSearchResult(
     val summary: VisualIdentificationSummary?,
     val matches: List<ProductMatch>,
-    val sourceNote: String? = null
+    val sourceNote: String? = null,
+    /** True when the answer came from this phone instead of an online request. */
+    val fromCache: Boolean = false,
+    /** When the saved copy was last updated (null for a fresh online answer). */
+    val cachedAt: Long? = null,
+    /** True when the saved copy is older than the refresh setting and could not be refreshed. */
+    val stale: Boolean = false
 )
 
 enum class GoogleLensAvailability(val isAvailable: Boolean, val statusLabel: String) {

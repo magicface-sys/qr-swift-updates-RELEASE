@@ -44,7 +44,12 @@ sealed interface ProductSearchUiState {
     data class Success(
         val summary: VisualIdentificationSummary?,
         val matches: List<ProductMatch>,
-        val sourceNote: String?
+        val sourceNote: String?,
+        /** True when the answer came from this phone (works offline). */
+        val fromCache: Boolean = false,
+        /** When the saved copy was last updated, if it is a saved copy. */
+        val cachedAt: Long? = null,
+        val stale: Boolean = false
     ) : ProductSearchUiState
     data class Error(val message: String) : ProductSearchUiState
     /** A valid barcode that none of the free databases has. The person can add it themselves. */
@@ -70,7 +75,10 @@ data class ProductFinderUiState(
     /** Barcode being added by hand; non-null while the "Add product" form is open. */
     val manualEntryBarcode: String? = null,
     val isSavingManualEntry: Boolean = false,
-    val snackbarMessage: String? = null
+    val snackbarMessage: String? = null,
+    val refreshMode: com.example.data.product.ProductRefreshMode = com.example.data.product.ProductRefreshMode.PERMANENT,
+    val recentProducts: List<com.example.data.product.SavedProductItem> = emptyList(),
+    val savedProducts: List<com.example.data.product.SavedProductItem> = emptyList()
 )
 
 class ProductFinderViewModel(
@@ -86,7 +94,32 @@ class ProductFinderViewModel(
     private var activeSearchJob: Job? = null
     private val scanDeduplicator = ScanDeduplicator()
 
+    /** What to run again when the person taps Refresh. */
+    private sealed interface LastSearch {
+        data class Barcode(val code: String) : LastSearch
+        data class Name(val query: String, val code: String?) : LastSearch
+    }
+    private var lastSearch: LastSearch? = null
+
     init {
+        viewModelScope.launch {
+            preferencesRepository.productRefreshMode.collect { mode ->
+                _uiState.update { it.copy(refreshMode = mode) }
+            }
+        }
+        val memory = repository.memory
+        if (memory != null) {
+            viewModelScope.launch {
+                memory.observeSaved().collect { rows ->
+                    _uiState.update { it.copy(savedProducts = rows.map(::savedItem)) }
+                }
+            }
+            viewModelScope.launch {
+                memory.observeRecent().collect { rows ->
+                    _uiState.update { it.copy(recentProducts = rows.map(::savedItem)) }
+                }
+            }
+        }
         viewModelScope.launch {
             preferencesRepository.visualSearchUploadConsent.collect { granted ->
                 _uiState.update { it.copy(hasUploadConsent = granted) }
@@ -336,11 +369,56 @@ class ProductFinderViewModel(
         runProductNameSearch(query, extractedCode = null)
     }
 
-    private fun runBarcodeLookup(code: String) {
+    private fun savedItem(row: com.example.data.product.CachedProductEntity) = com.example.data.product.SavedProductItem(
+        key = "m${row.id}",
+        name = row.productName,
+        brand = row.brand,
+        code = row.ean ?: row.sku,
+        imageModel = row.localImagePath ?: row.imageUrl,
+        source = row.source,
+        savedAt = row.lastUpdatedAt,
+        memoryId = row.id
+    )
+
+    fun setRefreshMode(mode: com.example.data.product.ProductRefreshMode) {
+        viewModelScope.launch { preferencesRepository.setProductRefreshMode(mode) }
+    }
+
+    /** Manual Refresh: asks the online catalogs again for the search on screen. A failed request keeps the saved copy. */
+    fun refreshCurrentSearch() {
+        when (val last = lastSearch) {
+            is LastSearch.Barcode -> runBarcodeLookup(last.code, forceRefresh = true)
+            is LastSearch.Name -> runProductNameSearch(last.query, last.code, forceRefresh = true)
+            null -> _uiState.update { it.copy(snackbarMessage = "Search for a product first, then refresh it.") }
+        }
+    }
+
+    /** Opens a saved product again straight from the phone. */
+    fun openSavedProduct(item: com.example.data.product.SavedProductItem) {
+        val query = item.name
+        _uiState.update { it.copy(activeMode = ProductSearchMode.PRODUCT_NAME, productNameInput = query) }
+        runProductNameSearch(query, item.code, forceRefresh = false)
+    }
+
+    fun deleteSavedProduct(item: com.example.data.product.SavedProductItem) {
+        val id = item.memoryId ?: return
+        viewModelScope.launch { repository.memory?.delete(id) }
+    }
+
+    /** Clear Product Cache: removes saved search results and downloaded images; products you typed in stay. */
+    fun clearProductCache() {
+        viewModelScope.launch {
+            repository.memory?.clearCache()
+            _uiState.update { it.copy(snackbarMessage = "Saved products cleared. Products you added yourself were kept.") }
+        }
+    }
+
+    private fun runBarcodeLookup(code: String, forceRefresh: Boolean = false) {
+        lastSearch = LastSearch.Barcode(code)
         // Ignore the same barcode arriving twice in a row (double tap, repeated detection).
         val key = (BarcodeValidator.check(code) as? BarcodeCheck.Valid)?.canonical ?: code.trim()
         val busy = _uiState.value.searchState is ProductSearchUiState.Loading
-        if (!scanDeduplicator.accept(key, System.currentTimeMillis()) && busy) return
+        if (!forceRefresh && !scanDeduplicator.accept(key, System.currentTimeMillis()) && busy) return
 
         activeSearchJob?.cancel()
         activeSearchJob = viewModelScope.launch {
@@ -348,7 +426,7 @@ class ProductFinderViewModel(
                 it.copy(searchState = ProductSearchUiState.Loading("Looking up barcode ${code.trim()}…"))
             }
             try {
-                val next: ProductSearchUiState = when (val outcome = repository.lookupBarcode(code)) {
+                val next: ProductSearchUiState = when (val outcome = repository.lookupBarcode(code, forceRefresh = forceRefresh)) {
                     is ProductLookupOutcome.Found -> {
                         notificationEventHandler?.onProductFinderCompleted(
                             matchCount = 1,
@@ -358,7 +436,10 @@ class ProductFinderViewModel(
                         ProductSearchUiState.Success(
                             summary = result.summary,
                             matches = result.matches,
-                            sourceNote = result.sourceNote
+                            sourceNote = result.sourceNote,
+                            fromCache = outcome.fromCache,
+                            cachedAt = outcome.product.lastFetchedAt,
+                            stale = outcome.stale
                         )
                     }
                     is ProductLookupOutcome.NotFound ->
@@ -424,14 +505,15 @@ class ProductFinderViewModel(
         }
     }
 
-    private fun runProductNameSearch(query: String, extractedCode: String?) {
+    private fun runProductNameSearch(query: String, extractedCode: String?, forceRefresh: Boolean = false) {
+        lastSearch = LastSearch.Name(query, extractedCode)
         activeSearchJob?.cancel()
         activeSearchJob = viewModelScope.launch {
             _uiState.update {
-                it.copy(searchState = ProductSearchUiState.Loading("Searching online for \"$query\"…"))
+                it.copy(searchState = ProductSearchUiState.Loading("Searching for \"$query\"…"))
             }
             try {
-                val result = repository.searchByProductName(query, extractedCode)
+                val result = repository.searchByProductName(query, extractedCode, forceRefresh)
                 if (result.matches.isNotEmpty()) {
                     notificationEventHandler?.onProductFinderCompleted(
                         matchCount = result.matches.size,
@@ -443,7 +525,10 @@ class ProductFinderViewModel(
                         searchState = ProductSearchUiState.Success(
                             summary = result.summary,
                             matches = result.matches,
-                            sourceNote = result.sourceNote
+                            sourceNote = result.sourceNote,
+                            fromCache = result.fromCache,
+                            cachedAt = result.cachedAt,
+                            stale = result.stale
                         )
                     )
                 }

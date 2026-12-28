@@ -49,7 +49,9 @@ class ProductIntelligenceRepository(
     private val client: OpenFactsClient = OpenFactsClient(),
     private val now: () -> Long = System::currentTimeMillis,
     private val cacheLifetimeMs: Long = DEFAULT_CACHE_LIFETIME_MS,
-    private val searchOrder: List<FactsSource> = DEFAULT_ORDER
+    private val searchOrder: List<FactsSource> = DEFAULT_ORDER,
+    /** Overrides [cacheLifetimeMs] when set (the Smart Refresh setting). Long.MAX_VALUE means never refresh by itself. */
+    private val cacheLifetimeProvider: (suspend () -> Long)? = null
 ) {
 
     suspend fun lookup(
@@ -63,7 +65,8 @@ class ProductIntelligenceRepository(
         val key = check.canonical
 
         val saved = store.find(key)
-        if (saved != null && !forceRefresh && now() - saved.lastFetchedAt < cacheLifetimeMs) {
+        val lifetime = cacheLifetimeProvider?.invoke() ?: cacheLifetimeMs
+        if (saved != null && !forceRefresh && now() - saved.lastFetchedAt < lifetime) {
             return foundFromCache(saved, check, stale = false)
         }
 
