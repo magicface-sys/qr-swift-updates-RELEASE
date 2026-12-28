@@ -49,6 +49,7 @@ import com.example.ui.theme.QrSwiftTokens
 import java.io.File
 
 /** Cached / last updated / offline badges and the manual Refresh button shown above a result. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun CacheStatusRow(
     fromCache: Boolean,
@@ -107,6 +108,7 @@ private fun StatusChip(text: String, tag: String) {
 }
 
 /** Saved Products, Recently Searched, refresh setting and Clear Product Cache. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun SavedProductsPanel(
     refreshMode: ProductRefreshMode,
