@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -75,7 +76,7 @@ fun PickingAccDialog(onDismiss: () -> Unit) {
                     }
                 }
                 Row(
-                    Modifier.fillMaxWidth(),
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     tabs.forEachIndexed { i, label ->
@@ -85,15 +86,14 @@ fun PickingAccDialog(onDismiss: () -> Unit) {
                             shape = RoundedCornerShape(50),
                             color = if (on) NAVY else colors.primarySurface.copy(alpha = 0.5f),
                             shadowElevation = 4.dp,
-                            modifier = Modifier.weight(1f).testTag("picking_acc_tab_$i")
+                            modifier = Modifier.testTag("picking_acc_tab_$i")
                         ) {
                             Text(
                                 label,
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                                 color = if (on) Color.White else colors.textPrimary,
-                                maxLines = 2,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp).fillMaxWidth()
+                                maxLines = 1,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
                             )
                         }
                     }
