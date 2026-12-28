@@ -200,7 +200,7 @@ fun ScanToSelectCameraOverlay(
             ) {
                 Surface(
                     shape = RoundedCornerShape(100.dp),
-                    color = Color(0xCC0A1026),
+                    color = Color(0xCC202B37),
                     border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f))
                 ) {
                     Text(
@@ -221,7 +221,7 @@ fun ScanToSelectCameraOverlay(
                 ) {
                     Surface(
                         shape = CircleShape,
-                        color = Color(0xCC0A1026),
+                        color = Color(0xCC202B37),
                         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.26f)),
                         modifier = Modifier.size(42.dp)
                     ) {
@@ -259,14 +259,19 @@ fun ScanToSelectCameraOverlay(
                     testTag = "product_camera_gallery_button"
                 )
 
-                // Prominent shutter capture button
+                // Prominent Solar Amber & Obsidian shutter capture button
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .size(76.dp)
                         .clip(CircleShape)
                         .background(
-                            Brush.linearGradient(listOf(HeroGradientStart, HeroGradientEnd))
+                            Brush.linearGradient(
+                                listOf(
+                                    com.example.ui.theme.SolarAmberTop,
+                                    com.example.ui.theme.SolarAmber
+                                )
+                            )
                         )
                         .clickable(enabled = !isCapturing) {
                             val capture = imageCaptureRef
@@ -480,13 +485,13 @@ private fun CameraRoundPillControl(
     Surface(
         shape = RoundedCornerShape(100.dp),
         color = when {
-            !enabled -> Color(0x770A1026)
-            active -> HeroGradientStart
-            else -> Color(0xCC0A1026)
+            !enabled -> Color(0x770B0F19)
+            active -> com.example.ui.theme.SolarAmber
+            else -> Color(0xCC202B37)
         },
         border = BorderStroke(
             1.dp,
-            if (active) PureWhite.copy(alpha = 0.45f) else PureWhite.copy(alpha = 0.24f)
+            if (active) com.example.ui.theme.SolarAmberGlow else PureWhite.copy(alpha = 0.24f)
         ),
         modifier = Modifier
             .minimumInteractiveComponentSize()
@@ -499,16 +504,21 @@ private fun CameraRoundPillControl(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
+            val contentTint = when {
+                !enabled -> PureWhite.copy(alpha = 0.5f)
+                active -> com.example.ui.theme.ObsidianDeep
+                else -> PureWhite
+            }
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = if (enabled) PureWhite else PureWhite.copy(alpha = 0.5f),
+                tint = contentTint,
                 modifier = Modifier.size(18.dp)
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
-                color = if (enabled) PureWhite else PureWhite.copy(alpha = 0.5f)
+                color = contentTint
             )
         }
     }
@@ -640,7 +650,10 @@ private fun LensStyleViewfinderOverlay(modifier: Modifier = Modifier) {
         val cornerLen = 34.dp.toPx()
         val stroke = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round)
         val accentBrush = Brush.linearGradient(
-            colors = listOf(FeatureSkyStart.copy(alpha = pulse), HeroGradientEnd.copy(alpha = pulse))
+            colors = listOf(
+                com.example.ui.theme.SolarAmberTop.copy(alpha = pulse),
+                com.example.ui.theme.SolarAmber.copy(alpha = pulse)
+            )
         )
 
         // Four Lens-style rounded focus corners

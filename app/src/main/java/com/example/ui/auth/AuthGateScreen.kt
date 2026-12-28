@@ -129,21 +129,20 @@ fun AuthGateScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(64.dp)
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(
-                                Brush.verticalGradient(listOf(FeatureSkyStart, FeatureVioletEnd))
-                            )
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = colors.obsidianSurface,
+                        border = BorderStroke(1.2.dp, colors.amberGlow.copy(alpha = 0.45f)),
+                        modifier = Modifier.size(64.dp)
                     ) {
-                        Icon(
-                            imageVector = feature?.let { iconForFeature(it) } ?: Icons.Outlined.VerifiedUser,
-                            contentDescription = null,
-                            tint = PureWhite,
-                            modifier = Modifier.size(30.dp)
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = feature?.let { iconForFeature(it) } ?: Icons.Outlined.VerifiedUser,
+                                contentDescription = null,
+                                tint = colors.amberAccent,
+                                modifier = Modifier.size(30.dp)
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(14.dp))

@@ -157,7 +157,7 @@ fun UserProfileScreen(
                         modifier = Modifier
                             .size(64.dp)
                             .clip(CircleShape)
-                            .background(Brush.verticalGradient(listOf(FeatureSkyStart, FeatureVioletEnd)))
+                            .background(colors.obsidianSurface)
                     ) {
                         if (!user.photoUrl.isNullOrBlank()) {
                             AsyncImage(

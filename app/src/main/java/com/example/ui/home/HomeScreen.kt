@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -67,9 +68,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -83,27 +86,22 @@ import com.example.data.local.HistorySource
 import com.example.domain.qr.QrContentClassifier
 import com.example.domain.qr.QrContentType
 import com.example.ui.components.Hero3DBannerCard
+import com.example.ui.components.PorcelainFeatureTile
 import com.example.ui.components.Premium3DCard
 import com.example.ui.components.Premium3DIconButton
 import com.example.ui.components.Premium3DSectionHeader
 import com.example.ui.components.PremiumEntrance
 import com.example.ui.components.QrResultSheet
 import com.example.ui.components.StatusPillBadge
-import com.example.ui.components.VibrantFeatureTile
 import com.example.ui.components.atmosphericBackdrop
 import com.example.ui.generator.GeneratorMode
 import com.example.ui.history.HistoryViewModel
-import com.example.ui.theme.FeatureCoralEnd
-import com.example.ui.theme.FeatureCoralStart
-import com.example.ui.theme.FeatureSkyEnd
-import com.example.ui.theme.FeatureSkyStart
-import com.example.ui.theme.FeatureVioletEnd
-import com.example.ui.theme.FeatureVioletStart
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.QrSwiftMono
 import com.example.ui.theme.QrSwiftTokens
 import com.example.ui.theme.RecentTileEnd
 import com.example.ui.theme.RecentTileStart
+import com.example.ui.theme.SolarAmber
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -151,25 +149,36 @@ fun HomeScreen(
                 .widthIn(max = 680.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            // A. Clean Reference-Inspired Top Bar (Menu/Settings left + Status Pill + Account Avatar right)
+            // A. Clean Brand Identity V2.0 Top Bar (Menu + stacked-hexagon B mark + Account Active pill + Bell + Avatar)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Premium3DIconButton(
-                    icon = Icons.Outlined.Menu,
-                    contentDescription = stringResource(R.string.action_settings),
-                    onClick = onOpenSettings,
-                    containerColor = colors.elevatedSurface,
-                    testTag = "settings_button"
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Premium3DIconButton(
+                        icon = Icons.Outlined.Menu,
+                        contentDescription = stringResource(R.string.action_settings),
+                        onClick = onOpenSettings,
+                        containerColor = colors.elevatedSurface,
+                        testTag = "settings_button"
+                    )
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_qr_swift_mark),
+                        contentDescription = stringResource(R.string.app_name),
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(34.dp)
+                    )
+                }
 
                 StatusPillBadge(
-                    text = if (isGuest) "Guest • Offline QR" else "Account Active",
-                    containerColor = if (isGuest) colors.accentSoft else colors.successSoft,
-                    contentColor = if (isGuest) colors.accentOnSoft else colors.successOnSoft,
-                    borderColor = if (isGuest) colors.accent.copy(alpha = 0.3f) else colors.success.copy(alpha = 0.35f),
+                    text = if (isGuest) "Guest • Offline" else "Account Active",
+                    containerColor = colors.successSoft,
+                    contentColor = colors.successOnSoft,
+                    borderColor = colors.success.copy(alpha = 0.42f),
                     icon = if (isGuest) Icons.Outlined.Shield else Icons.Outlined.VerifiedUser,
                     modifier = Modifier
                         .weight(1f, fill = false)
@@ -207,7 +216,7 @@ fun HomeScreen(
                                             Icons.Outlined.Notifications
                                         },
                                         contentDescription = stringResource(R.string.notifications_open_center_desc),
-                                        tint = if (unreadNotificationBadge != null) colors.accent else colors.textPrimary,
+                                        tint = if (unreadNotificationBadge != null) colors.amberAccent else colors.textPrimary,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -239,11 +248,11 @@ fun HomeScreen(
                         color = colors.elevatedSurface,
                         border = BorderStroke(
                             width = 2.dp,
-                            color = if (isGuest) colors.borderStrong else colors.accent.copy(alpha = 0.75f)
+                            color = if (isGuest) colors.borderStrong else colors.amberAccent.copy(alpha = 0.8f)
                         ),
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
-                            .size(44.dp)
+                            .size(42.dp)
                             .shadow(
                                 elevation = 8.dp,
                                 shape = CircleShape,
@@ -277,19 +286,19 @@ fun HomeScreen(
                                     contentAlignment = Alignment.Center,
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .background(Brush.verticalGradient(listOf(colors.primaryButtonTop, colors.primaryButtonBg)))
+                                        .background(colors.obsidianSurface)
                                 ) {
                                     Text(
                                         text = initials,
                                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                        color = PureWhite
+                                        color = SolarAmber
                                     )
                                 }
                             } else {
                                 Icon(
                                     imageVector = Icons.Outlined.Person,
                                     contentDescription = stringResource(R.string.auth_welcome_title),
-                                    tint = colors.accent,
+                                    tint = colors.obsidianSurface,
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
@@ -314,36 +323,51 @@ fun HomeScreen(
                 )
             }
 
-            // Search pill (navy, icon on the right): opens the Smart Detector, which looks up QR codes, SKUs, bins and names
+            // Obsidian pill search bar with warm amber edge glow (opens Smart Detectors lookup)
             Surface(
-                shape = RoundedCornerShape(50),
-                color = if (colors.isDark) androidx.compose.ui.graphics.Color(0xFF0D1526) else androidx.compose.ui.graphics.Color(0xFF071A3B),
-                shadowElevation = if (colors.isDark) 0.dp else 8.dp,
+                shape = RoundedCornerShape(100.dp),
+                color = colors.obsidianSurface,
+                border = BorderStroke(1.dp, colors.amberGlow.copy(alpha = 0.36f)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = 52.dp)
-                    .clip(RoundedCornerShape(50))
+                    .shadow(
+                        elevation = 10.dp,
+                        shape = RoundedCornerShape(100.dp),
+                        ambientColor = colors.obsidianDeep.copy(alpha = 0.25f),
+                        spotColor = colors.amberGlow.copy(alpha = 0.32f),
+                        clip = false
+                    )
+                    .clip(RoundedCornerShape(100.dp))
                     .clickable(onClick = onOpenSmartDetectors)
                     .testTag("home_search_bar")
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 22.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Search,
+                        contentDescription = "Search",
+                        tint = colors.amberAccent,
+                        modifier = Modifier.size(20.dp)
+                    )
                     Text(
-                        "Search Results, QR codes, SKUs...",
+                        text = "Search Results, QR codes, SKUs…",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (colors.isDark) androidx.compose.ui.graphics.Color(0xFF8B9BB4) else androidx.compose.ui.graphics.Color(0xFFE9F0F8),
+                        color = Color(0xFFB4C0CE),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
-                    Icon(Icons.Outlined.Search, contentDescription = "Search", tint = if (colors.isDark) androidx.compose.ui.graphics.Color(0xFFF1F5F9) else androidx.compose.ui.graphics.Color.White)
                 }
             }
 
-            // B. Hero Gradient Banner Card (Always free for Guests & Signed-In Users)
+            // B. Midnight-Obsidian Hero Banner Card with Solar Amber Edge Glow
             PremiumEntrance(0) {
                 Hero3DBannerCard(
-                    headline = "Create\nInstant QR\nCodes",
+                    headline = "Create Instant\nQR Codes",
                     primaryCtaLabel = stringResource(R.string.home_text_shortcut),
                     secondaryCtaLabel = stringResource(R.string.home_url_shortcut),
                     onPrimaryClick = { onOpenGenerator(GeneratorMode.TEXT) },
@@ -354,7 +378,7 @@ fun HomeScreen(
                 )
             }
 
-            // B1b. Feature grid: Container, Detectors, Finder, Scan, Bulk, History
+            // C. Sculpted 2x3 Porcelain Feature Grid (matching Brand Identity V2.0 + Picking Acc.)
             PremiumEntrance(2) {
                 HomeFeatureGrid(
                     onContainer = onOpenGenerateContainer,
@@ -362,8 +386,8 @@ fun HomeScreen(
                     onFinder = { onOpenProductFinder(false) },
                     onScan = onOpenScanner,
                     onBulk = onOpenBulk,
-                    onHistory = onOpenHistory,
-                    onPickingAcc = { showPickingAcc = true }
+                    onPickingAcc = { showPickingAcc = true },
+                    isGuest = isGuest
                 )
             }
 
@@ -448,7 +472,7 @@ fun HomeScreen(
                             Icon(
                                 imageVector = Icons.Outlined.History,
                                 contentDescription = null,
-                                tint = PureWhite,
+                                tint = SolarAmber,
                                 modifier = Modifier.size(23.dp)
                             )
                         }
@@ -482,13 +506,20 @@ fun HomeScreen(
                 }
             }
 
-            // E. Quick Access Pills (History, Settings, About)
+            // E. Quick Access Pills (Settings & About)
             Premium3DSectionHeader(title = stringResource(R.string.home_quick_access_title))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                QuickAccessTile(
+                    icon = Icons.Outlined.History,
+                    label = stringResource(R.string.nav_history),
+                    onClick = onOpenHistory,
+                    testTag = "home_quick_history",
+                    modifier = Modifier.weight(1f)
+                )
                 QuickAccessTile(
                     icon = Icons.Outlined.Settings,
                     label = stringResource(R.string.action_settings),
@@ -694,7 +725,7 @@ private fun RecentActivitySpotlightCard(
                                 .clip(CircleShape)
                                 .background(
                                     Brush.horizontalGradient(
-                                        listOf(FeatureSkyStart, colors.secondaryAccent)
+                                        listOf(colors.amberAccent, colors.amberGlow)
                                     )
                                 )
                         )
@@ -704,141 +735,6 @@ private fun RecentActivitySpotlightCard(
                         text = "${utf8Bytes}B",
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = QrSwiftMono),
                         color = colors.textMuted
-                    )
-                }
-            }
-        }
-    }
-}
-
-
-@Composable
-private fun ProductFinderHomeCard(
-    isLocked: Boolean,
-    onOpenScanToSelect: () -> Unit,
-    onOpenProductFinder: () -> Unit
-) {
-    val colors = QrSwiftTokens.colors
-
-    Premium3DCard(
-        cornerRadius = 20.dp,
-        elevation = 6.dp,
-        contentPadding = PaddingValues(16.dp),
-        testTag = "home_product_finder_card"
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(
-                        Brush.verticalGradient(listOf(FeatureSkyStart, FeatureVioletEnd))
-                    )
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.CenterFocusStrong,
-                    contentDescription = stringResource(R.string.product_finder_title),
-                    tint = PureWhite,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.product_finder_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.textPrimary
-                    )
-                    if (isLocked) {
-                        StatusPillBadge(
-                            text = stringResource(R.string.feature_locked_badge),
-                            containerColor = colors.accentSoft,
-                            contentColor = colors.accentOnSoft,
-                            icon = Icons.Outlined.Lock
-                        )
-                    }
-                }
-                Text(
-                    text = "Visual Scan to Select, barcode/EAN & name search",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Surface(
-                shape = RoundedCornerShape(100.dp),
-                color = colors.primaryButtonBg,
-                modifier = Modifier
-                    .weight(1.25f)
-                    .clip(RoundedCornerShape(100.dp))
-                    .clickable(onClick = onOpenScanToSelect)
-                    .testTag("home_scan_to_select_button")
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.CameraAlt,
-                        contentDescription = null,
-                        tint = PureWhite,
-                        modifier = Modifier.size(17.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.product_scan_to_select),
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                        color = PureWhite,
-                        maxLines = 1
-                    )
-                }
-            }
-
-            Surface(
-                shape = RoundedCornerShape(100.dp),
-                color = colors.secondarySurface,
-                border = BorderStroke(1.dp, colors.border),
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(100.dp))
-                    .clickable(onClick = onOpenProductFinder)
-                    .testTag("home_product_finder_button")
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Search,
-                        contentDescription = null,
-                        tint = colors.accent,
-                        modifier = Modifier.size(17.dp)
-                    )
-                    Spacer(modifier = Modifier.width(5.dp))
-                    Text(
-                        text = "Search",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = colors.textPrimary,
-                        maxLines = 1
                     )
                 }
             }
@@ -893,102 +789,7 @@ private fun QuickAccessTile(
         }
     }
 }
-
-@Composable
-private fun SmartDetectorsHomeCard(onOpen: () -> Unit) {
-    val colors = QrSwiftTokens.colors
-    Premium3DCard(
-        cornerRadius = 20.dp,
-        elevation = 6.dp,
-        contentPadding = PaddingValues(16.dp),
-        onClick = onOpen,
-        testTag = "home_smart_detectors_card"
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Brush.verticalGradient(listOf(FeatureSkyEnd, FeatureVioletStart)))
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.CenterFocusStrong,
-                    contentDescription = stringResource(R.string.smart_detectors_title),
-                    tint = PureWhite,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.smart_detectors_title),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = colors.textPrimary
-                )
-                Text(
-                    text = stringResource(R.string.smart_detectors_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun GenerateContainerHomeCard(onOpen: () -> Unit) {
-    val colors = QrSwiftTokens.colors
-    Premium3DCard(
-        cornerRadius = 20.dp,
-        elevation = 6.dp,
-        contentPadding = PaddingValues(16.dp),
-        onClick = onOpen,
-        testTag = "home_generate_container_card"
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Brush.verticalGradient(listOf(FeatureVioletStart, FeatureSkyEnd)))
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.QrCode2,
-                    contentDescription = stringResource(R.string.generate_container_title),
-                    tint = PureWhite,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.generate_container_title),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = colors.textPrimary
-                )
-                Text(
-                    text = stringResource(R.string.generate_container_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
-}
-
-/** The six main tools as a 3 x 2 grid of soft tiles, as in the design mockup. */
+/** The six main tools as a sculpted 2x3 porcelain grid, matching Brand Identity V2.0. */
 @Composable
 private fun HomeFeatureGrid(
     onContainer: () -> Unit,
@@ -996,51 +797,57 @@ private fun HomeFeatureGrid(
     onFinder: () -> Unit,
     onScan: () -> Unit,
     onBulk: () -> Unit,
-    onHistory: () -> Unit,
-    onPickingAcc: () -> Unit
+    onPickingAcc: () -> Unit,
+    isGuest: Boolean
 ) {
-    val colors = QrSwiftTokens.colors
-    data class Tile(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val tag: String, val onClick: () -> Unit)
-    val tiles = listOf(
-        Tile("Container", Icons.Outlined.Inventory2, "home_generate_container_card", onContainer),
-        Tile("Detectors", Icons.Outlined.CenterFocusWeak, "home_smart_detectors_card", onDetectors),
-        Tile("Finder", Icons.Outlined.Search, "home_product_finder_button", onFinder),
-        Tile("Scan", Icons.Outlined.QrCodeScanner, "home_tile_scan", onScan),
-        Tile("Bulk", Icons.Outlined.GridView, "home_tile_bulk", onBulk),
-        Tile("Picking Acc.", Icons.Outlined.ShoppingBag, "home_tile_picking_acc", onPickingAcc)
-    )
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        tiles.chunked(3).forEach { row ->
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                row.forEach { t ->
-                    Premium3DCard(
-                        modifier = Modifier.weight(1f),
-                        cornerRadius = 20.dp,
-                        contentPadding = PaddingValues(vertical = 18.dp, horizontal = 6.dp),
-                        onClick = t.onClick,
-                        testTag = t.tag
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(20.dp),
-                                color = if (colors.isDark) colors.accentSoft else androidx.compose.ui.graphics.Color(0xFF071A3B),
-                                shadowElevation = 4.dp,
-                                modifier = Modifier.size(56.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(t.icon, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(26.dp))
-                                }
-                            }
-                            Text(t.label, style = MaterialTheme.typography.labelLarge, color = colors.textPrimary, maxLines = 1)
-                        }
-                    }
-                }
-                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
-            }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PorcelainFeatureTile(
+                icon = Icons.Outlined.Inventory2,
+                title = "Container",
+                onClick = onContainer,
+                testTag = "home_generate_container_card",
+                modifier = Modifier.weight(1f)
+            )
+            PorcelainFeatureTile(
+                icon = Icons.Outlined.CenterFocusWeak,
+                title = "Detectors",
+                onClick = onDetectors,
+                testTag = "home_smart_detectors_card",
+                modifier = Modifier.weight(1f)
+            )
+            PorcelainFeatureTile(
+                icon = Icons.Outlined.Search,
+                title = "Finder",
+                onClick = onFinder,
+                testTag = "home_product_finder_button",
+                locked = isGuest,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PorcelainFeatureTile(
+                icon = Icons.Outlined.QrCodeScanner,
+                title = "Scan",
+                onClick = onScan,
+                testTag = "home_tile_scan",
+                modifier = Modifier.weight(1f)
+            )
+            PorcelainFeatureTile(
+                icon = Icons.Outlined.GridView,
+                title = "Bulk",
+                onClick = onBulk,
+                testTag = "home_tile_bulk",
+                locked = isGuest,
+                modifier = Modifier.weight(1f)
+            )
+            PorcelainFeatureTile(
+                icon = Icons.Outlined.ShoppingBag,
+                title = "Picking Acc.",
+                onClick = onPickingAcc,
+                testTag = "home_tile_picking_acc",
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }

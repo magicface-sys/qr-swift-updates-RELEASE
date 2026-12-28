@@ -23,12 +23,12 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-internal val AiDeepSpace = Color(0xFF060A1C)
-internal val AiViolet = Color(0xFF7C5CFF)
-internal val AiCyan = Color(0xFF22D3EE)
-internal val AiPink = Color(0xFFFF5CAA)
+internal val AiDeepSpace = Color(0xFF0B0F19)
+internal val AiViolet = Color(0xFF202B37)
+internal val AiCyan = Color(0xFFFF8700)
+internal val AiPink = Color(0xFFF78D21)
 
-/** Slowly drifting glowing blobs on a deep-space base: the assistant's animated background. */
+/** Slowly drifting glowing blobs on a deep-obsidian base: the assistant's animated background. */
 @Composable
 fun AiGlowBackground(accent: Color, modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "ai_bg")
@@ -38,7 +38,7 @@ fun AiGlowBackground(accent: Color, modifier: Modifier = Modifier) {
         label = "ai_bg_t"
     )
     Canvas(modifier = modifier.fillMaxSize()) {
-        drawRect(Brush.verticalGradient(listOf(AiDeepSpace, Color(0xFF0B1030), AiDeepSpace)))
+        drawRect(Brush.verticalGradient(listOf(AiDeepSpace, Color(0xFF141C26), AiDeepSpace)))
         val a = (t * 2 * PI).toFloat()
         fun blob(color: Color, cx: Float, cy: Float, radius: Float, alpha: Float) {
             drawCircle(
@@ -94,7 +94,7 @@ fun AiOrb(accent: Color, orbSize: Dp = 56.dp, modifier: Modifier = Modifier) {
             // Body: light from the top-left
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(Color.White.copy(alpha = 0.95f), accent, AiViolet.copy(alpha = 0.95f), Color(0xFF16124A)),
+                    colors = listOf(Color.White.copy(alpha = 0.95f), accent, AiViolet.copy(alpha = 0.95f), Color(0xFF0B0F19)),
                     center = Offset(c.x - r * 0.35f, c.y - r * 0.4f), radius = r * 1.5f
                 ),
                 radius = r, center = c

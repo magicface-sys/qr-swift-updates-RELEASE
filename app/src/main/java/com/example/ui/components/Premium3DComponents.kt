@@ -186,13 +186,13 @@ fun Premium3DButton(
     testTag: String? = null
 ) {
     val colors = QrSwiftTokens.colors
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(100.dp)
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
 
     val restElevation = when {
         !enabled -> 0.dp
-        style == Premium3DButtonStyle.PRIMARY -> if (colors.isDark) 5.dp else 6.dp
+        style == Premium3DButtonStyle.PRIMARY -> 8.dp
         else -> if (colors.isDark) 2.dp else 3.dp
     }
     val animatedElevation by animateDpAsState(
@@ -214,12 +214,12 @@ fun Premium3DButton(
     }
     val borderStroke = when {
         !enabled -> BorderStroke(1.dp, colors.border)
-        style == Premium3DButtonStyle.PRIMARY -> BorderStroke(1.dp, Color.White.copy(alpha = 0.22f))
+        style == Premium3DButtonStyle.PRIMARY -> BorderStroke(1.dp, colors.amberGlow.copy(alpha = 0.48f))
         style == Premium3DButtonStyle.DESTRUCTIVE -> BorderStroke(1.dp, colors.destructive.copy(alpha = 0.35f))
         else -> BorderStroke(1.dp, colors.secondaryButtonBorder)
     }
     val shadowSpotColor = if (style == Premium3DButtonStyle.PRIMARY && enabled) {
-        colors.accentShadow
+        colors.amberGlow.copy(alpha = 0.52f)
     } else {
         colors.spotShadow
     }
@@ -376,7 +376,7 @@ fun Premium3DIconBadge(
         Brush.verticalGradient(
             listOf(
                 colors.accentSoft,
-                if (colors.isDark) colors.secondarySurface else Color(0xFFDFEAFF)
+                if (colors.isDark) colors.secondarySurface else colors.accentSoft.copy(alpha = 0.65f)
             )
         )
     }
@@ -444,6 +444,7 @@ fun Premium3DInput(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
+    obsidianSurface: Boolean = false,
     testTag: String? = null
 ) {
     val colors = QrSwiftTokens.colors
@@ -456,10 +457,10 @@ fun Premium3DInput(
             Text(
                 text = placeholder,
                 style = MaterialTheme.typography.bodyLarge,
-                color = colors.placeholder
+                color = if (obsidianSurface) Color(0xFFA7B4C6) else colors.placeholder
             )
         },
-        textStyle = textStyle.copy(color = colors.textPrimary),
+        textStyle = textStyle.copy(color = if (obsidianSurface) Color.White else colors.textPrimary),
         minLines = if (singleLine) 1 else minLines,
         maxLines = if (singleLine) 1 else maxLines,
         singleLine = singleLine,
@@ -468,7 +469,7 @@ fun Premium3DInput(
         leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,
         shape = shape,
-        colors = swiftTextFieldColors(),
+        colors = if (obsidianSurface) obsidianTextFieldColors() else swiftTextFieldColors(),
         modifier = modifier
             .fillMaxWidth()
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)

@@ -478,16 +478,22 @@ private fun ScannerFloatingControl(
     testTag: String,
     enabled: Boolean = true
 ) {
+    val colors = QrSwiftTokens.colors
+    val contentTint = when {
+        !enabled -> PureWhite.copy(alpha = 0.5f)
+        active -> colors.obsidianDeep
+        else -> PureWhite
+    }
     Surface(
         shape = RoundedCornerShape(100.dp),
         color = when {
-            !enabled -> Color(0x99111318)
-            active -> PrimaryButtonBlue
-            else -> Color(0xCC111318)
+            !enabled -> colors.obsidianDeep.copy(alpha = 0.65f)
+            active -> colors.amberAccent
+            else -> colors.obsidianSurface.copy(alpha = 0.88f)
         },
         border = BorderStroke(
             1.dp,
-            if (active) PureWhite.copy(alpha = 0.4f) else PureWhite.copy(alpha = 0.22f)
+            if (active) colors.amberGlow else PureWhite.copy(alpha = 0.22f)
         ),
         modifier = Modifier
             .clip(RoundedCornerShape(100.dp))
@@ -502,13 +508,13 @@ private fun ScannerFloatingControl(
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = if (enabled) PureWhite else PureWhite.copy(alpha = 0.55f),
+                tint = contentTint,
                 modifier = Modifier.size(19.dp)
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
-                color = if (enabled) PureWhite else PureWhite.copy(alpha = 0.55f)
+                color = contentTint
             )
         }
     }

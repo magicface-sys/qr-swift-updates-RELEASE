@@ -21,7 +21,7 @@ enum class ThemeMode {
 
     companion object {
         fun fromNameOrDefault(raw: String?): ThemeMode =
-            entries.firstOrNull { it.name == raw } ?: DARK
+            entries.firstOrNull { it.name == raw } ?: LIGHT
     }
 }
 
@@ -56,6 +56,20 @@ enum class AccentScheme(
     /** Colours shown as the preview strip in Customize Themes. */
     val swatches: List<Color> = emptyList()
 ) {
+    SOLAR_AMBER(
+        displayName = "Solar Amber",
+        description = "Porcelain obsidian with warm solar amber glow",
+        darkAccent = Color(0xFFFF931A),
+        darkSecondary = Color(0xFFF78D21),
+        darkAccentSoft = Color(0xFF33210D),
+        darkAccentOnSoft = Color(0xFFFFD099),
+        lightAccent = Color(0xFFD96F00),
+        lightSecondary = Color(0xFF202B37),
+        lightAccentSoft = Color(0xFFFFF0DD),
+        lightAccentOnSoft = Color(0xFF9A4E00),
+        buttonTop = Color(0xFF2B3948),
+        buttonBottom = Color(0xFF202B37)
+    ),
     ELECTRIC_INDIGO(
         displayName = "Electric Indigo",
         description = "Signature luminous cyan & electric indigo",
@@ -219,7 +233,7 @@ enum class AccentScheme(
 
     companion object {
         fun fromNameOrDefault(raw: String?): AccentScheme =
-            entries.firstOrNull { it.name == raw } ?: ELECTRIC_INDIGO
+            entries.firstOrNull { it.name == raw } ?: SOLAR_AMBER
     }
 }
 
@@ -271,8 +285,8 @@ const val BG_DIM_DEFAULT = 40
  */
 @Immutable
 data class ThemeCustomization(
-    val themeMode: ThemeMode = ThemeMode.DARK,
-    val accentScheme: AccentScheme = AccentScheme.ELECTRIC_INDIGO,
+    val themeMode: ThemeMode = ThemeMode.LIGHT,
+    val accentScheme: AccentScheme = AccentScheme.SOLAR_AMBER,
     val interfaceStyle: InterfaceStyle = InterfaceStyle.BALANCED_3D,
     val fontStyle: AppFontStyle = AppFontStyle.DEFAULT,
     val textScalePercent: Int = TEXT_SCALE_DEFAULT,
@@ -295,6 +309,11 @@ data class QrSwiftExtendedColors(
     val primarySurface: Color,
     val elevatedSurface: Color,
     val secondarySurface: Color,
+    // Porcelain Obsidian & Solar Amber brand tokens
+    val obsidianSurface: Color,
+    val obsidianDeep: Color,
+    val amberAccent: Color,
+    val amberGlow: Color,
     // Semantic aliases
     val mainBackground: Color,
     val secondaryBackground: Color,
@@ -350,33 +369,41 @@ private fun buildExtendedColors(
         InterfaceStyle.MINIMAL_FLAT -> 0.15f
         InterfaceStyle.HIGH_CONTRAST -> 0.75f
     }
+    val effectiveAmber = if (accentScheme == AccentScheme.SOLAR_AMBER) SolarAmber else {
+        if (isDark) accentScheme.darkAccent else accentScheme.lightAccent
+    }
+    val effectiveGlow = if (accentScheme == AccentScheme.SOLAR_AMBER) SolarAmberGlow else accentScheme.buttonTop
 
     return if (isDark) {
         val borderColor = when (interfaceStyle) {
-            InterfaceStyle.HIGH_CONTRAST -> Color(0xFF4F65B3)
-            InterfaceStyle.MINIMAL_FLAT -> Color(0xFF2A3664)
+            InterfaceStyle.HIGH_CONTRAST -> Color(0xFF53657B)
+            InterfaceStyle.MINIMAL_FLAT -> Color(0xFF283545)
             InterfaceStyle.BALANCED_3D -> DarkBorder
         }
         val borderStrongColor = when (interfaceStyle) {
-            InterfaceStyle.HIGH_CONTRAST -> Color(0xFF7B93E8)
+            InterfaceStyle.HIGH_CONTRAST -> Color(0xFF7B90AA)
             else -> DarkBorderStrong
         }
         QrSwiftExtendedColors(
             isDark = true,
             accentScheme = accentScheme,
             interfaceStyle = interfaceStyle,
-            canvasBackground = dp?.canvas ?: if (interfaceStyle == InterfaceStyle.HIGH_CONTRAST) Color(0xFF040714) else DarkCanvasBackground,
+            canvasBackground = dp?.canvas ?: if (interfaceStyle == InterfaceStyle.HIGH_CONTRAST) Color(0xFF06090F) else DarkCanvasBackground,
             canvasGlowTop = if (interfaceStyle == InterfaceStyle.MINIMAL_FLAT) (dp?.canvas ?: DarkCanvasBackground) else (dp?.glowTop ?: DarkCanvasGlowTop),
             canvasBottom = dp?.bottom ?: DarkCanvasBottom,
             primarySurface = dp?.surface ?: DarkPrimarySurface,
             elevatedSurface = dp?.elevated ?: DarkElevatedSurface,
             secondarySurface = dp?.secondary ?: DarkSecondarySurface,
+            obsidianSurface = ObsidianSurface,
+            obsidianDeep = ObsidianDeep,
+            amberAccent = effectiveAmber,
+            amberGlow = effectiveGlow,
             mainBackground = dp?.surface ?: DarkPrimarySurface,
             secondaryBackground = dp?.canvas ?: DarkCanvasBackground,
             cardBackground = dp?.elevated ?: DarkElevatedSurface,
             textPrimary = DarkTextPrimary,
-            textSecondary = if (interfaceStyle == InterfaceStyle.HIGH_CONTRAST) Color(0xFFD9E2FF) else DarkTextSecondary,
-            textMuted = if (interfaceStyle == InterfaceStyle.HIGH_CONTRAST) Color(0xFFA8B7DE) else DarkTextMuted,
+            textSecondary = if (interfaceStyle == InterfaceStyle.HIGH_CONTRAST) Color(0xFFDAE2ED) else DarkTextSecondary,
+            textMuted = if (interfaceStyle == InterfaceStyle.HIGH_CONTRAST) Color(0xFFAAB8CC) else DarkTextMuted,
             accent = accentScheme.darkAccent,
             secondaryAccent = accentScheme.darkSecondary,
             accentSoft = accentScheme.darkAccentSoft,
@@ -402,16 +429,16 @@ private fun buildExtendedColors(
             highlightEdge = DarkHighlightEdge.copy(alpha = DarkHighlightEdge.alpha * shadowScale),
             ambientShadow = DarkAmbientShadow.copy(alpha = DarkAmbientShadow.alpha * shadowScale),
             spotShadow = DarkSpotShadow.copy(alpha = DarkSpotShadow.alpha * shadowScale),
-            accentShadow = accentScheme.buttonBottom.copy(alpha = 0.42f * shadowScale)
+            accentShadow = effectiveGlow.copy(alpha = 0.42f * shadowScale)
         )
     } else {
         val borderColor = when (interfaceStyle) {
-            InterfaceStyle.HIGH_CONTRAST -> Color(0xFF8C9BB8)
-            InterfaceStyle.MINIMAL_FLAT -> Color(0xFFD6DCEB)
+            InterfaceStyle.HIGH_CONTRAST -> Color(0xFF8C9BB0)
+            InterfaceStyle.MINIMAL_FLAT -> Color(0xFFD5DCE4)
             InterfaceStyle.BALANCED_3D -> LightBorder
         }
         val borderStrongColor = when (interfaceStyle) {
-            InterfaceStyle.HIGH_CONTRAST -> Color(0xFF566586)
+            InterfaceStyle.HIGH_CONTRAST -> Color(0xFF4F5E72)
             else -> LightBorderStrong
         }
         QrSwiftExtendedColors(
@@ -424,12 +451,16 @@ private fun buildExtendedColors(
             primarySurface = lp?.surface ?: LightPrimarySurface,
             elevatedSurface = lp?.surface ?: LightPrimarySurface,
             secondarySurface = lp?.secondary ?: LightSecondarySurface,
+            obsidianSurface = ObsidianSurface,
+            obsidianDeep = ObsidianDeep,
+            amberAccent = effectiveAmber,
+            amberGlow = effectiveGlow,
             mainBackground = lp?.surface ?: LightPrimarySurface,
             secondaryBackground = lp?.canvas ?: LightCanvasBackground,
             cardBackground = lp?.surface ?: LightPrimarySurface,
-            textPrimary = if (interfaceStyle == InterfaceStyle.HIGH_CONTRAST) Color(0xFF090D1A) else LightTextPrimary,
-            textSecondary = if (interfaceStyle == InterfaceStyle.HIGH_CONTRAST) Color(0xFF2E3852) else LightTextSecondary,
-            textMuted = if (interfaceStyle == InterfaceStyle.HIGH_CONTRAST) Color(0xFF475575) else LightTextMuted,
+            textPrimary = if (interfaceStyle == InterfaceStyle.HIGH_CONTRAST) Color(0xFF06090F) else LightTextPrimary,
+            textSecondary = if (interfaceStyle == InterfaceStyle.HIGH_CONTRAST) Color(0xFF283444) else LightTextSecondary,
+            textMuted = if (interfaceStyle == InterfaceStyle.HIGH_CONTRAST) Color(0xFF445163) else LightTextMuted,
             accent = accentScheme.lightAccent,
             secondaryAccent = accentScheme.lightSecondary,
             accentSoft = accentScheme.lightAccentSoft,
@@ -455,18 +486,18 @@ private fun buildExtendedColors(
             highlightEdge = LightHighlightEdge.copy(alpha = LightHighlightEdge.alpha * shadowScale),
             ambientShadow = LightAmbientShadow.copy(alpha = LightAmbientShadow.alpha * shadowScale),
             spotShadow = LightSpotShadow.copy(alpha = LightSpotShadow.alpha * shadowScale),
-            accentShadow = accentScheme.buttonBottom.copy(alpha = 0.28f * shadowScale)
+            accentShadow = effectiveGlow.copy(alpha = 0.36f * shadowScale)
         )
     }
 }
 
-private val DefaultDarkExtendedColors = buildExtendedColors(
-    isDark = true,
-    accentScheme = AccentScheme.ELECTRIC_INDIGO,
+private val DefaultExtendedColors = buildExtendedColors(
+    isDark = false,
+    accentScheme = AccentScheme.SOLAR_AMBER,
     interfaceStyle = InterfaceStyle.BALANCED_3D
 )
 
-val LocalQrSwiftColors = staticCompositionLocalOf { DefaultDarkExtendedColors }
+val LocalQrSwiftColors = staticCompositionLocalOf { DefaultExtendedColors }
 
 object QrSwiftTokens {
     val colors: QrSwiftExtendedColors
@@ -483,8 +514,8 @@ val QrSwiftShapes = Shapes(
 
 @Composable
 fun QrSwiftTheme(
-    themeMode: ThemeMode = ThemeMode.DARK,
-    accentScheme: AccentScheme = AccentScheme.ELECTRIC_INDIGO,
+    themeMode: ThemeMode = ThemeMode.LIGHT,
+    accentScheme: AccentScheme = AccentScheme.SOLAR_AMBER,
     interfaceStyle: InterfaceStyle = InterfaceStyle.BALANCED_3D,
     fontStyle: AppFontStyle = AppFontStyle.DEFAULT,
     textScalePercent: Int = TEXT_SCALE_DEFAULT,
@@ -509,15 +540,15 @@ fun QrSwiftTheme(
     val colorScheme = if (darkTheme) {
         darkColorScheme(
             primary = extendedColors.accent,
-            onPrimary = extendedColors.canvasBackground,
+            onPrimary = extendedColors.obsidianDeep,
             primaryContainer = extendedColors.accentSoft,
             onPrimaryContainer = extendedColors.accentOnSoft,
             secondary = extendedColors.secondaryAccent,
-            onSecondary = PureWhite,
+            onSecondary = extendedColors.obsidianDeep,
             secondaryContainer = extendedColors.secondarySurface,
             onSecondaryContainer = extendedColors.textPrimary,
             tertiary = extendedColors.success,
-            onTertiary = extendedColors.canvasBackground,
+            onTertiary = extendedColors.obsidianDeep,
             tertiaryContainer = extendedColors.successSoft,
             onTertiaryContainer = extendedColors.successOnSoft,
             error = extendedColors.destructive,
@@ -538,7 +569,7 @@ fun QrSwiftTheme(
         )
     } else {
         lightColorScheme(
-            primary = extendedColors.accent,
+            primary = extendedColors.amberAccent,
             onPrimary = PureWhite,
             primaryContainer = extendedColors.accentSoft,
             onPrimaryContainer = extendedColors.accentOnSoft,
@@ -563,7 +594,7 @@ fun QrSwiftTheme(
             surfaceContainer = extendedColors.secondarySurface,
             outline = extendedColors.borderStrong,
             outlineVariant = extendedColors.border,
-            inverseSurface = extendedColors.textPrimary,
+            inverseSurface = extendedColors.obsidianSurface,
             inverseOnSurface = PureWhite
         )
     }
