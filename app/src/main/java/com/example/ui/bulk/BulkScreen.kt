@@ -306,7 +306,7 @@ fun BulkScreen(
             onSavePng = { viewModel.saveIndividualPng(previewEntry) },
             onSharePng = { viewModel.shareIndividualPng(previewEntry) },
             onCopyText = {
-                if (AndroidIntentHelper.copyTextToClipboard(context, "Switz", previewEntry.content)) {
+                if (AndroidIntentHelper.copyTextToClipboard(context, "BigBee Picker", previewEntry.content)) {
                     onShowMessage(context.getString(R.string.generator_copied))
                 }
             }

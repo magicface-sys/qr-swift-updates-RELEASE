@@ -168,7 +168,7 @@ class FirebaseWebsiteAiEngine : WebsiteAiGateway {
         return try {
             val categoryHint = preferredCategory?.let { "Preferred category: ${it.name}." }.orEmpty()
             val fullPrompt = """
-                You are Switz AI Website Studio, an expert web designer and copywriter.
+                You are BigBee Picker AI Website Studio, an expert web designer and copywriter.
                 Build a complete, high-converting, mobile-first website matching this request:
                 "$cleanPrompt"
                 $categoryHint
@@ -241,7 +241,7 @@ class FirebaseWebsiteAiEngine : WebsiteAiGateway {
             }.toString()
 
             val prompt = """
-                You are the Switz AI Website Editor Assistant.
+                You are the BigBee Picker AI Website Editor Assistant.
                 Modify ONLY the relevant parts of the existing website requested by the user while preserving untouched sections and brand identity.
                 Existing website JSON:
                 $compactContext

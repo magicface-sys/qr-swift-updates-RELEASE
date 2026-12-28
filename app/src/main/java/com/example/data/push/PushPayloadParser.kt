@@ -2,7 +2,7 @@ package com.example.data.push
 
 import com.example.data.updates.UpdateConfig
 
-/** Notification topic every Switz install subscribes to (single source of truth). */
+/** Notification topic every BigBee Picker install subscribes to (single source of truth). */
 const val SWITZ_ALL_TOPIC = "switz-all"
 
 enum class AdminPushKind { ANNOUNCEMENT, UPDATE, TIP }

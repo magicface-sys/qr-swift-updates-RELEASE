@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Switz keeps all data private to the app: nothing goes to cloud backup or another phone. -->
+<!-- BigBee Picker keeps all data private to the app: nothing goes to cloud backup or another phone. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="."/>

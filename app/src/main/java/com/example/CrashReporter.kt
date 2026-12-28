@@ -17,7 +17,7 @@ object CrashReporter {
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             runCatching {
                 val text = buildString {
-                    append("Switz ").append(BuildConfig.VERSION_NAME).append(" (").append(BuildConfig.VERSION_CODE).append(")\n")
+                    append("BigBee Picker ").append(BuildConfig.VERSION_NAME).append(" (").append(BuildConfig.VERSION_CODE).append(")\n")
                     append("Thread: ").append(thread.name).append('\n')
                     append(android.util.Log.getStackTraceString(error))
                 }.take(MAX_CHARS)

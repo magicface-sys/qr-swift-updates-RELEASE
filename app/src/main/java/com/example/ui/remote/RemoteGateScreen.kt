@@ -37,7 +37,7 @@ internal fun resolveUpdateUrl(url: String): String =
     if (url.startsWith(UpdateConfig.TRUSTED_RELEASE_URL_PREFIX)) url else FALLBACK_RELEASE_PAGE
 
 /**
- * Full-screen blocking screen shown while the remote config says Switz is in maintenance or
+ * Full-screen blocking screen shown while the remote config says BigBee Picker is in maintenance or
  * requires an update. [state] must not be [GateState.Open].
  */
 @Composable

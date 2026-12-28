@@ -126,7 +126,7 @@ fun SettingsSheet(
                         color = colors.textPrimary
                     )
                     Text(
-                        text = "Switz v${BuildConfig.VERSION_NAME} • ${stringResource(R.string.release_label_major)}",
+                        text = "BigBee Picker v${BuildConfig.VERSION_NAME} • ${stringResource(R.string.release_label_major)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary
                     )
@@ -582,7 +582,7 @@ fun SettingsSheet(
                                     .clickable {
                                         val mailIntent = Intent(Intent.ACTION_SENDTO).apply {
                                             data = Uri.parse("mailto:$supportEmail")
-                                            putExtra(Intent.EXTRA_SUBJECT, "Switz Support")
+                                            putExtra(Intent.EXTRA_SUBJECT, "BigBee Picker Support")
                                         }
                                         val launched = runCatching {
                                             context.startActivity(mailIntent)
