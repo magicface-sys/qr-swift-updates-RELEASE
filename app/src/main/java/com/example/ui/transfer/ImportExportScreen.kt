@@ -563,7 +563,7 @@ fun ImportExportScreen(
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = "All imports and exports process locally on your device. BigBee Picker never uploads your personal QR history to the cloud without consent.",
+                        text = "All imports and exports process locally on your device. BigBee never uploads your personal QR history to the cloud without consent.",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary
                     )

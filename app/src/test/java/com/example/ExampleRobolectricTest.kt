@@ -17,10 +17,10 @@ import org.robolectric.annotation.Config
 class ExampleRobolectricTest {
 
     @Test
-    fun `app name matches BigBee Picker branding`() {
+    fun `app name matches BigBee branding`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val appName = context.getString(R.string.app_name)
-        assertEquals("BigBee Picker", appName)
+        assertEquals("BigBee", appName)
     }
 
     @Test

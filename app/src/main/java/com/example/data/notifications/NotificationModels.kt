@@ -58,7 +58,7 @@ enum class NotificationCategory(
 }
 
 /**
- * All 10 notification event types supported across BigBee Picker.
+ * All 10 notification event types supported across BigBee.
  */
 enum class NotificationType(
     val label: String,
@@ -123,7 +123,7 @@ enum class NotificationLockScreenPrivacy(
     ),
     HIDE_COMPLETELY(
         title = "Hide completely",
-        subtitle = "Do not display BigBee Picker notifications on lock screen"
+        subtitle = "Do not display BigBee notifications on lock screen"
     );
 
     companion object {

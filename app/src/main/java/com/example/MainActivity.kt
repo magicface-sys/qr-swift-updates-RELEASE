@@ -126,7 +126,7 @@ data class NotificationLaunchRequest(
     val nonce: Long = System.nanoTime()
 )
 
-/** Master switch for the floating BigBee Picker AI assistant. Off: the assistant is not shown or created. */
+/** Master switch for the floating BigBee AI assistant. Off: the assistant is not shown or created. */
 private const val AI_FEATURES_ENABLED = false
 
 class MainActivity : ComponentActivity() {
@@ -229,7 +229,7 @@ class MainActivity : ComponentActivity() {
                             pendingShare = pendingShare,
                             onConsumeShare = { sharedInputFlow.value = null }
                         )
-                        // Floating BigBee Picker AI drop. Switched off: set AI_FEATURES_ENABLED to true to bring it back.
+                        // Floating BigBee AI drop. Switched off: set AI_FEATURES_ENABLED to true to bring it back.
                         // (Also skipped under Robolectric so UI tests keep their layout.)
                         if (AI_FEATURES_ENABLED && android.os.Build.FINGERPRINT != "robolectric") {
                             val assistantViewModel: AssistantViewModel = viewModel(

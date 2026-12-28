@@ -415,7 +415,7 @@ class HostingOrchestrator(
             logs += "Creating public GitHub repository '$repo'"
             val createRepoBody = JSONObject()
                 .put("name", repo)
-                .put("description", "Static website generated with BigBee Picker AI Website Studio")
+                .put("description", "Static website generated with BigBee AI Website Studio")
                 .put("private", false)
                 .put("auto_init", true)
                 .toString()
@@ -576,7 +576,7 @@ class HostingOrchestrator(
         }
         val encoded = Base64.encodeToString(content.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
         val bodyJson = JSONObject()
-            .put("message", "Update $path via BigBee Picker Website Studio")
+            .put("message", "Update $path via BigBee Website Studio")
             .put("content", encoded)
             .apply { if (existingSha.isNotBlank()) put("sha", existingSha) }
         val putReq = Request.Builder()

@@ -10,9 +10,9 @@ sealed interface GateState {
 object RemoteConfigPolicy {
 
     const val DEFAULT_MAINTENANCE_MESSAGE =
-        "BigBee Picker is undergoing maintenance. Please try again shortly."
+        "BigBee is undergoing maintenance. Please try again shortly."
     const val DEFAULT_FORCE_UPDATE_MESSAGE =
-        "A required update is available. Please update BigBee Picker to continue."
+        "A required update is available. Please update BigBee to continue."
 
     /** Maintenance wins over force update. minVersionCode 0 (or less) disables the update gate. */
     fun evaluate(config: RemoteAppConfig, installedVersionCode: Int): GateState {

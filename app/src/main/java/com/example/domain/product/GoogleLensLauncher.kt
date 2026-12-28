@@ -22,7 +22,7 @@ private const val TAG = "GoogleLensLauncher"
  * on the device and supports sharing a temporary image via standard Android `ACTION_SEND` handoff.
  *
  * When Google Lens is unavailable—or when the user wants structured in-app product matches—
- * BigBee Picker's built-in Visual Product Search (Google ML Kit + Firebase AI Logic) handles everything
+ * BigBee's built-in Visual Product Search (Google ML Kit + Firebase AI Logic) handles everything
  * natively inside Product Finder.
  */
 object GoogleLensLauncher {

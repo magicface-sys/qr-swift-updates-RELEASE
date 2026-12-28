@@ -21,10 +21,10 @@ object ModelFileCheck {
     fun problem(kind: Kind): String? = when (kind) {
         Kind.MEDIAPIPE_TASK, Kind.TFLITE -> null
         Kind.GGUF ->
-            "Ye GGUF file hai (llama.cpp ke liye). BigBee Picker abhi GGUF nahi chala sakta. Gemma ka MediaPipe `.task` version import karein (Hugging Face par 'litert-community' ke Gemma .task models)."
+            "Ye GGUF file hai (llama.cpp ke liye). BigBee abhi GGUF nahi chala sakta. Gemma ka MediaPipe `.task` version import karein (Hugging Face par 'litert-community' ke Gemma .task models)."
         Kind.LITERT_LM ->
-            "Ye `.litertlm` file hai, jo abhi BigBee Picker mein supported nahi hai. Usi model ka `.task` version import karein."
+            "Ye `.litertlm` file hai, jo abhi BigBee mein supported nahi hai. Usi model ka `.task` version import karein."
         Kind.UNKNOWN ->
-            "Ye file pehchani nahi gayi. BigBee Picker sirf MediaPipe `.task` model files (jaise Gemma 2B/3 1B int4) chala sakta hai."
+            "Ye file pehchani nahi gayi. BigBee sirf MediaPipe `.task` model files (jaise Gemma 2B/3 1B int4) chala sakta hai."
     }
 }

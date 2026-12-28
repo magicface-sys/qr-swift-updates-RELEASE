@@ -46,7 +46,7 @@ data class DataExportArtifact(
 )
 
 /**
- * Pure-Kotlin high-accuracy Import & Export manager for BigBee Picker v2.0.0.
+ * Pure-Kotlin high-accuracy Import & Export manager for BigBee v2.0.0.
  * Supports RFC 4180 CSV (UTF-8 BOM), native OpenXML Excel (.xlsx) read & write,
  * TXT import, vector A4 PDF export, and high-res PNG ZIP archive export.
  */
