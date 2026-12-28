@@ -63,7 +63,7 @@ class AssistantViewModel(
                 ChatMessage(
                     id = 0L,
                     fromUser = false,
-                    text = "Namaste! Main Switz Assistant hoon. QR banwa sakte hain, photo se container IDs ya product ka data nikalwa sakte hain, " +
+                    text = "Namaste! Main BigBee Assistant hoon. QR banwa sakte hain, photo se container IDs ya product ka data nikalwa sakte hain, " +
                         "ya app ke baare mein kuch bhi puchh sakte hain. Sab kuch aapke phone par hi chalta hai."
                 )
             ),

@@ -9,7 +9,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * Central, privacy-safe event dispatcher that maps app actions across Switz
+ * Central, privacy-safe event dispatcher that maps app actions across BigBee
  * into deduplicated Room-persisted Notification Center items and Android status-bar alerts.
  *
  * Security invariants:
@@ -211,7 +211,7 @@ class NotificationEventHandler(
     fun onInteractiveSignInCompleted() {
         dispatchAsync(
             title = "Signed in with Google",
-            message = "Your Switz account features, themes, and settings sync are active.",
+            message = "Your BigBee account features, themes, and settings sync are active.",
             type = NotificationType.ACCOUNT_ACTIVITY,
             navigationTarget = NotificationTarget.PROFILE,
             dedupeKey = "account_interactive_sign_in",
@@ -222,7 +222,7 @@ class NotificationEventHandler(
 
     fun onSignedOut() {
         dispatchAsync(
-            title = "Signed out of Switz",
+            title = "Signed out of BigBee",
             message = "You are now in offline guest mode. Local QR history stays safely on this device.",
             type = NotificationType.ACCOUNT_ACTIVITY,
             navigationTarget = NotificationTarget.PROFILE,
@@ -260,7 +260,7 @@ class NotificationEventHandler(
     fun onAppVersionUpdated(versionName: String, versionCode: Int) {
         val safeVersion = sanitizeShortLabel(versionName, fallback = "Latest")
         dispatchAsync(
-            title = "Switz $safeVersion is ready",
+            title = "BigBee $safeVersion is ready",
             message = "Explore the new Notification Center, customizable alert controls, and the new Generate Container tool.",
             type = NotificationType.TIPS_APP_UPDATE,
             navigationTarget = NotificationTarget.NOTIFICATION_SETTINGS,

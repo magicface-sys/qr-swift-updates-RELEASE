@@ -1,7 +1,7 @@
 package com.example.domain.website
 
 /**
- * Built-in catalog of all 21 professional Switz Website Studio categories.
+ * Built-in catalog of all 21 professional BigBee Website Studio categories.
  * Every template produces an editable, multi-section, mobile-responsive WebsiteProject.
  */
 object WebsiteTemplateCatalog {
@@ -38,7 +38,7 @@ object WebsiteTemplateCatalog {
                     type = SectionType.HERO,
                     heading = "About $siteName",
                     subheading = category.tagline,
-                    body = "Built with Switz Website Studio for fast mobile loading, clean readability, and instant QR sharing.",
+                    body = "Built with BigBee Website Studio for fast mobile loading, clean readability, and instant QR sharing.",
                     ctaLabel = "Back to Home",
                     ctaUrl = "index.html"
                 ),
@@ -53,8 +53,8 @@ object WebsiteTemplateCatalog {
 
         val seo = SeoMetadata(
             metaTitle = "$siteName — ${category.displayName}",
-            metaDescription = "${siteName}: ${category.tagline}. Mobile-friendly website powered by Switz.",
-            keywords = listOf(siteName, category.displayName, "Switz", "Mobile Website")
+            metaDescription = "${siteName}: ${category.tagline}. Mobile-friendly website powered by BigBee.",
+            keywords = listOf(siteName, category.displayName, "BigBee", "Mobile Website")
         )
 
         return WebsiteProject(
@@ -237,7 +237,7 @@ object WebsiteTemplateCatalog {
         val footer = WebsiteSection(
             type = SectionType.FOOTER,
             heading = siteName,
-            subheading = "© 2026 $siteName. Built with Switz Website Studio.",
+            subheading = "© 2026 $siteName. Built with BigBee Website Studio.",
             body = "Privacy-first static website."
         )
 

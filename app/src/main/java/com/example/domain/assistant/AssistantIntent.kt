@@ -2,7 +2,7 @@ package com.example.domain.assistant
 
 import com.example.domain.container.ContainerIdParser
 
-/** What the user is asking the Switz assistant to do. */
+/** What the user is asking the BigBee assistant to do. */
 sealed interface AssistantIntent {
     /** Make one QR code. Empty [content] means the assistant must ask what it should contain. */
     data class CreateQr(val content: String) : AssistantIntent

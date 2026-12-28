@@ -75,7 +75,7 @@ import com.example.ui.theme.QrSwiftTokens
 private val GlassFill = Color.White.copy(alpha = 0.08f)
 private val GlassBorder = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.06f)))
 
-/** Full-screen Switz Assistant: animated glowing 3D chat. */
+/** Full-screen BigBee Assistant: animated glowing 3D chat. */
 @Composable
 fun AssistantScreen(
     viewModel: AssistantViewModel,
@@ -116,7 +116,7 @@ fun AssistantScreen(
             ) {
                 AiOrb(accent = accent, orbSize = 26.dp, modifier = Modifier.size(44.dp))
                 Column(Modifier.weight(1f).padding(start = 6.dp)) {
-                    Text("Switz AI", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                    Text("BigBee AI", style = MaterialTheme.typography.titleMedium, color = Color.White)
                     Text(
                         if (state.modelInstalled) "Local AI model \u2022 private" else "On-device tools \u2022 private",
                         style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.7f)

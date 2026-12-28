@@ -191,7 +191,7 @@ class SmartDetectorsViewModel(
             _state.update { it.copy(message = "Nothing to look up in the shared text.") }
             return
         }
-        _state.update { it.copy(query = q, routeReason = "Shared into QR Swift") }
+        _state.update { it.copy(query = q, routeReason = "Shared into BigBee") }
         runLookup(q, clearDetected = true, source = "share")
     }
 
@@ -273,7 +273,7 @@ class SmartDetectorsViewModel(
                 it.copy(
                     isBusy = true, busyLabel = "Searching...", result = null, selected = null,
                     detected = if (clearDetected) null else it.detected,
-                    routeReason = if (clearDetected && it.routeReason != "Shared into QR Swift") null else it.routeReason
+                    routeReason = if (clearDetected && it.routeReason != "Shared into BigBee") null else it.routeReason
                 )
             }
             try {

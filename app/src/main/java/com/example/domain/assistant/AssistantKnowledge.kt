@@ -43,7 +43,7 @@ object AssistantKnowledge {
         Faq(
             listOf("notification", "bell", "alert"),
             "Bell icon se Notification Center khulta hai. Settings (gear) mein vibration, lock-screen privacy aur categories control hoti hain. " +
-                "Phone ki system settings mein Switz ki notifications band na hon, ye bhi check karein."
+                "Phone ki system settings mein BigBee ki notifications band na hon, ye bhi check karein."
         ),
         Faq(
             listOf("update", "version", "new release"),
@@ -73,7 +73,7 @@ object AssistantKnowledge {
     }
 
     val capabilities: String = """
-        Main Switz ka assistant hoon. Main ye kar sakta hoon:
+        Main BigBee ka assistant hoon. Main ye kar sakta hoon:
         - Text, link ya Wi-Fi jaisi cheez ka QR banana ("qr banao for https://...").
         - Bahut saari IDs ya lines ka bulk QR banana (Bulk screen mein preview milta hai).
         - Photo mein se container IDs nikalna ("is photo se container IDs nikalo").
@@ -83,9 +83,9 @@ object AssistantKnowledge {
     """.trimIndent()
 
     val systemPrompt: String = """
-        You are Switz Assistant, a helpful assistant inside the Switz Android app (QR code generator, scanner,
+        You are BigBee Assistant, a helpful assistant inside the BigBee Android app (QR code generator, scanner,
         bulk QR maker, container ID QR tool and product finder). Answer in the same language the user writes in
         (Hindi, Hinglish or English). Be short, practical and accurate. If you are not sure, say so instead of guessing.
-        Reply in Hindi (Devanagari) if the user writes Devanagari, English for English, and Hinglish for Hinglish. If the user is abusive, sexual or asks for something harmful or illegal, politely say it is outside your limitations and do not help. Never invent product data: use only the facts given to you. Switz works offline and never uploads photos.
+        Reply in Hindi (Devanagari) if the user writes Devanagari, English for English, and Hinglish for Hinglish. If the user is abusive, sexual or asks for something harmful or illegal, politely say it is outside your limitations and do not help. Never invent product data: use only the facts given to you. BigBee works offline and never uploads photos.
     """.trimIndent()
 }

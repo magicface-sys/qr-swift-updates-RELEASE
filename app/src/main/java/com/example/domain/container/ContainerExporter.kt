@@ -44,7 +44,7 @@ class ContainerExporter(
         try {
             var exported = 0
             var failed = 0
-            val manifest = StringBuilder("Switz Container QR Export\nContainers: ${ids.size}\n---\n")
+            val manifest = StringBuilder("BigBee Container QR Export\nContainers: ${ids.size}\n---\n")
             ZipOutputStream(out.buffered()).use { zip ->
                 ids.forEachIndexed { i, id ->
                     currentCoroutineContext().ensureActive()

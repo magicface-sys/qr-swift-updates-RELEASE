@@ -1,4 +1,4 @@
-# Switz
+# BigBee
 
 Android QR studio built with Kotlin and Jetpack Compose: generate, scan, bulk-export and check QR codes.
 
@@ -51,7 +51,7 @@ Release builds need `KEYSTORE_PATH`, `STORE_PASSWORD`, `KEY_PASSWORD` and `app/g
 ## Publishing an update (and alerting users)
 1. Bump `versionCode` and `versionName` in `app/build.gradle.kts`, merge to `main`.
 2. Push a matching tag: `git tag v2.2.0 && git push origin v2.2.0`. `.github/workflows/release.yml` builds the signed APK and creates a **draft** GitHub Release with it attached. Releases are immutable, so check the draft and then press **Publish release** (files cannot be added after publishing).
-3. Installed apps check `releases/latest` about once a day (WorkManager, `data/updates/`) and show a "Switz X is available" notification in the bell inbox and, if enabled, the status bar. Tapping it opens the release page. Pre-releases and drafts are ignored. Users can turn this off under Settings > Notifications > New app versions.
+3. Installed apps check `releases/latest` about once a day (WorkManager, `data/updates/`) and show a "BigBee X is available" notification in the bell inbox and, if enabled, the status bar. Tapping it opens the release page. Pre-releases and drafts are ignored. Users can turn this off under Settings > Notifications > New app versions.
 
 ## Remote control (admin app)
 
@@ -77,7 +77,7 @@ Home > **Smart Detectors** (works for guests too). One screen, three detectors:
 - **FMCG / CF SKU**: EAN/UPC barcodes and product names. Unknown valid barcodes are looked up once in the free Open Facts databases and saved for offline use.
 - **Bin**: bin codes such as `Z-16-A-15`. Save SKUs, EANs and container IDs into a bin; container IDs found in a photo can be sent to the Container Generator.
 
-Lookup works both ways: a code returns the name, pack size, brand, group and linked EANs; a name returns every matching SKU/EAN (case-insensitive, partial, typo tolerant). Input can be typed, a camera photo, a gallery photo or screenshot, or text/links/images shared to QR Swift from other apps. Text is read on the phone with ML Kit. Data lives in the `sku_items` and `bin_assignments` tables (database version 6).
+Lookup works both ways: a code returns the name, pack size, brand, group and linked EANs; a name returns every matching SKU/EAN (case-insensitive, partial, typo tolerant). Input can be typed, a camera photo, a gallery photo or screenshot, or text/links/images shared to BigBee from other apps. Text is read on the phone with ML Kit. Data lives in the `sku_items` and `bin_assignments` tables (database version 6).
 
 ### Learning and admin dashboard
 
