@@ -45,10 +45,10 @@ import com.example.ui.navigation.QrSwiftDestination
 import com.example.ui.theme.QrSwiftTokens
 
 /**
- * Floating Midnight-Indigo 3D Capsule Bottom Bar:
+ * Floating Midnight-Obsidian Capsule Bottom Bar (Brand Identity V2.0):
+ * - Always sculpted obsidian (#202B37) across Porcelain Light & Midnight Dark modes
+ * - Glowing Solar Amber active tab icon, label & radial halo
  * - Respects WindowInsets.navigationBars so system gesture pill / 3-button nav never overlaps
- * - Glowing cyan-sky active highlight matching the reference floating navigation dock
- * - Soft directional shadow and crisp subtle indigo rim border
  */
 @Composable
 fun Premium3DBottomBar(
@@ -59,27 +59,28 @@ fun Premium3DBottomBar(
     lockedDestinations: Set<QrSwiftDestination> = emptySet()
 ) {
     val colors = QrSwiftTokens.colors
-    val dockShape = RoundedCornerShape(26.dp)
+    val dockShape = RoundedCornerShape(28.dp)
+    val inactiveTint = Color(0xFF9AA8BA)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(colors.canvasBottom)
+            .background(if (colors.hasBackgroundImage) Color.Transparent else colors.canvasBottom)
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
             shape = dockShape,
-            color = colors.primarySurface,
-            border = BorderStroke(1.dp, colors.border),
+            color = colors.obsidianSurface,
+            border = BorderStroke(1.dp, colors.amberGlow.copy(alpha = 0.24f)),
             modifier = Modifier
                 .fillMaxWidth()
                 .shadow(
-                    elevation = if (colors.isDark) 14.dp else 10.dp,
+                    elevation = 14.dp,
                     shape = dockShape,
-                    ambientColor = colors.ambientShadow,
-                    spotColor = if (colors.isDark) colors.accentShadow else colors.spotShadow,
+                    ambientColor = colors.obsidianDeep.copy(alpha = 0.45f),
+                    spotColor = colors.amberGlow.copy(alpha = 0.34f),
                     clip = false
                 )
         ) {
@@ -93,12 +94,12 @@ fun Premium3DBottomBar(
                 destinations.forEach { dest ->
                     val selected = dest == currentDestination
                     val pillColor by animateColorAsState(
-                        targetValue = if (selected) (if (colors.isDark) Color(0xFFEAF1FA) else Color(0xFF071A3B)) else Color.Transparent,
-                        animationSpec = tween(durationMillis = 250),
+                        targetValue = if (selected) colors.amberAccent.copy(alpha = 0.14f) else Color.Transparent,
+                        animationSpec = tween(durationMillis = 200),
                         label = "nav_pill_bg"
                     )
                     val contentColor by animateColorAsState(
-                        targetValue = if (selected) (if (colors.isDark) Color(0xFF071A3B) else Color.White) else colors.textMuted,
+                        targetValue = if (selected) colors.amberAccent else inactiveTint,
                         animationSpec = tween(durationMillis = 150),
                         label = "nav_pill_fg"
                     )
@@ -109,23 +110,23 @@ fun Premium3DBottomBar(
                         shape = itemShape,
                         color = pillColor,
                         border = if (selected) {
-                            BorderStroke(1.dp, colors.accent.copy(alpha = 0.28f))
+                            BorderStroke(1.dp, colors.amberGlow.copy(alpha = 0.3f))
                         } else null,
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 52.dp)
                             .clip(itemShape)
                             .then(
-                                if (selected && colors.isDark) {
+                                if (selected) {
                                     Modifier.drawBehind {
                                         drawCircle(
                                             brush = Brush.radialGradient(
                                                 colors = listOf(
-                                                    colors.accent.copy(alpha = 0.22f),
+                                                    colors.amberGlow.copy(alpha = 0.26f),
                                                     Color.Transparent
                                                 ),
                                                 center = Offset(size.width / 2f, size.height * 0.42f),
-                                                radius = size.width * 0.55f
+                                                radius = size.width * 0.56f
                                             )
                                         )
                                     }
@@ -151,7 +152,7 @@ fun Premium3DBottomBar(
                                     Icon(
                                         imageVector = Icons.Outlined.Lock,
                                         contentDescription = null,
-                                        tint = colors.accent,
+                                        tint = colors.amberAccent,
                                         modifier = Modifier.size(10.dp)
                                     )
                                 }
@@ -172,7 +173,7 @@ fun Premium3DBottomBar(
                                     modifier = Modifier
                                         .size(width = 14.dp, height = 2.5.dp)
                                         .clip(CircleShape)
-                                        .background(colors.accent)
+                                        .background(colors.amberAccent)
                                 )
                             }
                         }

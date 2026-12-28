@@ -72,8 +72,8 @@ data class UserAccountProfile(
     val displayName: String = "",
     val email: String? = null,
     val photoUrl: String? = null,
-    val themeMode: String = ThemeMode.DARK.name,
-    val accentScheme: String = AccentScheme.ELECTRIC_INDIGO.name,
+    val themeMode: String = ThemeMode.LIGHT.name,
+    val accentScheme: String = AccentScheme.SOLAR_AMBER.name,
     val interfaceStyle: String = InterfaceStyle.BALANCED_3D.name,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null

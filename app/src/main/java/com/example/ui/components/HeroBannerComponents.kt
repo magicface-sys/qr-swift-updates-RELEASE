@@ -58,39 +58,53 @@ import com.example.ui.theme.HeroGradientEnd
 import com.example.ui.theme.HeroGradientMid
 import com.example.ui.theme.HeroGradientStart
 import com.example.ui.theme.LightTextPrimary
+import com.example.ui.theme.ObsidianDeep
+import com.example.ui.theme.ObsidianSurface
+import com.example.ui.theme.PorcelainEmerald
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.QrSwiftExtendedColors
 import com.example.ui.theme.QrSwiftTokens
+import com.example.ui.theme.SolarAmber
+import com.example.ui.theme.SolarAmberGlow
+import com.example.ui.theme.SolarAmberTop
 
 /**
- * Lightweight native atmospheric backdrop matching the deep midnight-indigo radial glow
- * in Dark Mode and soft airy cool-indigo canvas in Light Mode.
+ * Diagonal frosted-porcelain studio wash in Light Mode (#FFFFFF -> #EDF1F4 -> #E0E7ED)
+ * and deep midnight-obsidian canvas in Dark Mode (#0B0F19 -> #070A10).
  */
 fun Modifier.atmosphericBackdrop(colors: QrSwiftExtendedColors): Modifier = if (colors.hasBackgroundImage) {
     // A custom wallpaper is drawn behind the whole app; do not paint over it.
     this
 } else drawBehind {
     drawRect(
-        brush = Brush.verticalGradient(
-            colors = listOf(colors.canvasBackground, colors.canvasBottom)
-        )
-    )
-    drawRect(
-        brush = Brush.radialGradient(
+        brush = Brush.linearGradient(
             colors = listOf(
-                colors.canvasGlowTop.copy(alpha = if (colors.isDark) 0.9f else 0.75f),
-                Color.Transparent
+                if (colors.isDark) colors.canvasBackground else colors.canvasGlowTop,
+                colors.canvasBackground,
+                colors.canvasBottom
             ),
-            center = Offset(size.width * 0.5f, size.height * 0.06f),
-            radius = size.width * 1.15f
+            start = Offset.Zero,
+            end = Offset(size.width, size.height)
         )
     )
+    if (colors.isDark) {
+        drawRect(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    colors.canvasGlowTop.copy(alpha = 0.85f),
+                    Color.Transparent
+                ),
+                center = Offset(size.width * 0.5f, size.height * 0.06f),
+                radius = size.width * 1.1f
+            )
+        )
+    }
 }
 
 /**
- * Signature Electric Blue -> Indigo -> Purple Hero 3D Banner Card:
- * Features bold display headline, crisp white pill CTA button + translucent secondary pill,
- * tilted 3D QR studio device graphic on the right, and circular forward badge.
+ * Signature Midnight-Obsidian Hero Banner Card with soft warm Solar Amber edge glow:
+ * Crisp white headline, Solar Amber primary pill ("Text QR"), dark obsidian secondary pill ("URL QR"),
+ * tilted obsidian-and-amber mini QR device illustration, and crisp white circular arrow badge.
  */
 @Composable
 fun Hero3DBannerCard(
@@ -117,17 +131,23 @@ fun Hero3DBannerCard(
             .shadow(
                 elevation = 14.dp,
                 shape = shape,
-                ambientColor = HeroGradientMid.copy(alpha = 0.45f),
-                spotColor = HeroGradientEnd.copy(alpha = 0.55f),
+                ambientColor = SolarAmberGlow.copy(alpha = 0.34f),
+                spotColor = SolarAmberGlow.copy(alpha = 0.45f),
                 clip = false
             )
             .clip(shape)
             .background(heroBrush)
             .drawWithContent {
                 drawContent()
-                // Crisp luminous specular edge along top of hero card
+                // Crisp subtle warm amber rim outline
+                drawRoundRect(
+                    color = SolarAmberGlow.copy(alpha = 0.38f),
+                    cornerRadius = CornerRadius(24.dp.toPx(), 24.dp.toPx()),
+                    style = Stroke(width = 1.2.dp.toPx())
+                )
+                // Soft warm specular highlight along top edge
                 drawLine(
-                    color = Color.White.copy(alpha = 0.4f),
+                    color = Color.White.copy(alpha = 0.2f),
                     start = Offset(24.dp.toPx(), 1.dp.toPx()),
                     end = Offset(size.width - 24.dp.toPx(), 1.dp.toPx()),
                     strokeWidth = 1.dp.toPx()
@@ -135,25 +155,25 @@ fun Hero3DBannerCard(
             }
             .testTag(cardTestTag)
     ) {
-        // Soft ambient purple-cyan glow orbs inside the hero card
+        // Subtle warm solar amber edge-glow inside hero card
         Canvas(modifier = Modifier.matchParentSize()) {
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(Color(0x55FF6AD5), Color.Transparent),
-                    center = Offset(size.width * 0.78f, size.height * 0.48f),
-                    radius = size.width * 0.36f
+                    colors = listOf(SolarAmberGlow.copy(alpha = 0.24f), Color.Transparent),
+                    center = Offset(size.width * 0.22f, size.height * 0.92f),
+                    radius = size.width * 0.42f
                 ),
-                center = Offset(size.width * 0.78f, size.height * 0.48f),
-                radius = size.width * 0.36f
+                center = Offset(size.width * 0.22f, size.height * 0.92f),
+                radius = size.width * 0.42f
             )
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(Color(0x4038BDF8), Color.Transparent),
-                    center = Offset(size.width * 0.12f, size.height * 0.15f),
-                    radius = size.width * 0.34f
+                    colors = listOf(SolarAmber.copy(alpha = 0.16f), Color.Transparent),
+                    center = Offset(size.width * 0.85f, size.height * 0.55f),
+                    radius = size.width * 0.38f
                 ),
-                center = Offset(size.width * 0.12f, size.height * 0.15f),
-                radius = size.width * 0.34f
+                center = Offset(size.width * 0.85f, size.height * 0.55f),
+                radius = size.width * 0.38f
             )
         }
 
@@ -164,7 +184,7 @@ fun Hero3DBannerCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(
-                modifier = Modifier.weight(1.18f),
+                modifier = Modifier.weight(1.22f),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Text(
@@ -172,7 +192,7 @@ fun Hero3DBannerCard(
                     style = MaterialTheme.typography.headlineSmall.copy(
                         fontWeight = FontWeight.Bold,
                         fontSize = 22.sp,
-                        lineHeight = 28.sp,
+                        lineHeight = 27.sp,
                         letterSpacing = (-0.3).sp
                     ),
                     color = PureWhite
@@ -182,14 +202,22 @@ fun Hero3DBannerCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Crisp pure-white pill CTA (inspired by the "Explore" pill button)
+                    // Vibrant Solar Amber primary pill button
                     Surface(
                         shape = RoundedCornerShape(100.dp),
-                        color = PureWhite,
-                        shadowElevation = 4.dp,
+                        color = SolarAmber,
+                        shadowElevation = 6.dp,
                         modifier = Modifier
                             .heightIn(min = 42.dp)
+                            .shadow(
+                                elevation = 8.dp,
+                                shape = RoundedCornerShape(100.dp),
+                                ambientColor = SolarAmberGlow.copy(alpha = 0.5f),
+                                spotColor = SolarAmberGlow.copy(alpha = 0.6f),
+                                clip = false
+                            )
                             .clip(RoundedCornerShape(100.dp))
+                            .background(Brush.verticalGradient(listOf(SolarAmberTop, SolarAmber)))
                             .clickable(onClick = onPrimaryClick)
                             .testTag(primaryButtonTestTag)
                     ) {
@@ -199,19 +227,19 @@ fun Hero3DBannerCard(
                         ) {
                             Text(
                                 text = primaryCtaLabel,
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                                color = LightTextPrimary,
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                color = ObsidianDeep,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
 
-                    // Translucent glass-white pill for URL QR shortcut
+                    // Dark translucent obsidian secondary pill
                     Surface(
                         shape = RoundedCornerShape(100.dp),
-                        color = Color.White.copy(alpha = 0.2f),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.42f)),
+                        color = Color.White.copy(alpha = 0.08f),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
                         modifier = Modifier
                             .heightIn(min = 42.dp)
                             .clip(RoundedCornerShape(100.dp))
@@ -236,16 +264,16 @@ fun Hero3DBannerCard(
 
             Spacer(modifier = Modifier.width(8.dp))
 
-            // Right side: Sleek tilted 3D mini QR device illustration + circular chevron badge
+            // Right side: Tilted obsidian & amber mini QR device artwork + white circular chevron
             Box(
                 modifier = Modifier
-                    .width(106.dp)
-                    .height(126.dp),
+                    .width(104.dp)
+                    .height(124.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Tilted3DQrDeviceArtwork(
                     modifier = Modifier
-                        .size(width = 86.dp, height = 114.dp)
+                        .size(width = 84.dp, height = 112.dp)
                         .graphicsLayer {
                             rotationZ = 14f
                         }
@@ -253,8 +281,8 @@ fun Hero3DBannerCard(
 
                 Surface(
                     shape = CircleShape,
-                    color = Color.White.copy(alpha = 0.28f),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.5f)),
+                    color = PureWhite,
+                    shadowElevation = 4.dp,
                     modifier = Modifier
                         .size(30.dp)
                         .align(Alignment.BottomEnd)
@@ -265,7 +293,7 @@ fun Hero3DBannerCard(
                         Icon(
                             imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                             contentDescription = primaryCtaLabel,
-                            tint = PureWhite,
+                            tint = ObsidianDeep,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -276,8 +304,7 @@ fun Hero3DBannerCard(
 }
 
 /**
- * Pure vector Compose 3D mini phone/QR emblem rendered inside the hero banner
- * (zero raster blur, crisp at any screen density).
+ * Pure vector Compose tilted obsidian-and-amber mini phone/QR emblem rendered inside the hero banner.
  */
 @Composable
 private fun Tilted3DQrDeviceArtwork(modifier: Modifier = Modifier) {
@@ -286,40 +313,40 @@ private fun Tilted3DQrDeviceArtwork(modifier: Modifier = Modifier) {
         val h = size.height
         val radius = CornerRadius(14.dp.toPx(), 14.dp.toPx())
 
-        // Soft ambient back shadow
+        // Soft ambient drop shadow
         drawRoundRect(
-            color = Color(0x55080B24),
+            color = Color(0x6606090F),
             topLeft = Offset(4.dp.toPx(), 6.dp.toPx()),
             size = Size(w, h),
             cornerRadius = radius
         )
 
-        // Outer metallic indigo-obsidian bezel
+        // Outer metallic obsidian bezel
         drawRoundRect(
             brush = Brush.verticalGradient(
-                colors = listOf(Color(0xFF1F2A5C), Color(0xFF0B102B))
+                colors = listOf(Color(0xFF2B3847), ObsidianDeep)
             ),
             topLeft = Offset.Zero,
             size = Size(w, h),
             cornerRadius = radius
         )
 
-        // Luminous glass rim
+        // Warm amber-tinted rim
         drawRoundRect(
-            color = Color(0x88A5B4FC),
+            color = SolarAmberGlow.copy(alpha = 0.52f),
             topLeft = Offset.Zero,
             size = Size(w, h),
             cornerRadius = radius,
-            style = Stroke(width = 1.5.dp.toPx())
+            style = Stroke(width = 1.4.dp.toPx())
         )
 
-        // Inner vibrant glowing screen
+        // Inner obsidian screen
         val pad = 5.dp.toPx()
         val innerW = w - pad * 2
         val innerH = h - pad * 2
         drawRoundRect(
             brush = Brush.verticalGradient(
-                colors = listOf(Color(0xFF4F8BFF), Color(0xFF6D4CFF), Color(0xFF282068))
+                colors = listOf(ObsidianSurface, ObsidianDeep)
             ),
             topLeft = Offset(pad, pad),
             size = Size(innerW, innerH),
@@ -329,27 +356,33 @@ private fun Tilted3DQrDeviceArtwork(modifier: Modifier = Modifier) {
         // Top pill notch
         val notchW = innerW * 0.34f
         drawRoundRect(
-            color = Color(0xCC0A0F28),
+            color = Color(0xEE06090F),
             topLeft = Offset((w - notchW) / 2f, pad + 4.dp.toPx()),
             size = Size(notchW, 4.dp.toPx()),
             cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
         )
 
-        // Crisp floating white QR square card inside mini screen
-        val qrBoxSize = innerW * 0.62f
+        // Crisp QR square frame with solar amber accent
+        val qrBoxSize = innerW * 0.64f
         val qrLeft = (w - qrBoxSize) / 2f
         val qrTop = pad + 16.dp.toPx()
         drawRoundRect(
-            color = Color.White.copy(alpha = 0.94f),
+            color = Color.White.copy(alpha = 0.08f),
             topLeft = Offset(qrLeft, qrTop),
             size = Size(qrBoxSize, qrBoxSize),
             cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx())
         )
+        drawRoundRect(
+            color = SolarAmberGlow.copy(alpha = 0.65f),
+            topLeft = Offset(qrLeft, qrTop),
+            size = Size(qrBoxSize, qrBoxSize),
+            cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx()),
+            style = Stroke(width = 1.dp.toPx())
+        )
 
-        // Stylized crisp QR finder squares inside the mini card
         val cell = qrBoxSize / 7f
-        val finderColor = Color(0xFF1E295E)
-        val accentDot = Color(0xFF5D52FF)
+        val finderColor = PureWhite.copy(alpha = 0.92f)
+        val accentDot = SolarAmber
         fun drawFinder(cx: Float, cy: Float) {
             drawRoundRect(
                 color = finderColor,
@@ -367,30 +400,144 @@ private fun Tilted3DQrDeviceArtwork(modifier: Modifier = Modifier) {
         drawFinder(0.8f, 0.8f)
         drawFinder(4.1f, 0.8f)
         drawFinder(0.8f, 4.1f)
-        // Mini data dots
         drawRect(finderColor, Offset(qrLeft + 4.2f * cell, qrTop + 4.2f * cell), Size(cell * 0.85f, cell * 0.85f))
         drawRect(accentDot, Offset(qrLeft + 5.3f * cell, qrTop + 5.2f * cell), Size(cell * 0.85f, cell * 0.85f))
 
         // Mini glowing UI bars below the QR preview
         val barTop = qrTop + qrBoxSize + 8.dp.toPx()
         drawRoundRect(
-            color = Color.White.copy(alpha = 0.28f),
+            color = Color.White.copy(alpha = 0.2f),
             topLeft = Offset(pad + 6.dp.toPx(), barTop),
-            size = Size(innerW - 12.dp.toPx(), 10.dp.toPx()),
+            size = Size(innerW - 12.dp.toPx(), 9.dp.toPx()),
             cornerRadius = CornerRadius(5.dp.toPx(), 5.dp.toPx())
         )
         drawRoundRect(
-            color = Color(0xFF38BDF8).copy(alpha = 0.85f),
-            topLeft = Offset(pad + 6.dp.toPx(), barTop + 15.dp.toPx()),
-            size = Size((innerW - 12.dp.toPx()) * 0.68f, 7.dp.toPx()),
+            color = SolarAmber,
+            topLeft = Offset(pad + 6.dp.toPx(), barTop + 14.dp.toPx()),
+            size = Size((innerW - 12.dp.toPx()) * 0.66f, 7.dp.toPx()),
             cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
         )
     }
 }
 
 /**
- * Vibrant 3D Gradient Feature Tile (Coral-Rose, Cyan-Blue, or Orchid-Violet):
- * Directly inspired by the 3 colorful elevated feature tiles in the reference UI.
+ * Sculpted frosted-porcelain square tile matching the 2x3 Home grid in Brand Identity V2.0.
+ */
+@Composable
+fun PorcelainFeatureTile(
+    icon: ImageVector,
+    title: String,
+    onClick: () -> Unit,
+    testTag: String,
+    modifier: Modifier = Modifier,
+    locked: Boolean = false
+) {
+    val colors = QrSwiftTokens.colors
+    val shape = RoundedCornerShape(20.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+
+    val animatedElevation by animateDpAsState(
+        targetValue = if (isPressed) 1.dp else if (colors.isDark) 4.dp else 5.dp,
+        animationSpec = tween(durationMillis = 90),
+        label = "porcelain_tile_elev"
+    )
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.968f else 1f,
+        animationSpec = tween(durationMillis = 90),
+        label = "porcelain_tile_scale"
+    )
+    val tileBg = if (colors.isDark) colors.elevatedSurface else Color(0xFFF6F7F9)
+
+    Box(
+        modifier = modifier
+            .heightIn(min = 104.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .shadow(
+                elevation = animatedElevation,
+                shape = shape,
+                ambientColor = colors.ambientShadow,
+                spotColor = colors.spotShadow,
+                clip = false
+            )
+            .clip(shape)
+            .background(tileBg)
+            .drawWithContent {
+                drawContent()
+                drawRoundRect(
+                    color = if (isPressed) colors.amberGlow.copy(alpha = 0.55f) else colors.border,
+                    cornerRadius = CornerRadius(20.dp.toPx(), 20.dp.toPx()),
+                    style = Stroke(width = 1.dp.toPx())
+                )
+                drawLine(
+                    color = colors.highlightEdge,
+                    start = Offset(14.dp.toPx(), 1.dp.toPx()),
+                    end = Offset(size.width - 14.dp.toPx(), 1.dp.toPx()),
+                    strokeWidth = 1.dp.toPx()
+                )
+            }
+            .clickable(
+                interactionSource = interactionSource,
+                indication = androidx.compose.material3.ripple(color = colors.amberAccent),
+                onClick = onClick
+            )
+            .testTag(testTag)
+            .padding(horizontal = 8.dp, vertical = 14.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = title,
+                tint = colors.textPrimary,
+                modifier = Modifier.size(26.dp)
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                    lineHeight = 16.sp
+                ),
+                color = colors.textPrimary,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        if (locked) {
+            Surface(
+                shape = CircleShape,
+                color = colors.accentSoft,
+                border = BorderStroke(1.dp, colors.amberGlow.copy(alpha = 0.4f)),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(6.dp)
+                    .size(20.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Outlined.Lock,
+                        contentDescription = "Login required",
+                        tint = colors.accent,
+                        modifier = Modifier.size(11.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Elevated 3D Gradient Feature Tile (retained for compatibility across screens).
  */
 @Composable
 fun VibrantFeatureTile(

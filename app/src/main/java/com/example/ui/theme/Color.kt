@@ -3,98 +3,112 @@ package com.example.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // =========================================================================
-// DARK MODE (Default) — Deep Midnight Indigo & Electric Blue/Violet 3D Theme
-// Inspired by the modern glowing midnight-indigo 3D mobile interface
+// BRAND TOKENS — Porcelain Obsidian & Solar Amber (Brand Identity V2.0)
 // =========================================================================
-val DarkCanvasBackground = Color(0xFF080E1A)    // Deep space midnight indigo canvas
-val DarkCanvasGlowTop = Color(0xFF0F182B)       // Soft upper atmospheric indigo glow
-val DarkCanvasBottom = Color(0xFF070C17)        // Deep abyss bottom canvas
-val DarkPrimarySurface = Color(0xFF131D31)      // Layered header & dock surface
-val DarkElevatedSurface = Color(0xFF17233A)     // Floating 3D card surface
-val DarkSecondarySurface = Color(0xFF1E2D4A)    // Inset tracks, chips & controls
-val DarkTextPrimary = Color(0xFFF1F5F9)         // Crisp pure white headings & text
-val DarkTextSecondary = Color(0xFFA3B1C8)       // High-contrast soft lavender-slate
-val DarkTextMuted = Color(0xFF8B9BB4)           // Readable subtle metadata
-val DarkPrimaryAccent = Color(0xFFEAF1FA)       // Luminous cyan-sky active highlight
-val DarkSecondaryAccent = Color(0xFF6366F1)     // Electric indigo accent
-val DarkAccentSoft = Color(0xFF1E2D4A)          // Glowing blue-indigo pill tint
-val DarkAccentOnSoft = Color(0xFFEAF1FA)        // Bright readable sky text on dark pill
-val DarkBorder = Color(0x14FFFFFF)              // Crisp subtle glass-indigo rim
-val DarkBorderStrong = Color(0x29FFFFFF)        // Input border
-val DarkInputBackground = Color(0xFF0D1526)     // Recessed deep indigo input fill
-val DarkPlaceholder = Color(0xFF8E9DC4)         // Accessible placeholder
-val DarkDisabledText = Color(0xFF7B88AD)        // Readable disabled label
-val DarkDisabledBackground = Color(0xFF192244)  // Clear disabled surface
-val DarkSuccess = Color(0xFF34D399)
-val DarkSuccessSoft = Color(0xFF0E2F2C)
-val DarkSuccessOnSoft = Color(0xFFA7F3D0)
+val ObsidianDeep = Color(0xFF0B0F19)            // Deep midnight-obsidian ink & emblem spine
+val ObsidianSurface = Color(0xFF202B37)         // Obsidian hero cards, inputs, dock & CTAs
+val ObsidianElevated = Color(0xFF283544)        // Slightly lifted obsidian surface
+val SolarAmber = Color(0xFFFF8700)              // Signature vibrant solar amber
+val SolarAmberTop = Color(0xFFFF9E2C)           // Top specular highlight for amber pills
+val SolarAmberGlow = Color(0xFFF78D21)          // Warm amber edge-glow halo
+val SolarAmberSoft = Color(0xFFFFF1E0)          // Soft porcelain amber tint
+val SolarAmberDarkSoft = Color(0xFF33210D)      // Soft obsidian amber tint
+val PorcelainEmerald = Color(0xFF4AB86F)        // Account Active, Lens Ready & ON toggles
+val PorcelainEmeraldSoft = Color(0xFFE6F6EC)    // Light emerald pill fill
+val PorcelainEmeraldOnSoft = Color(0xFF196635)  // High-contrast emerald label on light pill
+
+// =========================================================================
+// DARK MODE — Deep Midnight Obsidian & Solar Amber
+// =========================================================================
+val DarkCanvasBackground = Color(0xFF0B0F19)    // Deep midnight-obsidian canvas
+val DarkCanvasGlowTop = Color(0xFF1B2531)       // Soft upper obsidian slate glow
+val DarkCanvasBottom = Color(0xFF070A10)        // Deep abyss obsidian bottom
+val DarkPrimarySurface = Color(0xFF141C26)      // Layered header & dock surface
+val DarkElevatedSurface = Color(0xFF1A2430)     // Floating obsidian card surface
+val DarkSecondarySurface = Color(0xFF222E3D)    // Inset tracks, chips & controls
+val DarkTextPrimary = Color(0xFFFFFFFF)         // Crisp pure white headings & text
+val DarkTextSecondary = Color(0xFFBCC7D6)       // High-contrast cool slate
+val DarkTextMuted = Color(0xFF8C9BB0)           // Readable subtle metadata
+val DarkPrimaryAccent = Color(0xFFFF931A)       // Luminous solar amber active highlight
+val DarkSecondaryAccent = Color(0xFFF78D21)     // Warm amber secondary accent
+val DarkAccentSoft = Color(0xFF33210D)          // Soft warm amber pill tint
+val DarkAccentOnSoft = Color(0xFFFFD099)        // Bright readable amber text on dark pill
+val DarkBorder = Color(0xFF2D3B4C)              // Crisp subtle obsidian rim
+val DarkBorderStrong = Color(0xFF3E4F63)        // Input border
+val DarkInputBackground = Color(0xFF111822)     // Recessed deep obsidian input fill
+val DarkPlaceholder = Color(0xFF8D9CB0)         // Accessible placeholder
+val DarkDisabledText = Color(0xFF7D8BA0)        // Readable disabled label
+val DarkDisabledBackground = Color(0xFF19222E)  // Clear disabled surface
+val DarkSuccess = Color(0xFF4AB86F)
+val DarkSuccessSoft = Color(0xFF102B1E)
+val DarkSuccessOnSoft = Color(0xFFA7E8BC)
 val DarkError = Color(0xFFF87171)
-val DarkErrorSoft = Color(0xFF3B1626)
+val DarkErrorSoft = Color(0xFF38161C)
 val DarkErrorOnSoft = Color(0xFFFECACA)
 
-// Dark Mode 3D Depth & Controlled Neon-Indigo Glow Shadows
-val DarkHighlightEdge = Color(0x12FFFFFF)
-val DarkAmbientShadow = Color(0x70000000)
-val DarkSpotShadow = Color(0xA6030710)
-val DarkAccentShadow = Color(0x555B50FF)
+// Dark Mode 3D Depth & Soft Warm Amber Edge-Glow Shadows
+val DarkHighlightEdge = Color(0x28FFFFFF)
+val DarkAmbientShadow = Color(0x78000000)
+val DarkSpotShadow = Color(0x9603060A)
+val DarkAccentShadow = Color(0x52F78D21)
 
 // =========================================================================
-// LIGHT MODE — Crisp Cool-Indigo High-Readability Palette (WCAG AA+)
+// LIGHT MODE (Default) — Frosted Porcelain, Obsidian Controls & Solar Amber
 // =========================================================================
-val LightCanvasBackground = Color(0xFFEAF1FA)   // Clean cool-indigo canvas
-val LightCanvasGlowTop = Color(0xFFF4F7FC)      // Subtle airy indigo top wash
-val LightCanvasBottom = Color(0xFFDCE8F7)
-val LightPrimarySurface = Color(0xFFE9F0F8)     // Elevated crisp white surfaces
-val LightSecondarySurface = Color(0xFFF4F7FC)   // Inset segmented tracks & pills
-val LightTextPrimary = Color(0xFF172033)        // Deep ink-navy primary text (16.8:1)
-val LightTextSecondary = Color(0xFF4F5A78)      // High-contrast slate-navy (6.9:1)
-val LightTextMuted = Color(0xFF677494)          // Accessible muted metadata (4.7:1)
-val LightPrimaryBlue = Color(0xFF071A3B)        // Vibrant royal blue accent
-val LightSecondaryBlue = Color(0xFF6366F1)      // Electric indigo highlight
-val LightAccentSoft = Color(0xFFDCE8F7)         // Soft indigo-blue pill fill
-val LightAccentOnSoft = Color(0xFF071A3B)       // Crisp blue text on soft fill
-val LightBorder = Color(0xFFDCE5F0)             // Visible crisp card border
-val LightBorderStrong = Color(0xFFC5CEE3)       // Crisp input border
+val LightCanvasBackground = Color(0xFFEDF1F4)   // Frosted porcelain off-white canvas
+val LightCanvasGlowTop = Color(0xFFFFFFFF)      // Soft diagonal top-left studio light
+val LightCanvasBottom = Color(0xFFE0E7ED)       // Subtle cool porcelain bottom
+val LightPrimarySurface = Color(0xFFFFFFFF)     // Elevated crisp porcelain card surface
+val LightSecondarySurface = Color(0xFFE9ECEF)   // Soft sculpted porcelain tiles & tracks
+val LightTextPrimary = Color(0xFF0B0F19)        // Deep obsidian ink
+val LightTextSecondary = Color(0xFF4B5565)      // High-contrast slate
+val LightTextMuted = Color(0xFF667387)          // Accessible muted metadata
+val LightPrimaryBlue = Color(0xFFD96F00)        // Deep accessible amber-orange text accent
+val LightSecondaryBlue = Color(0xFF202B37)      // Midnight-obsidian secondary accent
+val LightAccentSoft = Color(0xFFFFF0DD)         // Soft warm amber pill fill
+val LightAccentOnSoft = Color(0xFF9A4E00)       // High-contrast amber-brown on soft fill
+val LightBorder = Color(0xFFDCE2E8)             // Visible crisp porcelain card border
+val LightBorderStrong = Color(0xFFC3CCD6)       // Crisp input border
 val LightInputBackground = Color(0xFFFFFFFF)    // Pure white input surface
-val LightPlaceholder = Color(0xFF677494)        // Accessible placeholder
-val LightDisabledText = Color(0xFF677494)       // Readable disabled label
-val LightDisabledBackground = Color(0xFFE6EAF5) // Clear disabled surface
-val LightSuccess = Color(0xFF15803D)
-val LightSuccessSoft = Color(0xFFECFDF5)
-val LightSuccessOnSoft = Color(0xFF166534)
+val LightPlaceholder = Color(0xFF68758A)        // Accessible placeholder
+val LightDisabledText = Color(0xFF7B8799)       // Readable disabled label
+val LightDisabledBackground = Color(0xFFE4E9EE) // Clear disabled surface
+val LightSuccess = Color(0xFF4AB86F)
+val LightSuccessSoft = Color(0xFFE6F6EC)
+val LightSuccessOnSoft = Color(0xFF196635)
 val LightError = Color(0xFFDC2626)
 val LightErrorSoft = Color(0xFFFEF2F2)
 val LightErrorOnSoft = Color(0xFFB91C1C)
 
-// Light Mode 3D Depth & Soft Directional Shadows
-val LightHighlightEdge = Color(0xEBFFFFFF)
-val LightAmbientShadow = Color(0x1F071A3B)
-val LightSpotShadow = Color(0x33071A3B)
-val LightAccentShadow = Color(0x454F46E5)
+// Light Mode 3D Depth & Soft Studio Contact Shadows
+val LightHighlightEdge = Color(0xF5FFFFFF)
+val LightAmbientShadow = Color(0x180B0F19)
+val LightSpotShadow = Color(0x2A0B0F19)
+val LightAccentShadow = Color(0x45F78D21)
 
 // =========================================================================
-// SIGNATURE HERO & FEATURE TILE GRADIENTS (Inspired by Reference Image)
+// SIGNATURE HERO & FEATURE TILE TOKENS (Obsidian & Solar Amber)
 // =========================================================================
-val HeroGradientStart = Color(0xFF3B82F6)       // Electric Blue
-val HeroGradientMid = Color(0xFF5D52FF)         // Vivid Indigo
-val HeroGradientEnd = Color(0xFFB34BFF)         // Luminous Electric Purple
+val HeroGradientStart = Color(0xFF263341)       // Lifted midnight obsidian
+val HeroGradientMid = Color(0xFF1C2632)         // Deep obsidian slate
+val HeroGradientEnd = Color(0xFF0E141C)         // Deepest obsidian shadow
 
-val FeatureCoralStart = Color(0xFFFF9166)       // Warm Coral Orange
-val FeatureCoralEnd = Color(0xFFE94B65)         // Vibrant Rose Coral
+val FeatureCoralStart = Color(0xFFFF9E2C)       // Warm solar amber top
+val FeatureCoralEnd = Color(0xFFF07A00)         // Deep solar amber bottom
 
-val FeatureSkyStart = Color(0xFF38BDF8)         // Bright Cyan Sky
-val FeatureSkyEnd = Color(0xFF2563EB)           // Deep Electric Blue
+val FeatureSkyStart = Color(0xFF2D3B4B)         // Brushed obsidian slate top
+val FeatureSkyEnd = Color(0xFF1B2430)           // Deep obsidian bottom
 
-val FeatureVioletStart = Color(0xFFB85CFF)      // Bright Orchid Purple
-val FeatureVioletEnd = Color(0xFF7C3AED)        // Rich Royal Violet
+val FeatureVioletStart = Color(0xFF4AB86F)      // Emerald status accent top
+val FeatureVioletEnd = Color(0xFF2E8B52)        // Deep emerald bottom
 
-val RecentTileStart = Color(0xFF4F8BFF)         // Recent item icon badge top
-val RecentTileEnd = Color(0xFF2563EB)           // Recent item icon badge bottom
+val RecentTileStart = Color(0xFF283544)         // Recent item obsidian icon badge top
+val RecentTileEnd = Color(0xFF141C25)           // Recent item obsidian icon badge bottom
 
 // Consistent CTA & QR High-Contrast Colors
-val PrimaryButtonBlue = Color(0xFF4F46E5)       // Rich Blue-Indigo CTA bottom
-val PrimaryButtonBlueTop = Color(0xFF3B82F6)    // Electric Blue CTA top
-val PrimaryButtonBluePressed = Color(0xFF3730A3)
+val PrimaryButtonBlue = Color(0xFF202B37)       // Deep obsidian pill CTA bottom
+val PrimaryButtonBlueTop = Color(0xFF2B3948)    // Lifted obsidian pill CTA top
+val PrimaryButtonBluePressed = Color(0xFF131A22)
 val PureWhite = Color(0xFFFFFFFF)
 val PureBlack = Color(0xFF000000)
 
@@ -104,4 +118,4 @@ val QrPureBlack = PureBlack
 
 // Warning highlight
 val WarningAmber = Color(0xFFB45309)
-val WarningAmberDark = Color(0xFFFBBF24)
+val WarningAmberDark = Color(0xFFFFB042)

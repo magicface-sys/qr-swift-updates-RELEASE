@@ -338,6 +338,7 @@ private fun ScanToSelectActionBanner(
     onCameraScan: () -> Unit,
     onGalleryScan: () -> Unit
 ) {
+    val colors = QrSwiftTokens.colors
     val shape = RoundedCornerShape(22.dp)
     Box(
         modifier = Modifier
@@ -345,8 +346,8 @@ private fun ScanToSelectActionBanner(
             .shadow(
                 elevation = 12.dp,
                 shape = shape,
-                ambientColor = HeroGradientMid.copy(alpha = 0.4f),
-                spotColor = HeroGradientEnd.copy(alpha = 0.5f),
+                ambientColor = colors.amberGlow.copy(alpha = 0.34f),
+                spotColor = colors.amberGlow.copy(alpha = 0.44f),
                 clip = false
             )
             .clip(shape)
@@ -355,117 +356,126 @@ private fun ScanToSelectActionBanner(
                     colors = listOf(HeroGradientStart, HeroGradientMid, HeroGradientEnd)
                 )
             )
-            .padding(18.dp)
             .testTag("product_scan_to_select_banner")
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+        Surface(
+            color = Color.Transparent,
+            shape = shape,
+            border = BorderStroke(1.dp, colors.amberGlow.copy(alpha = 0.42f))
+        ) {
+            Column(
+                modifier = Modifier.padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = Color.White.copy(alpha = 0.22f),
-                        modifier = Modifier.size(34.dp)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Outlined.CenterFocusStrong,
-                                contentDescription = null,
-                                tint = PureWhite,
-                                modifier = Modifier.size(19.dp)
-                            )
+                        Surface(
+                            shape = CircleShape,
+                            color = colors.amberAccent.copy(alpha = 0.16f),
+                            border = BorderStroke(1.dp, colors.amberGlow.copy(alpha = 0.38f)),
+                            modifier = Modifier.size(34.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Outlined.CenterFocusStrong,
+                                    contentDescription = null,
+                                    tint = colors.amberAccent,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
                         }
+                        Text(
+                            text = stringResource(R.string.product_scan_to_select),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = PureWhite
+                        )
                     }
-                    Text(
-                        text = stringResource(R.string.product_scan_to_select),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = PureWhite
+
+                    StatusPillBadge(
+                        text = lensStatusLabel,
+                        containerColor = colors.success.copy(alpha = 0.22f),
+                        contentColor = Color(0xFFB4F0C8),
+                        borderColor = colors.success.copy(alpha = 0.48f)
                     )
                 }
 
-                StatusPillBadge(
-                    text = lensStatusLabel,
-                    containerColor = Color.White.copy(alpha = 0.2f),
-                    contentColor = PureWhite,
-                    borderColor = Color.White.copy(alpha = 0.35f)
+                Text(
+                    text = stringResource(R.string.product_scan_to_select_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFFD2DCE8)
                 )
-            }
 
-            Text(
-                text = stringResource(R.string.product_scan_to_select_subtitle),
-                style = MaterialTheme.typography.bodySmall,
-                color = PureWhite.copy(alpha = 0.92f)
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(100.dp),
-                    color = PureWhite,
-                    shadowElevation = 4.dp,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(100.dp))
-                        .clickable(onClick = onCameraScan)
-                        .testTag("scan_to_select_camera_button")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
+                    Surface(
+                        shape = RoundedCornerShape(100.dp),
+                        color = colors.amberAccent,
+                        shadowElevation = 6.dp,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(100.dp))
+                            .clickable(onClick = onCameraScan)
+                            .testTag("scan_to_select_camera_button")
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.CameraAlt,
-                            contentDescription = null,
-                            tint = LightTextPrimary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = stringResource(R.string.product_camera_scan),
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                            color = LightTextPrimary,
-                            maxLines = 1
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.CameraAlt,
+                                contentDescription = null,
+                                tint = colors.obsidianDeep,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.product_camera_scan),
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                color = colors.obsidianDeep,
+                                maxLines = 1
+                            )
+                        }
                     }
-                }
 
-                Surface(
-                    shape = RoundedCornerShape(100.dp),
-                    color = Color.White.copy(alpha = 0.2f),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.45f)),
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(100.dp))
-                        .clickable(onClick = onGalleryScan)
-                        .testTag("scan_to_select_gallery_button")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
+                    Surface(
+                        shape = RoundedCornerShape(100.dp),
+                        color = Color.White.copy(alpha = 0.08f),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(100.dp))
+                            .clickable(onClick = onGalleryScan)
+                            .testTag("scan_to_select_gallery_button")
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.PhotoLibrary,
-                            contentDescription = null,
-                            tint = PureWhite,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = stringResource(R.string.product_gallery_search),
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
-                            color = PureWhite,
-                            maxLines = 1
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.PhotoLibrary,
+                                contentDescription = null,
+                                tint = PureWhite,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.product_gallery_search),
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
+                                color = PureWhite,
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
             }
@@ -802,12 +812,12 @@ private fun HighlightedProductPreview(
                 val w = ((b.right - b.left) * size.width).coerceAtLeast(4f)
                 val h = ((b.bottom - b.top) * size.height).coerceAtLeast(4f)
                 drawRect(
-                    color = FeatureSkyStart.copy(alpha = 0.14f),
+                    color = colors.amberAccent.copy(alpha = 0.14f),
                     topLeft = Offset(left, top),
                     size = Size(w, h)
                 )
                 drawRect(
-                    color = FeatureSkyStart.copy(alpha = 0.85f),
+                    color = colors.amberAccent.copy(alpha = 0.9f),
                     topLeft = Offset(left, top),
                     size = Size(w, h),
                     style = textStroke
@@ -822,12 +832,12 @@ private fun HighlightedProductPreview(
                 val w = ((b.right - b.left) * size.width).coerceAtLeast(6f)
                 val h = ((b.bottom - b.top) * size.height).coerceAtLeast(6f)
                 drawRect(
-                    color = Color(0x3334D399),
+                    color = colors.success.copy(alpha = 0.22f),
                     topLeft = Offset(left, top),
                     size = Size(w, h)
                 )
                 drawRect(
-                    color = Color(0xFF34D399),
+                    color = colors.success,
                     topLeft = Offset(left, top),
                     size = Size(w, h),
                     style = barcodeStroke

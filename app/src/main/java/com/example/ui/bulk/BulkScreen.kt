@@ -54,6 +54,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -68,6 +69,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -91,7 +93,9 @@ import com.example.ui.components.SwiftPrimaryButton
 import com.example.ui.components.SwiftTonalButton
 import com.example.ui.components.SwiftTopHeader
 import com.example.ui.components.atmosphericBackdrop
+import com.example.ui.components.obsidianTextFieldColors
 import com.example.ui.components.swiftTextFieldColors
+import com.example.ui.theme.PureWhite
 import com.example.ui.theme.QrPureWhite
 import com.example.ui.theme.QrSwiftMono
 import com.example.ui.theme.QrSwiftTokens
@@ -414,17 +418,17 @@ private fun BulkInputPanel(
                     Text(
                         text = stringResource(R.string.bulk_input_placeholder),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = colors.placeholder
+                        color = Color(0xFFA7B4C6)
                     )
                 },
                 textStyle = MaterialTheme.typography.bodyLarge.copy(
                     fontFamily = QrSwiftMono,
-                    color = colors.textPrimary
+                    color = PureWhite
                 ),
                 minLines = 6,
                 maxLines = 12,
-                shape = RoundedCornerShape(13.dp),
-                colors = swiftTextFieldColors(),
+                shape = RoundedCornerShape(14.dp),
+                colors = obsidianTextFieldColors(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 160.dp)
@@ -453,6 +457,11 @@ private fun BulkInputPanel(
                 Switch(
                     checked = uiState.skipDuplicates,
                     onCheckedChange = onToggleSkipDuplicates,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = PureWhite,
+                        checkedTrackColor = colors.success,
+                        checkedBorderColor = colors.success
+                    ),
                     modifier = Modifier.testTag("bulk_skip_duplicates_switch")
                 )
             }

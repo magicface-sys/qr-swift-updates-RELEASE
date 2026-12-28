@@ -229,7 +229,7 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun resetCustomThemeToDefaults() {
         context.qrSwiftDataStore.edit { prefs ->
-            prefs[Keys.ACCENT_SCHEME] = AccentScheme.ELECTRIC_INDIGO.name
+            prefs[Keys.ACCENT_SCHEME] = AccentScheme.SOLAR_AMBER.name
             prefs[Keys.INTERFACE_STYLE] = InterfaceStyle.BALANCED_3D.name
             prefs[Keys.FONT_STYLE] = AppFontStyle.DEFAULT.name
             prefs[Keys.TEXT_SCALE_PERCENT] = TEXT_SCALE_DEFAULT

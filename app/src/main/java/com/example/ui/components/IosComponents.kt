@@ -155,7 +155,8 @@ fun <T> IosSegmentedControl(
     itemLabel: (T) -> String,
     onItemSelected: (T) -> Unit,
     modifier: Modifier = Modifier,
-    itemTestTagPrefix: String = "segment"
+    itemTestTagPrefix: String = "segment",
+    highlightActiveAmber: Boolean = false
 ) {
     val colors = QrSwiftTokens.colors
     val trackShape = RoundedCornerShape(14.dp)
@@ -174,13 +175,23 @@ fun <T> IosSegmentedControl(
         ) {
             items.forEachIndexed { index, item ->
                 val isSelected = item == selectedItem
+                val targetBg = when {
+                    isSelected && highlightActiveAmber -> colors.amberAccent
+                    isSelected -> colors.elevatedSurface
+                    else -> Color.Transparent
+                }
+                val targetFg = when {
+                    isSelected && highlightActiveAmber -> colors.obsidianDeep
+                    isSelected -> colors.textPrimary
+                    else -> colors.textSecondary
+                }
                 val bgColor by animateColorAsState(
-                    targetValue = if (isSelected) colors.elevatedSurface else Color.Transparent,
+                    targetValue = targetBg,
                     animationSpec = tween(durationMillis = 140),
                     label = "segment_bg"
                 )
                 val textColor by animateColorAsState(
-                    targetValue = if (isSelected) colors.textPrimary else colors.textSecondary,
+                    targetValue = targetFg,
                     animationSpec = tween(durationMillis = 140),
                     label = "segment_fg"
                 )
@@ -189,17 +200,21 @@ fun <T> IosSegmentedControl(
                 Surface(
                     shape = pillShape,
                     color = bgColor,
-                    border = if (isSelected) BorderStroke(1.dp, colors.border) else null,
+                    border = when {
+                        isSelected && highlightActiveAmber -> BorderStroke(1.dp, colors.amberGlow)
+                        isSelected -> BorderStroke(1.dp, colors.border)
+                        else -> null
+                    },
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 42.dp)
                         .then(
                             if (isSelected) {
                                 Modifier.shadow(
-                                    elevation = if (colors.isDark) 2.dp else 3.dp,
+                                    elevation = if (highlightActiveAmber) 5.dp else if (colors.isDark) 2.dp else 3.dp,
                                     shape = pillShape,
-                                    ambientColor = colors.ambientShadow,
-                                    spotColor = colors.spotShadow,
+                                    ambientColor = if (highlightActiveAmber) colors.amberGlow.copy(alpha = 0.4f) else colors.ambientShadow,
+                                    spotColor = if (highlightActiveAmber) colors.amberGlow.copy(alpha = 0.5f) else colors.spotShadow,
                                     clip = false
                                 )
                             } else Modifier
@@ -215,7 +230,7 @@ fun <T> IosSegmentedControl(
                         Text(
                             text = itemLabel(item),
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                             ),
                             color = textColor,
                             maxLines = 1,
@@ -271,7 +286,6 @@ fun SwiftTonalButton(
 
 /**
  * Unified WCAG AA high-contrast text field colors for Light & Dark modes.
- * Light Mode: Pure #FFFFFF fill, #17191F dark text, #697386 placeholder, #CBD2DC border, #2563EB focus border.
  */
 @Composable
 fun swiftTextFieldColors(): TextFieldColors {
@@ -285,9 +299,9 @@ fun swiftTextFieldColors(): TextFieldColors {
         unfocusedContainerColor = colors.inputBackground,
         disabledContainerColor = colors.disabledBackground,
         errorContainerColor = colors.inputBackground,
-        cursorColor = colors.accent,
+        cursorColor = colors.amberAccent,
         errorCursorColor = colors.destructive,
-        focusedBorderColor = colors.accent,
+        focusedBorderColor = colors.amberAccent,
         unfocusedBorderColor = colors.borderStrong,
         disabledBorderColor = colors.border,
         errorBorderColor = colors.destructive,
@@ -297,6 +311,37 @@ fun swiftTextFieldColors(): TextFieldColors {
         unfocusedLeadingIconColor = colors.textSecondary,
         focusedTrailingIconColor = colors.textSecondary,
         unfocusedTrailingIconColor = colors.textSecondary
+    )
+}
+
+/**
+ * Sculpted deep obsidian text input box matching Brand Identity V2.0
+ * (Create QR Text Content & Bulk Studio Line-by-Line Entries).
+ */
+@Composable
+fun obsidianTextFieldColors(): TextFieldColors {
+    val colors = QrSwiftTokens.colors
+    return OutlinedTextFieldDefaults.colors(
+        focusedTextColor = Color.White,
+        unfocusedTextColor = Color.White,
+        disabledTextColor = Color(0xFF9AA8BA),
+        errorTextColor = Color.White,
+        focusedContainerColor = colors.obsidianSurface,
+        unfocusedContainerColor = colors.obsidianSurface,
+        disabledContainerColor = colors.obsidianSurface.copy(alpha = 0.7f),
+        errorContainerColor = colors.obsidianSurface,
+        cursorColor = colors.amberAccent,
+        errorCursorColor = colors.destructive,
+        focusedBorderColor = colors.amberGlow,
+        unfocusedBorderColor = colors.amberGlow.copy(alpha = 0.28f),
+        disabledBorderColor = Color(0xFF334254),
+        errorBorderColor = colors.destructive,
+        focusedPlaceholderColor = Color(0xFFA7B4C6),
+        unfocusedPlaceholderColor = Color(0xFFA7B4C6),
+        focusedLeadingIconColor = Color(0xFFC2CDDC),
+        unfocusedLeadingIconColor = Color(0xFFC2CDDC),
+        focusedTrailingIconColor = Color(0xFFC2CDDC),
+        unfocusedTrailingIconColor = Color(0xFFC2CDDC)
     )
 }
 

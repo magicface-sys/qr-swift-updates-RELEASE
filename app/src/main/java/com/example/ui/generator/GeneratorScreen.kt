@@ -238,6 +238,7 @@ fun GeneratorScreen(
                         KeyboardOptions(keyboardType = KeyboardType.Text)
                     },
                     isError = uiState.errorMessage != null,
+                    obsidianSurface = true,
                     testTag = "generator_text_input",
                     modifier = Modifier.heightIn(min = if (uiState.mode == GeneratorMode.URL) 52.dp else 84.dp)
                 )
@@ -343,7 +344,8 @@ fun GeneratorScreen(
                     selectedItem = uiState.errorCorrection,
                     itemLabel = { it.label },
                     onItemSelected = viewModel::onErrorCorrectionChanged,
-                    itemTestTagPrefix = "ec_level"
+                    itemTestTagPrefix = "ec_level",
+                    highlightActiveAmber = true
                 )
             }
 
