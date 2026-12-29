@@ -46,7 +46,9 @@ class ProductFinderRepository(
         .readTimeout(18, TimeUnit.SECONDS)
         .writeTimeout(12, TimeUnit.SECONDS)
         .build(),
-    private val intelligence: ProductIntelligenceRepository? = null
+    private val intelligence: ProductIntelligenceRepository? = null,
+    /** Saved products (Smart Persistent Product Memory). Null keeps the old online-only behaviour. */
+    val memory: ProductMemoryRepository? = null
 ) {
 
     // Lazily initialized Firebase AI Logic model (never evaluated at class construction time)
@@ -112,10 +114,14 @@ class ProductFinderRepository(
      * Uses the local-first engine: saved copy on the phone, then the free Open Food / Beauty / Products / Pet Food
      * Facts databases one at a time. No paid or AI service is involved.
      */
-    suspend fun lookupBarcode(rawCode: String, hint: BarcodeSymbology? = null): ProductLookupOutcome {
+    suspend fun lookupBarcode(
+        rawCode: String,
+        hint: BarcodeSymbology? = null,
+        forceRefresh: Boolean = false
+    ): ProductLookupOutcome {
         val engine = intelligence
             ?: return ProductLookupOutcome.Unavailable("The product database is not available on this device.")
-        return engine.lookup(rawCode, hint)
+        return engine.lookup(rawCode, hint, forceRefresh)
     }
 
     /** Saves a product the user typed in for a barcode that no database knows. */
@@ -130,7 +136,65 @@ class ProductFinderRepository(
      * Combines live online product catalog search (for real product images & EANs) with
      * Gemini structured product matching for broad cross-category coverage.
      */
+    /**
+     * Local first: products already saved on this phone are shown without any online request (unless the refresh
+     * setting says the copy is old, or [forceRefresh] is true). Otherwise the online catalogs are asked and every
+     * catalog result is saved. If the online request fails, the saved copy is shown instead of an error.
+     */
     suspend fun searchByProductName(
+        query: String,
+        extractedCode: String? = null,
+        forceRefresh: Boolean = false
+    ): ProductSearchResult {
+        val clean = query.trim()
+        require(clean.isNotEmpty()) { "Please enter a product name to search." }
+        val saved = memory?.let { runCatching { it.lookup(clean, extractedCode) }.getOrNull() }
+        if (saved != null && saved.fresh && !forceRefresh) return cachedResult(saved, stale = false)
+
+        val online = try {
+            searchByProductNameOnline(clean, extractedCode)
+        } catch (e: TimeoutCancellationException) {
+            if (saved != null) return cachedResult(saved, stale = true)
+            throw e
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Keep the saved copy when the network fails; it is never overwritten by a failed request.
+            if (saved != null) return cachedResult(saved, stale = true)
+            throw e
+        }
+        // AI guesses ("ai_" ids) are not saved as facts; only results from the product catalogs are.
+        memory?.remember(online.matches.filter { !it.id.startsWith("ai_") })
+        return online
+    }
+
+    private fun cachedResult(hit: CacheHit, stale: Boolean): ProductSearchResult {
+        val top = hit.matches.first()
+        return ProductSearchResult(
+            summary = VisualIdentificationSummary(
+                detectedName = top.name,
+                brand = top.brand,
+                model = top.model,
+                category = top.category,
+                extractedCode = top.code,
+                confidenceLabel = "Saved on this phone",
+                recommendedQuery = top.name,
+                usedVisualCloud = false,
+                usedLocalOcr = false
+            ),
+            matches = hit.matches,
+            sourceNote = if (stale) {
+                "Showing products saved on this phone. They could not be refreshed, so they may be out of date."
+            } else {
+                "Loaded from this phone (works offline). Tap Refresh to look for newer or more products online."
+            },
+            fromCache = true,
+            cachedAt = hit.updatedAt,
+            stale = stale
+        )
+    }
+
+    private suspend fun searchByProductNameOnline(
         query: String,
         extractedCode: String? = null
     ): ProductSearchResult = coroutineScope {
@@ -301,6 +365,8 @@ class ProductFinderRepository(
             usedVisualCloud = true,
             usedLocalOcr = localExtraction.hasAnyDetection
         )
+
+        memory?.remember(enriched.filter { !it.id.startsWith("ai_") })
 
         ProductSearchResult(
             summary = finalSummary,

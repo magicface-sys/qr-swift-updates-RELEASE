@@ -44,6 +44,7 @@ class UserPreferencesRepository(private val context: Context) {
         val INSTALLATION_DEVICE_ID = stringPreferencesKey("installation_device_id")
         val INSIGHTS_SHARING_ENABLED = booleanPreferencesKey("insights_sharing_enabled")
         val LEARNING_CONTRIBUTE_ENABLED = booleanPreferencesKey("learning_contribute_enabled")
+        val PRODUCT_REFRESH_MODE = stringPreferencesKey("product_refresh_mode")
         val DETECTOR_TILE_ORDER = stringPreferencesKey("detector_tile_order")
         val BIGBASKET_CATALOG_V1_LOADED = booleanPreferencesKey("bigbasket_catalog_v1_loaded")
         val LEARNING_LAST_PULL_MS = longPreferencesKey("learning_last_pull_ms")
@@ -93,6 +94,15 @@ class UserPreferencesRepository(private val context: Context) {
 
     val skipBulkDuplicates: Flow<Boolean> = context.qrSwiftDataStore.data.map { prefs ->
         prefs[Keys.SKIP_BULK_DUPLICATES] ?: true
+    }
+
+    /** How long saved products are trusted before Product Finder asks the online catalogs again. */
+    val productRefreshMode: Flow<com.example.data.product.ProductRefreshMode> = context.qrSwiftDataStore.data.map { prefs ->
+        com.example.data.product.ProductRefreshMode.fromName(prefs[Keys.PRODUCT_REFRESH_MODE])
+    }
+
+    suspend fun setProductRefreshMode(mode: com.example.data.product.ProductRefreshMode) {
+        context.qrSwiftDataStore.edit { prefs -> prefs[Keys.PRODUCT_REFRESH_MODE] = mode.name }
     }
 
     val visualSearchUploadConsent: Flow<Boolean> = context.qrSwiftDataStore.data.map { prefs ->

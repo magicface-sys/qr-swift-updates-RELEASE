@@ -112,6 +112,23 @@ abstract class ProductDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun upsertSource(source: ProductSourceEntity)
 
+    /** Barcode-database products for the Saved Products list. */
+    @Query("SELECT * FROM products ORDER BY lastFetchedAt DESC LIMIT :limit")
+    abstract fun observeProducts(limit: Int): kotlinx.coroutines.flow.Flow<List<ProductEntity>>
+
+    @Query("DELETE FROM product_sources WHERE barcode IN (SELECT barcode FROM products WHERE userEdited = 0)")
+    abstract suspend fun deleteCachedSources()
+
+    @Query("DELETE FROM products WHERE userEdited = 0")
+    abstract suspend fun deleteCachedProducts()
+
+    /** Clear Product Cache: removes downloaded database results but keeps products the person typed in. */
+    @Transaction
+    open suspend fun clearCachedProducts() {
+        deleteCachedSources()
+        deleteCachedProducts()
+    }
+
     @Insert
     abstract suspend fun insertScan(scan: ProductScanHistoryEntity)
 

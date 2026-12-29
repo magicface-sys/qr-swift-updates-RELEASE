@@ -84,6 +84,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.SubcomposeAsyncImage
+import java.io.File
 import com.example.R
 import com.example.domain.product.LocalScanExtraction
 import com.example.domain.product.MatchConfidence
@@ -276,6 +277,7 @@ fun ProductFinderScreen(
                     searchState = uiState.searchState,
                     capturedBitmap = uiState.capturedBitmap,
                     onSelectMatch = viewModel::openMatchDetails,
+                    onRefresh = viewModel::refreshCurrentSearch,
                     onAddManually = viewModel::openManualEntry,
                     onContribute = { barcode ->
                         val opened = AndroidIntentHelper.openVerifiedHttpUrl(
@@ -284,6 +286,18 @@ fun ProductFinderScreen(
                         if (!opened) onShowMessage("Could not open the Open Facts page.")
                     }
                 )
+
+                if (uiState.activeMode != ProductSearchMode.SCAN_TO_SELECT) {
+                    SavedProductsPanel(
+                        refreshMode = uiState.refreshMode,
+                        recent = uiState.recentProducts,
+                        saved = uiState.savedProducts,
+                        onSetRefreshMode = viewModel::setRefreshMode,
+                        onOpen = viewModel::openSavedProduct,
+                        onDelete = viewModel::deleteSavedProduct,
+                        onClear = viewModel::clearProductCache
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(12.dp))
             }
@@ -1006,6 +1020,7 @@ private fun ProductSearchResultsSection(
     searchState: ProductSearchUiState,
     capturedBitmap: Bitmap?,
     onSelectMatch: (ProductMatch) -> Unit,
+    onRefresh: () -> Unit,
     onAddManually: (String) -> Unit,
     onContribute: (String) -> Unit
 ) {
@@ -1130,6 +1145,12 @@ private fun ProductSearchResultsSection(
             }
 
             if (searchState.matches.isNotEmpty()) {
+                CacheStatusRow(
+                    fromCache = searchState.fromCache,
+                    cachedAt = searchState.cachedAt,
+                    stale = searchState.stale,
+                    onRefresh = onRefresh
+                )
                 Premium3DSectionHeader(
                     title = "Matching Products (${searchState.matches.size})"
                 )
@@ -1273,7 +1294,7 @@ private fun ProductMatchCard(
                 Box(contentAlignment = Alignment.Center) {
                     if (!match.imageUrl.isNullOrBlank()) {
                         SubcomposeAsyncImage(
-                            model = match.imageUrl,
+                            model = match.localImagePath?.let { File(it) }?.takeIf { it.exists() } ?: match.imageUrl,
                             contentDescription = match.name,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize(),

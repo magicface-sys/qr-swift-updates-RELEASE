@@ -28,9 +28,10 @@ import com.example.data.sku.SkuItemEntity
         SkuItemEntity::class,
         BinAssignmentEntity::class,
         LearnedQueryEntity::class,
-        com.example.data.sku.PlatformMarkEntity::class
+        com.example.data.sku.PlatformMarkEntity::class,
+        com.example.data.product.CachedProductEntity::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -40,6 +41,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun productDao(): ProductDao
     abstract fun skuDao(): SkuDao
     abstract fun platformMarkDao(): com.example.data.sku.PlatformMarkDao
+    abstract fun cachedProductDao(): com.example.data.product.CachedProductDao
 
     companion object {
         @Volatile
@@ -176,6 +178,25 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** Smart Persistent Product Memory: a new table only, nothing existing is touched. */
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `product_memory` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`productId` TEXT NOT NULL, `dedupeKey` TEXT NOT NULL, `productName` TEXT NOT NULL, " +
+                        "`normalizedName` TEXT NOT NULL, `sku` TEXT, `ean` TEXT, `brand` TEXT, `model` TEXT, " +
+                        "`category` TEXT, `imageUrl` TEXT, `localImagePath` TEXT, `price` TEXT, `currency` TEXT, " +
+                        "`description` TEXT, `source` TEXT NOT NULL, `sourceUrl` TEXT NOT NULL, " +
+                        "`firstSearchedAt` INTEGER NOT NULL, `lastUpdatedAt` INTEGER NOT NULL, `lastAccessedAt` INTEGER NOT NULL)"
+                )
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_product_memory_dedupeKey` ON `product_memory` (`dedupeKey`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_product_memory_ean` ON `product_memory` (`ean`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_product_memory_sku` ON `product_memory` (`sku`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_product_memory_normalizedName` ON `product_memory` (`normalizedName`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_product_memory_lastAccessedAt` ON `product_memory` (`lastAccessedAt`)")
+            }
+        }
+
         val MIGRATION_7_8 = object : Migration(7, 8) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `sku_items` ADD COLUMN `company` TEXT")
@@ -270,7 +291,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "qr_swift_local.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                     .build()
                     .also { INSTANCE = it }
             }

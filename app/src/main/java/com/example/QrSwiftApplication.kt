@@ -86,9 +86,20 @@ class QrSwiftContainer(
     val qrDataTransferManager: QrDataTransferManager = QrDataTransferManager(application, qrExportManager)
     val mlKitProductAnalyzer: MlKitProductAnalyzer = MlKitProductAnalyzer()
     val productIntelligenceRepository: ProductIntelligenceRepository =
-        ProductIntelligenceRepository(store = RoomProductStore(database.productDao()))
+        ProductIntelligenceRepository(
+            store = RoomProductStore(database.productDao()),
+            cacheLifetimeProvider = { userPreferencesRepository.productRefreshMode.first().maxAgeMs }
+        )
+    /** Smart Persistent Product Memory: saved search results, kept until the person deletes them. */
+    val productMemoryRepository: com.example.data.product.ProductMemoryRepository =
+        com.example.data.product.ProductMemoryRepository(
+            dao = database.cachedProductDao(),
+            productDao = database.productDao(),
+            refreshMode = { userPreferencesRepository.productRefreshMode.first() },
+            images = com.example.data.product.ProductImageCache(java.io.File(application.filesDir, "product_images"))
+        )
     val productFinderRepository: ProductFinderRepository =
-        ProductFinderRepository(intelligence = productIntelligenceRepository)
+        ProductFinderRepository(intelligence = productIntelligenceRepository, memory = productMemoryRepository)
     private val skuStore = RoomSkuStore(database.skuDao())
     val skuSeedLoader: SkuSeedLoader = SkuSeedLoader(application, skuStore)
     val bigBasketCatalogLoader: com.example.data.sku.BigBasketCatalogLoader = com.example.data.sku.BigBasketCatalogLoader(

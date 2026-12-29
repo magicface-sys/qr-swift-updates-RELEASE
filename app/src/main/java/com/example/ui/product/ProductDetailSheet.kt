@@ -161,7 +161,7 @@ fun ProductDetailSheet(
                 ) {
                     if (!match.imageUrl.isNullOrBlank()) {
                         SubcomposeAsyncImage(
-                            model = match.imageUrl,
+                            model = match.localImagePath?.let { java.io.File(it) }?.takeIf { it.exists() } ?: match.imageUrl,
                             contentDescription = match.name,
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
