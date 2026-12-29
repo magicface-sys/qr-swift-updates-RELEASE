@@ -118,6 +118,8 @@ fun ScannerScreen(
     onClose: () -> Unit,
     onLoadInGenerator: (String) -> Unit,
     onShowMessage: (String) -> Unit,
+    scanMode: com.example.domain.qr.ScanMode = com.example.domain.qr.ScanMode.DEFAULT,
+    onScanModeChange: (com.example.domain.qr.ScanMode) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val colors = QrSwiftTokens.colors
@@ -182,6 +184,31 @@ fun ScannerScreen(
             onOpenSettings = onOpenSettings
         )
         HorizontalDivider(color = colors.border.copy(alpha = 0.45f))
+
+        // Scan settings live here, on the Scan screen: what to read. Saved on this phone.
+        androidx.compose.foundation.layout.Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Read:", style = MaterialTheme.typography.labelMedium, color = colors.textSecondary)
+            com.example.domain.qr.ScanMode.entries.forEach { m ->
+                val on = m == scanMode
+                Surface(
+                    onClick = { onScanModeChange(m) },
+                    shape = RoundedCornerShape(50),
+                    color = if (on) colors.accent else colors.accentSoft,
+                    modifier = Modifier.testTag("scan_mode_${m.name.lowercase()}")
+                ) {
+                    Text(
+                        m.label,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (on) colors.primaryButtonText else colors.accentOnSoft,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+            }
+        }
 
         Box(
             modifier = Modifier

@@ -947,12 +947,6 @@ fun QrSwiftApp(
     }
 
     if (showSettingsSheet) {
-        val detectorFocus by container.userPreferencesRepository.detectorDefaultFocus
-            .collectAsStateWithLifecycle(initialValue = com.example.domain.sku.DetectionFocus.ALL)
-        val productRefreshMode by container.userPreferencesRepository.productRefreshMode
-            .collectAsStateWithLifecycle(initialValue = com.example.data.product.ProductRefreshMode.PERMANENT)
-        val containerPrefixes by container.userPreferencesRepository.containerPrefixes
-            .collectAsStateWithLifecycle(initialValue = emptyList())
         SettingsSheet(
             themeMode = themeCustomization.themeMode,
             onThemeModeSelected = { selectedMode ->
@@ -973,20 +967,6 @@ fun QrSwiftApp(
                     container.userPreferencesRepository.setSkipBulkDuplicates(enabled)
                 }
             },
-            detectorFocus = detectorFocus,
-            onDetectorFocusChanged = { f -> coroutineScope.launch { container.userPreferencesRepository.setDetectorDefaultFocus(f) } },
-            productRefreshMode = productRefreshMode,
-            onProductRefreshModeChanged = { m -> coroutineScope.launch { container.userPreferencesRepository.setProductRefreshMode(m) } },
-            containerPrefixes = containerPrefixes,
-            onAddContainerPrefix = { raw ->
-                coroutineScope.launch {
-                    if (!container.userPreferencesRepository.addContainerPrefix(raw)) {
-                        showMessage("Use 2 to 20 letters, digits or hyphens, with at least one letter.")
-                    }
-                }
-            },
-            onRemoveContainerPrefix = { p -> coroutineScope.launch { container.userPreferencesRepository.removeContainerPrefix(p) } },
-            onOpenSmartDetectors = { showSettingsSheet = false; openSmartDetectors() },
             initialTab = settingsInitialTab,
             onDismiss = { showSettingsSheet = false }
         )
@@ -1054,6 +1034,10 @@ private fun QrSwiftContentHost(
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    val containerPrefixes by container.userPreferencesRepository.containerPrefixes
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val scanMode by container.userPreferencesRepository.scanMode
+        .collectAsStateWithLifecycle(initialValue = com.example.domain.qr.ScanMode.DEFAULT)
 
     // 1. Dedicated Auth Gate screen when explicitly opened OR when unauthenticated user attempts restricted screen
     // Note: GENERATE_CONTAINER and NOTIFICATION_SETTINGS are intentionally accessible in Guest Mode!
@@ -1116,6 +1100,15 @@ private fun QrSwiftContentHost(
             viewModel = containerViewModel,
             onBack = onCloseOverlay,
             onShowMessage = onShowMessage,
+            containerPrefixes = containerPrefixes,
+            onAddContainerPrefix = { raw ->
+                coroutineScope.launch {
+                    if (!container.userPreferencesRepository.addContainerPrefix(raw)) {
+                        onShowMessage("Use 2 to 20 letters, digits or hyphens, with at least one letter.")
+                    }
+                }
+            },
+            onRemoveContainerPrefix = { p -> coroutineScope.launch { container.userPreferencesRepository.removeContainerPrefix(p) } },
             modifier = modifier
         )
         return
@@ -1267,7 +1260,9 @@ private fun QrSwiftContentHost(
                 onOpenSettings = onOpenSettings,
                 onClose = onCloseScanner,
                 onLoadInGenerator = onLoadInGenerator,
-                onShowMessage = onShowMessage
+                onShowMessage = onShowMessage,
+                scanMode = scanMode,
+                onScanModeChange = { m -> coroutineScope.launch { container.userPreferencesRepository.setScanMode(m) } }
             )
             QrSwiftDestination.BULK -> {
                 // Defensive secondary guard: never compose BulkScreen unless authenticated

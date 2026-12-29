@@ -28,16 +28,15 @@ enum class QrErrorCorrection(
 
 class QrCodeEngine {
 
-    private val qrDecodeHints: Map<DecodeHintType, Any> = mapOf(
-        DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE),
-        DecodeHintType.CHARACTER_SET to "UTF-8",
-        DecodeHintType.TRY_HARDER to true
-    )
+    /** What the Scan screen reads right now. The app sets it from the saved Scan setting (default Barcodes); a bare engine reads everything. */
+    @Volatile
+    var scanMode: ScanMode = ScanMode.ALL
 
-    private val liveDecodeHints: Map<DecodeHintType, Any> = mapOf(
-        DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE),
-        DecodeHintType.CHARACTER_SET to "UTF-8"
-    )
+    private fun hints(tryHarder: Boolean): Map<DecodeHintType, Any> = buildMap {
+        put(DecodeHintType.POSSIBLE_FORMATS, scanMode.formats)
+        put(DecodeHintType.CHARACTER_SET, "UTF-8")
+        if (tryHarder) put(DecodeHintType.TRY_HARDER, true)
+    }
 
     /**
      * Encodes a raw ZXing BitMatrix (1 module per pixel) for zero-bitmap-RAM vector rendering (PDF).
@@ -149,7 +148,7 @@ class QrCodeEngine {
             false
         )
 
-        val reader = MultiFormatReader().apply { setHints(liveDecodeHints) }
+        val reader = MultiFormatReader().apply { setHints(hints(false)) }
         return try {
             reader.decodeWithState(BinaryBitmap(HybridBinarizer(source))).text
         } catch (_: Exception) {
@@ -179,7 +178,7 @@ class QrCodeEngine {
             workingBitmap.getPixels(pixels, 0, width, 0, 0, width, height)
 
             val source = RGBLuminanceSource(width, height, pixels)
-            val reader = MultiFormatReader().apply { setHints(qrDecodeHints) }
+            val reader = MultiFormatReader().apply { setHints(hints(true)) }
 
             val decodedText = tryDecodeWithBinarizers(reader, source)
                 ?: tryDecodeWithBinarizers(reader, source.invert())
@@ -187,7 +186,7 @@ class QrCodeEngine {
             if (decodedText != null) {
                 Result.success(decodedText)
             } else {
-                Result.failure(IllegalStateException("No QR code found in the image."))
+                Result.failure(IllegalStateException("No code found in the image."))
             }
         } catch (t: Throwable) {
             Result.failure(t)

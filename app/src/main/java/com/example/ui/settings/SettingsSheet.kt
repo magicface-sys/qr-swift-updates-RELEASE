@@ -94,14 +94,6 @@ fun SettingsSheet(
     onOpenNotifications: (() -> Unit)? = null,
     skipBulkDuplicates: Boolean = true,
     onSkipBulkDuplicatesChanged: ((Boolean) -> Unit)? = null,
-    detectorFocus: com.example.domain.sku.DetectionFocus = com.example.domain.sku.DetectionFocus.ALL,
-    onDetectorFocusChanged: ((com.example.domain.sku.DetectionFocus) -> Unit)? = null,
-    productRefreshMode: com.example.data.product.ProductRefreshMode = com.example.data.product.ProductRefreshMode.PERMANENT,
-    onProductRefreshModeChanged: ((com.example.data.product.ProductRefreshMode) -> Unit)? = null,
-    containerPrefixes: List<String> = emptyList(),
-    onAddContainerPrefix: ((String) -> Unit)? = null,
-    onRemoveContainerPrefix: ((String) -> Unit)? = null,
-    onOpenSmartDetectors: (() -> Unit)? = null,
     initialTab: SettingsTab = SettingsTab.APPEARANCE,
     onDismiss: () -> Unit
 ) {
@@ -456,22 +448,6 @@ fun SettingsSheet(
                                     color = colors.textPrimary
                                 )
                             }
-                        }
-
-                        if (onDetectorFocusChanged != null && onProductRefreshModeChanged != null &&
-                            onAddContainerPrefix != null && onRemoveContainerPrefix != null
-                        ) {
-                            Spacer(modifier = Modifier.height(14.dp))
-                            SettingsBehaviourAndData(
-                                detectorFocus = detectorFocus,
-                                onDetectorFocusChanged = onDetectorFocusChanged,
-                                refreshMode = productRefreshMode,
-                                onRefreshModeChanged = onProductRefreshModeChanged,
-                                containerPrefixes = containerPrefixes,
-                                onAddContainerPrefix = onAddContainerPrefix,
-                                onRemoveContainerPrefix = onRemoveContainerPrefix,
-                                onOpenSmartDetectors = onOpenSmartDetectors
-                            )
                         }
                     }
 

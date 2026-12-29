@@ -45,6 +45,8 @@ class UserPreferencesRepository(private val context: Context) {
         val INSIGHTS_SHARING_ENABLED = booleanPreferencesKey("insights_sharing_enabled")
         val LEARNING_CONTRIBUTE_ENABLED = booleanPreferencesKey("learning_contribute_enabled")
         val PRODUCT_REFRESH_MODE = stringPreferencesKey("product_refresh_mode")
+        val BIN_RULES = stringPreferencesKey("bin_rules")
+        val SCAN_MODE = stringPreferencesKey("scan_mode")
         val DETECTOR_DEFAULT_FOCUS = stringPreferencesKey("detector_default_focus")
         val CONTAINER_PREFIXES = stringPreferencesKey("container_prefixes")
         val DETECTOR_TILE_ORDER = stringPreferencesKey("detector_tile_order")
@@ -92,6 +94,22 @@ class UserPreferencesRepository(private val context: Context) {
             backgroundImageVersion = prefs[Keys.BACKGROUND_IMAGE_VERSION] ?: 0L,
             backgroundDimPercent = (prefs[Keys.BACKGROUND_DIM_PERCENT] ?: BG_DIM_DEFAULT).coerceIn(0, 80)
         )
+    }
+
+    /** What the Scan screen reads. Default: barcodes only. */
+    val scanMode: Flow<com.example.domain.qr.ScanMode> = context.qrSwiftDataStore.data.map { prefs ->
+        com.example.domain.qr.ScanMode.fromName(prefs[Keys.SCAN_MODE])
+    }
+
+    suspend fun setScanMode(mode: com.example.domain.qr.ScanMode) {
+        context.qrSwiftDataStore.edit { it[Keys.SCAN_MODE] = mode.name }
+    }
+
+    /** The person's own bin layout as text (one rule per line); null means the app's default layout. */
+    val binRules: Flow<String?> = context.qrSwiftDataStore.data.map { prefs -> prefs[Keys.BIN_RULES] }
+
+    suspend fun setBinRules(text: String?) {
+        context.qrSwiftDataStore.edit { if (text.isNullOrBlank()) it.remove(Keys.BIN_RULES) else it[Keys.BIN_RULES] = text }
     }
 
     val skipBulkDuplicates: Flow<Boolean> = context.qrSwiftDataStore.data.map { prefs ->

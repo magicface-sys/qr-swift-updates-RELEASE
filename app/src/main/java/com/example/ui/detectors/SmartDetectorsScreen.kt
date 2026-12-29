@@ -370,6 +370,18 @@ fun SmartDetectorsScreen(
         }
 
         item {
+            val defaultFocus by viewModel.defaultFocus.collectAsStateWithLifecycle(initialValue = DetectionFocus.ALL)
+            val savedRules by viewModel.binRulesText.collectAsStateWithLifecycle(initialValue = null)
+            DetectorSettingsCard(
+                focus = defaultFocus,
+                onFocusChanged = viewModel::setDefaultFocus,
+                savedBinRules = savedRules,
+                onSaveBinRules = viewModel::saveBinRules,
+                onResetBinRules = viewModel::resetBinRules
+            )
+        }
+
+        item {
             TextButton(onClick = { viewModel.openEditor(null) }, modifier = Modifier.testTag("detector_add_item")) {
                 Icon(Icons.Outlined.Add, contentDescription = null)
                 Spacer(Modifier.padding(horizontal = 4.dp))

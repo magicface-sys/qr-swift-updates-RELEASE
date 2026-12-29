@@ -91,9 +91,19 @@ class QrSwiftContainer(
             cacheLifetimeProvider = { userPreferencesRepository.productRefreshMode.first().maxAgeMs }
         )
     init {
-        // The person's own container prefixes (Settings > My data) apply to every detector, on this phone only.
+        // The person's own container prefixes (Container screen) apply to every detector, on this phone only.
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default).launch {
             userPreferencesRepository.containerPrefixes.collect { com.example.domain.container.ContainerIdParser.setCustomPrefixes(it) }
+        }
+        // The person's own bin layout, if they set one (Smart Detectors screen).
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default).launch {
+            userPreferencesRepository.binRules.collect { text ->
+                com.example.domain.sku.BinLocations.setRules(text?.let(com.example.domain.sku.BinLocations::decodeRules) ?: emptyList())
+            }
+        }
+        // What the Scan screen reads (default: barcodes only), applied app-wide.
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default).launch {
+            userPreferencesRepository.scanMode.collect { qrCodeEngine.scanMode = it }
         }
     }
 

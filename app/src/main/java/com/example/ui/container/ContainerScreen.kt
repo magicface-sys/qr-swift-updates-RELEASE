@@ -95,6 +95,9 @@ fun ContainerScreen(
     viewModel: ContainerViewModel,
     onBack: () -> Unit,
     onShowMessage: (String) -> Unit,
+    containerPrefixes: List<String> = emptyList(),
+    onAddContainerPrefix: (String) -> Unit = {},
+    onRemoveContainerPrefix: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val colors = QrSwiftTokens.colors
@@ -344,6 +347,8 @@ fun ContainerScreen(
                 }
             }
         }
+
+        item { ContainerFormatsCard(containerPrefixes, onAddContainerPrefix, onRemoveContainerPrefix) }
 
         // ---- Export ----
         item {

@@ -92,6 +92,27 @@ class SmartDetectorsViewModel(
     private var job: Job? = null
     private var lastSyncAt = 0L
 
+    /** Detector settings live on the Smart Detectors screen and are saved on this phone only. */
+    val defaultFocus = preferences.detectorDefaultFocus
+    val binRulesText = preferences.binRules
+
+    fun setDefaultFocus(f: com.example.domain.sku.DetectionFocus) {
+        viewModelScope.launch { preferences.setDetectorDefaultFocus(f) }
+    }
+
+    /** Returns false (and saves nothing) when a line is not understood. */
+    fun saveBinRules(text: String): Boolean {
+        val rules = com.example.domain.sku.BinLocations.decodeRules(text) ?: return false
+        viewModelScope.launch {
+            preferences.setBinRules(if (rules.isEmpty()) null else com.example.domain.sku.BinLocations.encodeRules(rules))
+        }
+        return true
+    }
+
+    fun resetBinRules() {
+        viewModelScope.launch { preferences.setBinRules(null) }
+    }
+
     init {
         viewModelScope.launch {
             val saved = preferences.detectorDefaultFocus.first()

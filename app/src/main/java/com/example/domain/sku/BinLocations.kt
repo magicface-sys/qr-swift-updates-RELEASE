@@ -11,7 +11,8 @@ object BinLocations {
     /** Aisles [first]..[last] of one letter, with levels A up to [topLevel]. */
     data class Rule(val letter: Char, val first: Int, val last: Int, val topLevel: Char)
 
-    val rules: List<Rule> = listOf(
+    /** The app's own warehouse layout. Used until the person edits it on the Smart Detectors screen. */
+    val DEFAULT_RULES: List<Rule> = listOf(
         Rule('F', 1, 20, 'H'),
         Rule('G', 1, 38, 'H'),
         Rule('H', 1, 38, 'H'),
@@ -22,6 +23,37 @@ object BinLocations {
         Rule('X', 15, 24, 'H'),
         Rule('Y', 9, 16, 'H'),
     )
+
+    @Volatile
+    var rules: List<Rule> = DEFAULT_RULES
+        private set
+
+    const val MAX_RULES = 60
+    const val MAX_AISLE = 200
+
+    /** Uses the person's own layout; an empty list brings back the default. */
+    fun setRules(list: List<Rule>) {
+        rules = if (list.isEmpty()) DEFAULT_RULES else list.take(MAX_RULES)
+    }
+
+    /** One rule per line: `F 1-20 H` means letter F, aisles 1 to 20, levels A up to H. */
+    fun encodeRules(list: List<Rule>): String = list.joinToString("\n") { "${it.letter} ${it.first}-${it.last} ${it.topLevel}" }
+
+    /** Reads the text form. Returns null when any line is not understood, so nothing half-valid is saved. */
+    fun decodeRules(text: String): List<Rule>? {
+        val out = mutableListOf<Rule>()
+        for (raw in text.lines()) {
+            val line = raw.trim().uppercase()
+            if (line.isEmpty()) continue
+            val m = Regex("^([A-Z])\\s+([0-9]{1,3})\\s*-\\s*([0-9]{1,3})\\s+([A-Z])$").matchEntire(line) ?: return null
+            val first = m.groupValues[2].toInt()
+            val last = m.groupValues[3].toInt()
+            val top = m.groupValues[4][0]
+            if (first < 1 || last < first || last > MAX_AISLE) return null
+            out += Rule(m.groupValues[1][0], first, last, top)
+        }
+        return if (out.size > MAX_RULES) null else out
+    }
 
     const val POSITIONS = 3
 
@@ -78,7 +110,7 @@ object BinLocations {
         }
     }
 
-    val totalBins: Int by lazy { all().count() }
+    val totalBins: Int get() = all().count()
 
     /** Bins whose code starts with what has been typed so far, for suggestions. */
     fun suggest(prefix: String, limit: Int = 8): List<String> {
@@ -88,9 +120,11 @@ object BinLocations {
     }
 
     /** A short human description of what exists, for hints and help text. */
-    fun describe(): String =
-        "F 01-20, G/H/I 01-38, J 01-27 (levels A-H); K 01-27 (A-J); X 09-11 (A-J) and 15-24 (A-H); Y 09-16 (A-H); " +
-            "positions 1-3. Example: F-01-A-1."
+    fun describe(): String {
+        val layout = rules.joinToString("; ") { "${it.letter} ${it.first.toString().padStart(2, '0')}-${it.last.toString().padStart(2, '0')} (levels A-${it.topLevel})" }
+        val example = all().firstOrNull()?.code ?: "F-01-A-1"
+        return "$layout; positions 1-$POSITIONS. Example: $example."
+    }
 
     private fun tidy(text: String): String =
         text.trim().uppercase().replace(Regex("\\s*-\\s*"), "-").replace(Regex("\\s+"), "")
