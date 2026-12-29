@@ -45,6 +45,7 @@ class UserPreferencesRepository(private val context: Context) {
         val INSIGHTS_SHARING_ENABLED = booleanPreferencesKey("insights_sharing_enabled")
         val LEARNING_CONTRIBUTE_ENABLED = booleanPreferencesKey("learning_contribute_enabled")
         val PRODUCT_REFRESH_MODE = stringPreferencesKey("product_refresh_mode")
+        val PICKING_CONFIG = stringPreferencesKey("picking_config_json")
         val DETECTOR_DEFAULT_FOCUS = stringPreferencesKey("detector_default_focus")
         val CONTAINER_PREFIXES = stringPreferencesKey("container_prefixes")
         val DETECTOR_TILE_ORDER = stringPreferencesKey("detector_tile_order")
@@ -119,6 +120,19 @@ class UserPreferencesRepository(private val context: Context) {
     /** Opt-in: offer "this text meant that product" links (text only) to the admin review queue. Off by default. */
     val learningContributeEnabled: Flow<Boolean> = context.qrSwiftDataStore.data.map { prefs ->
         prefs[Keys.LEARNING_CONTRIBUTE_ENABLED] ?: false
+    }
+
+    /** Picking Acc. types, ID formats and the person's own ID lists. */
+    val pickingConfig: Flow<com.example.domain.qr.PickingConfig> = context.qrSwiftDataStore.data.map { prefs ->
+        com.example.domain.qr.PickingConfig.fromJson(prefs[Keys.PICKING_CONFIG])
+    }
+
+    suspend fun setPickingConfig(config: com.example.domain.qr.PickingConfig) {
+        context.qrSwiftDataStore.edit { it[Keys.PICKING_CONFIG] = config.toJson() }
+    }
+
+    suspend fun resetPickingConfig() {
+        context.qrSwiftDataStore.edit { it.remove(Keys.PICKING_CONFIG) }
     }
 
     /** What Smart Detectors looks for when it opens. ALL (the long-standing behaviour) unless the person changes it. */
