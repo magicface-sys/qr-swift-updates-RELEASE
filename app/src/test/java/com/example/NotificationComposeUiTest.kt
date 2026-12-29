@@ -125,6 +125,13 @@ class NotificationComposeUiTest {
             runBlocking { !repo.currentPreferences().masterEnabled }
         }
         composeRule.waitForIdle()
+        // The saved preference changes before the screen redraws, so wait for the switch to actually turn off.
+        composeRule.waitUntil(timeoutMillis = 10_000L) {
+            composeRule.onAllNodes(
+                androidx.compose.ui.test.hasTestTag("notification_category_SECURITY_switch") and
+                    androidx.compose.ui.test.isNotEnabled()
+            ).fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithTag("notification_category_SECURITY_switch").assertIsNotEnabled()
         assertFalse(runBlocking { repo.currentPreferences().masterEnabled })
 
