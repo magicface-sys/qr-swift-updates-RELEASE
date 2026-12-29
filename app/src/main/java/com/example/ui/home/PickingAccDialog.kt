@@ -64,7 +64,12 @@ fun PickingAccDialog(onDismiss: () -> Unit) {
     val tabs = listOf("BB NOW/Slot") + PickingAccessory.entries.map { it.label }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(modifier = Modifier.fillMaxSize().testTag("picking_acc_dialog"), color = colors.canvasBackground.copy(alpha = 0.35f)) {
+        Surface(
+            modifier = Modifier.fillMaxSize().testTag("picking_acc_dialog")
+                // Tapping any empty, transparent part of the screen closes Picking Acc.
+                .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onDismiss),
+            color = colors.canvasBackground.copy(alpha = 0.35f)
+        ) {
             Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {

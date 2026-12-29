@@ -1,5 +1,15 @@
 package com.example.ui.detectors
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import com.example.domain.sku.DetectionFocus
+import androidx.compose.material3.RadioButton
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import android.Manifest
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -138,8 +148,30 @@ fun SmartDetectorsScreen(
         if (granted) launchCamera() else onShowMessage("Camera permission is needed to photograph labels.")
     }
 
+    var showFocus by remember { mutableStateOf(false) }
+    val edgePx = with(LocalDensity.current) { 48.dp.toPx() }
+    val swipePx = with(LocalDensity.current) { 56.dp.toPx() }
+
+    if (showFocus) {
+        DetectionFocusSheet(
+            current = state.focus,
+            onPick = { viewModel.setFocus(it); showFocus = false },
+            onDismiss = { showFocus = false }
+        )
+    }
+
     LazyColumn(
-        modifier = modifier.fillMaxSize().atmosphericBackdrop(colors).testTag("detectors_screen"),
+        modifier = modifier.fillMaxSize().atmosphericBackdrop(colors).testTag("detectors_screen")
+            // Slide in from the left edge to open the accuracy options.
+            .pointerInput(Unit) {
+                var startX = 0f
+                var total = 0f
+                detectHorizontalDragGestures(
+                    onDragStart = { startX = it.x; total = 0f },
+                    onDragEnd = { if (startX < edgePx && total > swipePx) showFocus = true },
+                    onDragCancel = { total = 0f }
+                ) { _, drag -> total += drag }
+            },
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -148,6 +180,9 @@ fun SmartDetectorsScreen(
                 IconButton(onClick = onBack, modifier = Modifier.testTag("detectors_back")) {
                     Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
                 }
+                IconButton(onClick = { showFocus = true }, modifier = Modifier.testTag("detectors_focus_menu")) {
+                    Icon(Icons.Outlined.MoreVert, contentDescription = "Accuracy options", tint = colors.textPrimary)
+                }
                 Column(Modifier.weight(1f)) {
                     Text("Smart Detectors", style = MaterialTheme.typography.headlineSmall, color = colors.textPrimary)
                     Text(
@@ -155,6 +190,18 @@ fun SmartDetectorsScreen(
                         style = MaterialTheme.typography.bodySmall, color = colors.textSecondary
                     )
                 }
+            }
+        }
+
+        if (state.focus != DetectionFocus.ALL) {
+            item {
+                Text(
+                    "Accuracy: only ${state.focus.label}",
+                    style = MaterialTheme.typography.labelLarge, color = colors.accentOnSoft,
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(colors.accentSoft)
+                        .clickable { showFocus = true }.padding(horizontal = 14.dp, vertical = 6.dp)
+                        .testTag("detectors_focus_chip")
+                )
             }
         }
 
@@ -719,4 +766,41 @@ private fun CompanyDialog(onSubmit: (String) -> Unit, onCancel: () -> Unit) {
         },
         dismissButton = { TextButton(onClick = onCancel) { Text("Cancel") } }
     )
+}
+
+/** Extra accuracy: choose what the detector looks for. Opened by sliding in from the left edge or the three dots. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DetectionFocusSheet(current: DetectionFocus, onPick: (DetectionFocus) -> Unit, onDismiss: () -> Unit) {
+    val colors = QrSwiftTokens.colors
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.primarySurface) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp).testTag("detectors_focus_sheet")) {
+            Text("Extra accuracy", style = MaterialTheme.typography.titleLarge, color = colors.textPrimary)
+            Text(
+                "Choose what to look for. A single choice stops other codes on the same label from getting in the way.",
+                style = MaterialTheme.typography.bodySmall, color = colors.textSecondary,
+                modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
+            )
+            DetectionFocus.entries.forEach { f ->
+                val on = f == current
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(16.dp))
+                        .background(if (on) colors.accentSoft else colors.secondarySurface)
+                        .clickable { onPick(f) }.padding(horizontal = 14.dp, vertical = 12.dp)
+                        .testTag("detectors_focus_${f.name.lowercase()}"),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(selected = on, onClick = { onPick(f) })
+                    Column(Modifier.padding(start = 8.dp)) {
+                        Text(
+                            if (f == DetectionFocus.ALL) "All (container, SKU/EAN, bin)" else f.label,
+                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                            color = colors.textPrimary
+                        )
+                        Text(f.detail, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
+                    }
+                }
+            }
+        }
+    }
 }

@@ -48,6 +48,8 @@ data class ItemEditorState(
 )
 
 data class DetectorsUiState(
+    /** Extra accuracy: what the detector looks for. */
+    val focus: com.example.domain.sku.DetectionFocus = com.example.domain.sku.DetectionFocus.ALL,
     val mode: DetectorMode = DetectorMode.FRUIT_VEG,
     val query: String = "",
     val isBusy: Boolean = false,
@@ -170,6 +172,8 @@ class SmartDetectorsViewModel(
     private fun report(type: String, mode: DetectorMode, outcome: String, source: String) =
         reporter.log(InsightEvent(type = type, mode = mode.name, outcome = outcome, source = source))
 
+    fun setFocus(focus: com.example.domain.sku.DetectionFocus) = _state.update { it.copy(focus = focus) }
+
     fun setMode(mode: DetectorMode) = _state.update {
         if (it.mode == mode) it else it.copy(mode = mode, result = null, selected = null, detected = null, routeReason = null)
     }
@@ -211,9 +215,12 @@ class SmartDetectorsViewModel(
                 } finally {
                     if (!bitmap.isRecycled) bitmap.recycle()
                 }
-                val found = OcrCandidateExtractor.extract(
-                    text = extraction.combinedOcrText,
-                    scannedBarcodes = extraction.barcodes.filter { it.isProductCode }.map { it.rawValue }
+                val focus = _state.value.focus
+                val found = focus.filter(
+                    OcrCandidateExtractor.extract(
+                        text = extraction.combinedOcrText,
+                        scannedBarcodes = extraction.barcodes.filter { it.isProductCode }.map { it.rawValue }
+                    )
                 )
                 if (found.containerIds.isNotEmpty()) {
                     _state.update {
@@ -231,7 +238,7 @@ class SmartDetectorsViewModel(
                     _state.update {
                         it.copy(
                             isBusy = false, busyLabel = null, detected = found, routeReason = null,
-                            message = "No SKU, barcode, bin or product name found. Try a closer, sharper photo."
+                            message = focus.nothingFound
                         )
                     }
                     return@launch
@@ -256,8 +263,23 @@ class SmartDetectorsViewModel(
 
     private fun runLookup(raw: String, clearDetected: Boolean, source: String) {
         job?.cancel()
-        val containers = if (BinLocations.looksLikeBin(raw) || raw.all { it.isDigit() || it == ' ' }) emptyList()
+        val focus = _state.value.focus
+        val isBin = BinLocations.looksLikeBin(raw)
+        if (focus == com.example.domain.sku.DetectionFocus.BIN && !isBin) {
+            _state.update { it.copy(isBusy = false, busyLabel = null, message = "That is not a bin location. Switch the accuracy setting to All or SKU/EAN.") }
+            return
+        }
+        if (focus == com.example.domain.sku.DetectionFocus.SKU && isBin) {
+            _state.update { it.copy(isBusy = false, busyLabel = null, message = "That is a bin location. Switch the accuracy setting to All or BIN.") }
+            return
+        }
+        val containers = if (isBin || raw.all { it.isDigit() || it == ' ' } ||
+            focus == com.example.domain.sku.DetectionFocus.SKU || focus == com.example.domain.sku.DetectionFocus.BIN) emptyList()
         else ContainerIdParser.parse(raw).ids
+        if (focus == com.example.domain.sku.DetectionFocus.CONTAINER && containers.isEmpty()) {
+            _state.update { it.copy(isBusy = false, busyLabel = null, message = "No container ID found in that text.") }
+            return
+        }
         if (containers.isNotEmpty()) {
             _state.update {
                 it.copy(
