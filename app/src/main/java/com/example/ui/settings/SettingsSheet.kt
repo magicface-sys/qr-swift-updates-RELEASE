@@ -663,6 +663,10 @@ fun SettingsSheet(
                                 title = "Version 2.0.0 Account Studio",
                                 body = "Optional Google Sign-In unlocks Bulk QR Generation, CSV/Excel/PDF/PNG Import & Export, synced Theme Customization, and Product Finder."
                             )
+                            AboutLegalSections(
+                                versionLabel = "${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
+                                packageName = BuildConfig.APPLICATION_ID
+                            )
                         }
                     }
                 }
