@@ -31,6 +31,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -92,6 +93,10 @@ class SmartDetectorsViewModel(
     private var lastSyncAt = 0L
 
     init {
+        viewModelScope.launch {
+            val saved = preferences.detectorDefaultFocus.first()
+            _state.update { if (it.focus == com.example.domain.sku.DetectionFocus.ALL) it.copy(focus = saved) else it }
+        }
         viewModelScope.launch {
             preferences.detectorTileOrder.collect { saved -> _state.update { it.copy(tileOrder = DetectorTiles.normalize(saved)) } }
         }

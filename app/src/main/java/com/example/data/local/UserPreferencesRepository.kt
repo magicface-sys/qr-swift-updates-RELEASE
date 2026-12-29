@@ -45,6 +45,8 @@ class UserPreferencesRepository(private val context: Context) {
         val INSIGHTS_SHARING_ENABLED = booleanPreferencesKey("insights_sharing_enabled")
         val LEARNING_CONTRIBUTE_ENABLED = booleanPreferencesKey("learning_contribute_enabled")
         val PRODUCT_REFRESH_MODE = stringPreferencesKey("product_refresh_mode")
+        val DETECTOR_DEFAULT_FOCUS = stringPreferencesKey("detector_default_focus")
+        val CONTAINER_PREFIXES = stringPreferencesKey("container_prefixes")
         val DETECTOR_TILE_ORDER = stringPreferencesKey("detector_tile_order")
         val BIGBASKET_CATALOG_V1_LOADED = booleanPreferencesKey("bigbasket_catalog_v1_loaded")
         val LEARNING_LAST_PULL_MS = longPreferencesKey("learning_last_pull_ms")
@@ -117,6 +119,40 @@ class UserPreferencesRepository(private val context: Context) {
     /** Opt-in: offer "this text meant that product" links (text only) to the admin review queue. Off by default. */
     val learningContributeEnabled: Flow<Boolean> = context.qrSwiftDataStore.data.map { prefs ->
         prefs[Keys.LEARNING_CONTRIBUTE_ENABLED] ?: false
+    }
+
+    /** What Smart Detectors looks for when it opens. ALL (the long-standing behaviour) unless the person changes it. */
+    val detectorDefaultFocus: Flow<com.example.domain.sku.DetectionFocus> = context.qrSwiftDataStore.data.map { prefs ->
+        com.example.domain.sku.DetectionFocus.entries.firstOrNull { it.name == prefs[Keys.DETECTOR_DEFAULT_FOCUS] }
+            ?: com.example.domain.sku.DetectionFocus.ALL
+    }
+
+    suspend fun setDetectorDefaultFocus(focus: com.example.domain.sku.DetectionFocus) {
+        context.qrSwiftDataStore.edit { it[Keys.DETECTOR_DEFAULT_FOCUS] = focus.name }
+    }
+
+    /** Container ID prefixes the person added (for example BNO1-PO). Stored on this phone only. */
+    val containerPrefixes: Flow<List<String>> = context.qrSwiftDataStore.data.map { prefs ->
+        prefs[Keys.CONTAINER_PREFIXES].orEmpty().split('\n').map { it.trim() }.filter { it.isNotEmpty() }
+    }
+
+    /** Returns false when [raw] is not a usable prefix. */
+    suspend fun addContainerPrefix(raw: String): Boolean {
+        val prefix = com.example.domain.container.ContainerIdParser.normalizePrefix(raw) ?: return false
+        context.qrSwiftDataStore.edit { prefs ->
+            val now = prefs[Keys.CONTAINER_PREFIXES].orEmpty().split('\n').filter { it.isNotBlank() }
+            if (prefix !in now && now.size < com.example.domain.container.ContainerIdParser.MAX_CUSTOM_PREFIXES) {
+                prefs[Keys.CONTAINER_PREFIXES] = (now + prefix).joinToString("\n")
+            }
+        }
+        return true
+    }
+
+    suspend fun removeContainerPrefix(prefix: String) {
+        context.qrSwiftDataStore.edit { prefs ->
+            prefs[Keys.CONTAINER_PREFIXES] = prefs[Keys.CONTAINER_PREFIXES].orEmpty().split('\n')
+                .filter { it.isNotBlank() && it != prefix }.joinToString("\n")
+        }
     }
 
     val detectorTileOrder: kotlinx.coroutines.flow.Flow<String> =

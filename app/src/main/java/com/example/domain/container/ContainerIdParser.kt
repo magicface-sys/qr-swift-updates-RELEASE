@@ -96,6 +96,32 @@ object ContainerIdParser {
         return out
     }
 
+    const val MAX_CUSTOM_PREFIXES = 30
+
+    @Volatile
+    private var customRegex: Regex? = null
+
+    /** A usable prefix: upper case letters, digits and hyphens, 2 to 20 characters, e.g. BNO1-PO. Null if not. */
+    fun normalizePrefix(raw: String): String? {
+        val p = raw.uppercase().replace(unicodeDashes, "-").trim().trim('-')
+        return p.takeIf { it.length in 2..20 && it.all { c -> c in 'A'..'Z' || c in '0'..'9' || c == '-' } && it.any(Char::isLetter) }
+    }
+
+    /**
+     * IDs starting with one of the person's own prefixes are also container IDs (they may have fewer parts than
+     * the built-in formats, for example BNO1-PO01). Empty list restores the built-in behaviour exactly.
+     */
+    fun setCustomPrefixes(prefixes: List<String>) {
+        val clean = prefixes.mapNotNull(::normalizePrefix).distinct().sortedByDescending { it.length }
+        customRegex = if (clean.isEmpty()) null else Regex(
+            "(?<![A-Z0-9-])(?:" + clean.joinToString("|") { Regex.escape(it) } + ")[A-Z0-9-]*[0-9](?![A-Z0-9-])"
+        )
+    }
+
+    private fun isCustomContainer(token: String): Boolean =
+        token.length <= MAX_LENGTH && customRegex?.matches(token) == true &&
+            !binLocation.matches(token) && !dateLike.containsMatchIn(token)
+
     fun parse(text: String, maxIds: Int = MAX_IDS): ContainerParseResult {
         val joined = spaces.replace(joinWrappedLines(text), " ").uppercase()
         val seen = LinkedHashSet<String>()
@@ -107,10 +133,12 @@ object ContainerIdParser {
         val found = ArrayList<Pair<Int, String>>()
         candidate.findAll(joined).forEach { found.add(it.range.first to it.value.trim()) }
         isoCandidate.findAll(joined).forEach { found.add(it.range.first to it.value) }
+        customRegex?.findAll(joined)?.forEach { found.add(it.range.first to it.value) }
         found.sortBy { it.first }
+        val ordered = found.distinct()
 
-        for ((_, token) in found) {
-            if (isContainerId(token)) {
+        for ((_, token) in ordered) {
+            if (isContainerId(token) || isCustomContainer(token)) {
                 if (seen.contains(token)) {
                     duplicates++
                 } else if (seen.size >= maxIds) {
@@ -132,6 +160,7 @@ object ContainerIdParser {
 
     fun isContainerId(token: String): Boolean {
         if (token.length > MAX_LENGTH) return false
+        if (isCustomContainer(token)) return true
         if (isoCandidate.matches(token)) return hasValidIsoCheckDigit(token)
         if (!candidate.matches(token)) return false
         if (binLocation.matches(token) || dateLike.containsMatchIn(token)) return false
