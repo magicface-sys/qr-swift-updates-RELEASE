@@ -28,3 +28,31 @@ object DetectorTiles {
         return m
     }
 }
+
+
+/**
+ * Extra-accuracy setting of Smart Detectors: look for everything (the default) or only one kind of thing, so a
+ * label with several codes on it is not mixed up.
+ */
+enum class DetectionFocus(val label: String, val detail: String) {
+    ALL("All", "Container, SKU/EAN and bin"),
+    CONTAINER("Container", "Only container IDs"),
+    SKU("SKU/EAN", "Only SKU, barcode or product name"),
+    BIN("BIN", "Only bin locations");
+
+    /** Keeps only the kinds of candidates this focus asks for. */
+    fun filter(c: com.example.domain.sku.ExtractedCandidates): com.example.domain.sku.ExtractedCandidates = when (this) {
+        ALL -> c
+        CONTAINER -> c.copy(numericCodes = emptyList(), binCodes = emptyList(), nameLines = emptyList())
+        SKU -> c.copy(containerIds = emptyList(), binCodes = emptyList())
+        BIN -> c.copy(containerIds = emptyList(), numericCodes = emptyList(), nameLines = emptyList())
+    }
+
+    /** What to tell the person when nothing of this kind was found. */
+    val nothingFound: String get() = when (this) {
+        ALL -> "No SKU, barcode, bin or product name found. Try a closer, sharper photo."
+        CONTAINER -> "No container ID found. Try a closer, sharper photo, or switch the accuracy setting to All."
+        SKU -> "No SKU, barcode or product name found. Try a closer, sharper photo, or switch the accuracy setting to All."
+        BIN -> "No bin location found. Try a closer, sharper photo, or switch the accuracy setting to All."
+    }
+}
