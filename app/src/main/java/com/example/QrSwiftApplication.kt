@@ -90,6 +90,13 @@ class QrSwiftContainer(
             store = RoomProductStore(database.productDao()),
             cacheLifetimeProvider = { userPreferencesRepository.productRefreshMode.first().maxAgeMs }
         )
+    init {
+        // The person's own container prefixes (Settings > My data) apply to every detector, on this phone only.
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default).launch {
+            userPreferencesRepository.containerPrefixes.collect { com.example.domain.container.ContainerIdParser.setCustomPrefixes(it) }
+        }
+    }
+
     /** Smart Persistent Product Memory: saved search results, kept until the person deletes them. */
     val productMemoryRepository: com.example.data.product.ProductMemoryRepository =
         com.example.data.product.ProductMemoryRepository(

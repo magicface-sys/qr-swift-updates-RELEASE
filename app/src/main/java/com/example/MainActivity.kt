@@ -947,6 +947,12 @@ fun QrSwiftApp(
     }
 
     if (showSettingsSheet) {
+        val detectorFocus by container.userPreferencesRepository.detectorDefaultFocus
+            .collectAsStateWithLifecycle(initialValue = com.example.domain.sku.DetectionFocus.ALL)
+        val productRefreshMode by container.userPreferencesRepository.productRefreshMode
+            .collectAsStateWithLifecycle(initialValue = com.example.data.product.ProductRefreshMode.PERMANENT)
+        val containerPrefixes by container.userPreferencesRepository.containerPrefixes
+            .collectAsStateWithLifecycle(initialValue = emptyList())
         SettingsSheet(
             themeMode = themeCustomization.themeMode,
             onThemeModeSelected = { selectedMode ->
@@ -967,6 +973,20 @@ fun QrSwiftApp(
                     container.userPreferencesRepository.setSkipBulkDuplicates(enabled)
                 }
             },
+            detectorFocus = detectorFocus,
+            onDetectorFocusChanged = { f -> coroutineScope.launch { container.userPreferencesRepository.setDetectorDefaultFocus(f) } },
+            productRefreshMode = productRefreshMode,
+            onProductRefreshModeChanged = { m -> coroutineScope.launch { container.userPreferencesRepository.setProductRefreshMode(m) } },
+            containerPrefixes = containerPrefixes,
+            onAddContainerPrefix = { raw ->
+                coroutineScope.launch {
+                    if (!container.userPreferencesRepository.addContainerPrefix(raw)) {
+                        showMessage("Use 2 to 20 letters, digits or hyphens, with at least one letter.")
+                    }
+                }
+            },
+            onRemoveContainerPrefix = { p -> coroutineScope.launch { container.userPreferencesRepository.removeContainerPrefix(p) } },
+            onOpenSmartDetectors = { showSettingsSheet = false; openSmartDetectors() },
             initialTab = settingsInitialTab,
             onDismiss = { showSettingsSheet = false }
         )

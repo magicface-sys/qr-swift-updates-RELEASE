@@ -34,3 +34,30 @@ class DetectionFocusTest {
         assertEquals(all.nameLines, f.nameLines)
     }
 }
+
+class CustomContainerPrefixTest {
+    @org.junit.After
+    fun reset() = com.example.domain.container.ContainerIdParser.setCustomPrefixes(emptyList())
+
+    @Test
+    fun customPrefixIdsAreContainersOnlyWhenAdded() {
+        val p = com.example.domain.container.ContainerIdParser
+        assertTrue(p.parse("BNO1-PO01 BNO1-PO02").ids.isEmpty())
+        p.setCustomPrefixes(listOf("bno1-po"))
+        assertEquals(listOf("BNO1-PO01", "BNO1-PO02"), p.parse("BNO1-PO01\nBNO1-PO02 BNO1-PO01").ids)
+        assertEquals(1, p.parse("BNO1-PO01 BNO1-PO01").duplicateCount)
+        // built-in formats are unaffected
+        assertEquals(listOf("GP25-GU-BC-E4758"), p.parse("GP25-GU-BC-E4758").ids)
+        p.setCustomPrefixes(emptyList())
+        assertTrue(p.parse("BNO1-PO01").ids.isEmpty())
+    }
+
+    @Test
+    fun prefixNormalizing() {
+        val p = com.example.domain.container.ContainerIdParser
+        assertEquals("BNO1-PO", p.normalizePrefix(" bno1-po- "))
+        assertEquals(null, p.normalizePrefix("a"))
+        assertEquals(null, p.normalizePrefix("123"))
+        assertEquals(null, p.normalizePrefix("bad prefix!"))
+    }
+}
